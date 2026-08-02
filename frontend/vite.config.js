@@ -6,7 +6,7 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      "/api": "https://pos-system-w8h3.onrender.com",
+      "/api": ["http://localhost:5001","https://pos-system-w8h3.onrender.com"] ,
     },
   },
 });
