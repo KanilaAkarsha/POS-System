@@ -6,6 +6,8 @@ import POS from "./pages/POS.jsx";
 import Inventory from "./pages/Inventory.jsx";
 import Sales from "./pages/Sales.jsx";
 import Reports from "./pages/Reports.jsx";
+import Customers from "./pages/Customers.jsx";
+import Users from "./pages/Users.jsx";
 
 function Protected({ children, adminOnly = false }) {
   const { user, loading } = useAuth();
@@ -22,8 +24,10 @@ export default function App() {
       <Route path="/register" element={<Register />} />
       <Route path="/pos" element={<Protected><POS /></Protected>} />
       <Route path="/sales" element={<Protected><Sales /></Protected>} />
+      <Route path="/customers" element={<Protected><Customers /></Protected>} />
       <Route path="/inventory" element={<Protected adminOnly><Inventory /></Protected>} />
       <Route path="/reports" element={<Protected adminOnly><Reports /></Protected>} />
+      <Route path="/users" element={<Protected adminOnly><Users /></Protected>} />
       <Route path="*" element={<Navigate to="/pos" replace />} />
     </Routes>
   );

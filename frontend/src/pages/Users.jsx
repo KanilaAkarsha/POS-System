@@ -1,0 +1,115 @@
+import { useState, useEffect } from "react";
+import Layout from "../components/Layout.jsx";
+import api from "../api/axios.js";
+import { useAuth } from "../context/AuthContext.jsx";
+
+const emptyForm = { name: "", email: "", password: "", role: "cashier" };
+
+export default function Users() {
+  const { user: me } = useAuth();
+  const [users, setUsers] = useState([]);
+  const [form, setForm] = useState(emptyForm);
+  const [error, setError] = useState("");
+
+  const load = async () => {
+    const res = await api.get("/auth/users");
+    setUsers(res.data);
+  };
+
+  useEffect(() => { load(); }, []);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setError("");
+    try {
+      await api.post("/auth/users", form);
+      setForm(emptyForm);
+      load();
+    } catch (err) {
+      setError(err.response?.data?.message || "Could not create user");
+    }
+  };
+
+  const toggleActive = async (u) => {
+    try {
+      await api.patch(`/auth/users/${u._id}`, { active: !u.active });
+      load();
+    } catch (err) {
+      alert(err.response?.data?.message || "Update failed");
+    }
+  };
+
+  const changeRole = async (u, role) => {
+    try {
+      await api.patch(`/auth/users/${u._id}`, { role });
+      load();
+    } catch (err) {
+      alert(err.response?.data?.message || "Update failed");
+    }
+  };
+
+  return (
+    <Layout>
+      <h1 className="text-xl font-bold mb-4">Users</h1>
+      <div className="grid grid-cols-3 gap-6">
+        <form onSubmit={submit} className="bg-white border rounded-xl p-4 space-y-2 h-fit">
+          <h2 className="font-semibold text-sm">Add User</h2>
+          {error && <p className="text-xs text-red-600">{error}</p>}
+          <input required placeholder="Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full border rounded-lg px-2 py-1.5 text-sm" />
+          <input required type="email" placeholder="Email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="w-full border rounded-lg px-2 py-1.5 text-sm" />
+          <input required type="password" placeholder="Password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="w-full border rounded-lg px-2 py-1.5 text-sm" />
+          <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} className="w-full border rounded-lg px-2 py-1.5 text-sm">
+            <option value="cashier">Cashier</option>
+            <option value="admin">Admin</option>
+          </select>
+          <button className="w-full bg-brand text-white rounded-lg py-1.5 text-sm">Add User</button>
+        </form>
+
+        <div className="col-span-2">
+          <div className="bg-white border rounded-xl overflow-hidden">
+            <table className="w-full text-sm">
+              <thead className="bg-gray-50 text-left text-xs text-gray-500">
+                <tr>
+                  <th className="p-3">Name</th><th className="p-3">Email</th><th className="p-3">Role</th><th className="p-3">Status</th><th className="p-3"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {users.map((u) => (
+                  <tr key={u._id} className="border-t">
+                    <td className="p-3">{u.name} {u._id === me._id && <span className="text-xs text-gray-400">(you)</span>}</td>
+                    <td className="p-3 text-gray-500">{u.email}</td>
+                    <td className="p-3">
+                      <select
+                        value={u.role}
+                        disabled={u._id === me._id}
+                        onChange={(e) => changeRole(u, e.target.value)}
+                        className="border rounded px-1 py-1 text-xs disabled:opacity-50"
+                      >
+                        <option value="cashier">Cashier</option>
+                        <option value="admin">Admin</option>
+                      </select>
+                    </td>
+                    <td className="p-3">
+                      <span className={`text-xs px-2 py-0.5 rounded-full ${u.active ? "bg-green-100 text-green-600" : "bg-gray-100 text-gray-500"}`}>
+                        {u.active ? "active" : "disabled"}
+                      </span>
+                    </td>
+                    <td className="p-3 text-right">
+                      <button
+                        onClick={() => toggleActive(u)}
+                        disabled={u._id === me._id}
+                        className="text-xs text-red-500 disabled:opacity-30"
+                      >
+                        {u.active ? "Disable" : "Enable"}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </Layout>
+  );
+}

@@ -2,6 +2,7 @@ import express from "express";
 import {
   getProducts,
   getProduct,
+  getProductByBarcode,
   createProduct,
   updateProduct,
   deleteProduct,
@@ -12,6 +13,7 @@ import { protect, authorize } from "../middleware/auth.js";
 const router = express.Router();
 
 router.get("/", protect, getProducts);
+router.get("/barcode/:code", protect, getProductByBarcode);
 router.get("/:id", protect, getProduct);
 router.post("/", protect, authorize("admin"), createProduct);
 router.put("/:id", protect, authorize("admin"), updateProduct);

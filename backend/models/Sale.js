@@ -5,8 +5,20 @@ const saleItemSchema = new mongoose.Schema(
     product: { type: mongoose.Schema.Types.ObjectId, ref: "Product", required: true },
     name: String,
     price: Number,
+    cost: { type: Number, default: 0 }, // product cost at time of sale, for net profit reporting
     quantity: { type: Number, required: true, min: 1 },
-    subtotal: Number,
+    discountType: { type: String, enum: ["amount", "percent"], default: "amount" },
+    discountValue: { type: Number, default: 0, min: 0 },
+    lineDiscount: { type: Number, default: 0 }, // resolved discount amount for this line
+    subtotal: Number, // (price * quantity) - lineDiscount
+  },
+  { _id: false }
+);
+
+const paymentLineSchema = new mongoose.Schema(
+  {
+    method: { type: String, enum: ["cash", "card", "other"], required: true },
+    amount: { type: Number, required: true, min: 0 },
   },
   { _id: false }
 );
@@ -17,13 +29,16 @@ const saleSchema = new mongoose.Schema(
     items: [saleItemSchema],
     subtotal: { type: Number, required: true },
     discount: { type: Number, default: 0 },
-    tax: { type: Number, default: 0 },
     total: { type: Number, required: true },
-    paymentMethod: { type: String, enum: ["cash", "card", "other"], default: "cash" },
+    paymentMethod: { type: String, enum: ["cash", "card", "other", "split"], default: "cash" },
+    payments: [paymentLineSchema],
     amountPaid: { type: Number, required: true },
     change: { type: Number, default: 0 },
     cashier: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+    customer: { type: mongoose.Schema.Types.ObjectId, ref: "Customer" },
     customerName: { type: String, default: "Walk-in" },
+    pointsEarned: { type: Number, default: 0 },
+    pointsRedeemed: { type: Number, default: 0 },
     status: { type: String, enum: ["completed", "refunded"], default: "completed" },
   },
   { timestamps: true }

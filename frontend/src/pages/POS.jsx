@@ -1,18 +1,24 @@
 import { useState, useEffect, useMemo } from "react";
 import Layout from "../components/Layout.jsx";
 import api from "../api/axios.js";
+import { printPdfBlob } from "../utils/printing.js";
 
 export default function POS() {
   const [products, setProducts] = useState([]);
   const [search, setSearch] = useState("");
+  const [barcode, setBarcode] = useState("");
+  const [barcodeError, setBarcodeError] = useState("");
   const [cart, setCart] = useState([]); // { productId, name, price, quantity, stock }
-  const [discount, setDiscount] = useState(0);
-  const [tax, setTax] = useState(0);
-  const [amountPaid, setAmountPaid] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState("cash");
+  const [payments, setPayments] = useState([{ method: "cash", amount: "" }]);
   const [customerName, setCustomerName] = useState("");
   const [message, setMessage] = useState("");
   const [lastSale, setLastSale] = useState(null);
+
+  // loyalty / customer state
+  const [customerPhone, setCustomerPhone] = useState("");
+  const [customer, setCustomer] = useState(null); // { _id, name, phone, loyaltyPoints }
+  const [customerError, setCustomerError] = useState("");
+  const [redeemPoints, setRedeemPoints] = useState(0);
 
   const loadProducts = async () => {
     const res = await api.get("/products", { params: search ? { search } : {} });
@@ -24,19 +30,102 @@ export default function POS() {
     return () => clearTimeout(timer);
   }, [search]);
 
+  useEffect(() => {
+    const onFocus = () => loadProducts();
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [search]);
+
+  // Re-sync any items already sitting in the cart with the latest
+  // price/discount from the server (in case an admin changed the
+  // product's discount after it was added to this cart).
+  const syncCartWithLatest = async () => {
+    if (cart.length === 0) return;
+    const updated = await Promise.all(
+      cart.map(async (item) => {
+        try {
+          const res = await api.get(`/products/${item.productId}`);
+          const p = res.data;
+          return {
+            ...item,
+            price: p.price,
+            stock: p.stock,
+            discountType: p.discountType || "amount",
+            discountValue: p.discountValue || 0,
+            quantity: Math.min(item.quantity, p.stock),
+          };
+        } catch {
+          return item;
+        }
+      })
+    );
+    setCart(updated);
+    loadProducts();
+  };
+
+  const scanBarcode = async (e) => {
+    e.preventDefault();
+    if (!barcode.trim()) return;
+    setBarcodeError("");
+    try {
+      const res = await api.get(`/products/barcode/${encodeURIComponent(barcode.trim())}`);
+      addToCart(res.data);
+      setBarcode("");
+    } catch (err) {
+      setBarcodeError(err.response?.data?.message || "Barcode not found");
+    }
+  };
+
+  const lookupCustomer = async () => {
+    if (!customerPhone.trim()) return;
+    setCustomerError("");
+    try {
+      const res = await api.get("/customers/lookup", { params: { phone: customerPhone.trim() } });
+      setCustomer(res.data);
+      setRedeemPoints(0);
+    } catch (err) {
+      setCustomer(null);
+      setCustomerError(err.response?.data?.message || "Customer not found");
+    }
+  };
+
+  const clearCustomer = () => {
+    setCustomer(null);
+    setCustomerPhone("");
+    setRedeemPoints(0);
+    setCustomerError("");
+  };
+
   const addToCart = (product) => {
     setCart((prev) => {
       const existing = prev.find((i) => i.productId === product._id);
       if (existing) {
         if (existing.quantity >= product.stock) return prev;
         return prev.map((i) =>
-          i.productId === product._id ? { ...i, quantity: i.quantity + 1 } : i
+          i.productId === product._id
+            ? {
+                ...i,
+                quantity: i.quantity + 1,
+                price: product.price,
+                stock: product.stock,
+                discountType: product.discountType || "amount",
+                discountValue: product.discountValue || 0,
+              }
+            : i
         );
       }
       if (product.stock < 1) return prev;
       return [
         ...prev,
-        { productId: product._id, name: product.name, price: product.price, quantity: 1, stock: product.stock },
+        {
+          productId: product._id,
+          name: product.name,
+          price: product.price,
+          quantity: 1,
+          stock: product.stock,
+          discountType: product.discountType || "amount",
+          discountValue: product.discountValue || 0,
+        },
       ];
     });
   };
@@ -51,30 +140,51 @@ export default function POS() {
 
   const removeItem = (productId) => setCart((prev) => prev.filter((i) => i.productId !== productId));
 
-  const subtotal = useMemo(() => cart.reduce((sum, i) => sum + i.price * i.quantity, 0), [cart]);
-  const total = Math.max(0, subtotal - Number(discount || 0) + Number(tax || 0));
-  const change = amountPaid ? Number(amountPaid) - total : 0;
+  const lineTotal = (item) => {
+    const base = item.price * item.quantity;
+    const discountValue = Math.max(0, Number(item.discountValue) || 0);
+    const lineDiscount =
+      item.discountType === "percent"
+        ? Math.min(base, base * (discountValue / 100))
+        : Math.min(base, discountValue * item.quantity);
+    return { base, lineDiscount, net: base - lineDiscount };
+  };
+
+  const addPaymentLine = () => setPayments((prev) => [...prev, { method: "card", amount: "" }]);
+  const updatePaymentLine = (idx, patch) =>
+    setPayments((prev) => prev.map((p, i) => (i === idx ? { ...p, ...patch } : p)));
+  const removePaymentLine = (idx) =>
+    setPayments((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== idx) : prev));
+
+  const rawSubtotal = useMemo(() => cart.reduce((sum, i) => sum + lineTotal(i).base, 0), [cart]);
+  const subtotal = useMemo(() => cart.reduce((sum, i) => sum + lineTotal(i).net, 0), [cart]);
+  const totalDiscount = useMemo(() => cart.reduce((sum, i) => sum + lineTotal(i).lineDiscount, 0), [cart]);
+  const pointsDiscountValue = Number(redeemPoints || 0); // 1 point = Rs. 1
+  const total = Math.max(0, subtotal - pointsDiscountValue);
+  const totalPaid = useMemo(() => payments.reduce((sum, p) => sum + Number(p.amount || 0), 0), [payments]);
+  const change = totalPaid ? totalPaid - total : 0;
+  const pointsToEarn = customer ? Math.floor(total / 100) : 0;
 
   const checkout = async () => {
     setMessage("");
     if (cart.length === 0) return setMessage("Cart is empty");
-    if (Number(amountPaid) < total) return setMessage("Amount paid is less than total");
+    if (totalPaid < total) return setMessage("Amount paid is less than total");
 
     try {
       const res = await api.post("/sales", {
         items: cart.map((i) => ({ productId: i.productId, quantity: i.quantity })),
-        discount: Number(discount || 0),
-        tax: Number(tax || 0),
-        paymentMethod,
-        amountPaid: Number(amountPaid),
+        payments: payments
+          .filter((p) => Number(p.amount) > 0)
+          .map((p) => ({ method: p.method, amount: Number(p.amount) })),
         customerName,
+        customerId: customer?._id,
+        redeemPoints: pointsDiscountValue,
       });
       setLastSale(res.data);
       setCart([]);
-      setDiscount(0);
-      setTax(0);
-      setAmountPaid("");
+      setPayments([{ method: "cash", amount: "" }]);
       setCustomerName("");
+      clearCustomer();
       loadProducts();
     } catch (err) {
       setMessage(err.response?.data?.message || "Checkout failed");
@@ -86,8 +196,18 @@ export default function POS() {
       <div className="grid grid-cols-3 gap-6 h-full">
         {/* Product grid */}
         <div className="col-span-2">
+          <form onSubmit={scanBarcode} className="mb-3">
+            <input
+              autoFocus
+              placeholder="Scan or type barcode, then press Enter..."
+              className="w-full border-2 border-brand/30 focus:border-brand rounded-lg px-3 py-2 text-sm"
+              value={barcode}
+              onChange={(e) => setBarcode(e.target.value)}
+            />
+            {barcodeError && <p className="text-xs text-red-600 mt-1">{barcodeError}</p>}
+          </form>
           <input
-            placeholder="Search product by name or SKU..."
+            placeholder="Or search product by name / SKU..."
             className="w-full border rounded-lg px-3 py-2 text-sm mb-4"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -103,6 +223,11 @@ export default function POS() {
                 <p className="font-medium text-sm">{p.name}</p>
                 <p className="text-xs text-gray-500">{p.sku}</p>
                 <p className="text-brand font-semibold mt-1">Rs. {p.price.toFixed(2)}</p>
+                {p.discountValue > 0 && (
+                  <p className="text-xs text-orange-600 font-medium">
+                    {p.discountType === "percent" ? `${p.discountValue}% off` : `Rs.${p.discountValue} off/unit`}
+                  </p>
+                )}
                 <p className="text-xs text-gray-400">Stock: {p.stock}</p>
               </button>
             ))}
@@ -112,58 +237,136 @@ export default function POS() {
 
         {/* Cart */}
         <div className="bg-white border rounded-xl p-4 flex flex-col">
-          <h2 className="font-semibold mb-3">Cart</h2>
+          <div className="flex justify-between items-center mb-3">
+            <h2 className="font-semibold">Cart</h2>
+            {cart.length > 0 && (
+              <button onClick={syncCartWithLatest} className="text-xs text-brand" title="Re-check latest prices and discounts">
+                ↻ Refresh prices
+              </button>
+            )}
+          </div>
           <div className="flex-1 overflow-y-auto space-y-2">
-            {cart.map((item) => (
-              <div key={item.productId} className="flex items-center justify-between text-sm border-b pb-2">
-                <div>
-                  <p className="font-medium">{item.name}</p>
-                  <p className="text-xs text-gray-500">Rs. {item.price.toFixed(2)} each</p>
+            {cart.map((item) => {
+              const { lineDiscount, net } = lineTotal(item);
+              return (
+                <div key={item.productId} className="border-b pb-2 text-sm">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="font-medium">{item.name}</p>
+                      <p className="text-xs text-gray-500">Rs. {item.price.toFixed(2)} each</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="number"
+                        min="1"
+                        max={item.stock}
+                        value={item.quantity}
+                        onChange={(e) => updateQty(item.productId, Number(e.target.value))}
+                        className="w-14 border rounded px-1 py-1 text-xs"
+                      />
+                      <button onClick={() => removeItem(item.productId)} className="text-red-500 text-xs">✕</button>
+                    </div>
+                  </div>
+                  {item.discountValue > 0 && (
+                    <div className="flex items-center justify-between mt-1.5 text-xs">
+                      <span className="text-orange-600">
+                        {item.discountType === "percent" ? `${item.discountValue}% off` : `Rs.${item.discountValue} off/unit`} (auto-applied)
+                      </span>
+                      <span className="text-gray-500">
+                        <span className="text-orange-600">-Rs.{lineDiscount.toFixed(2)} </span>
+                        <span className="font-medium text-gray-800">Rs. {net.toFixed(2)}</span>
+                      </span>
+                    </div>
+                  )}
                 </div>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    min="1"
-                    max={item.stock}
-                    value={item.quantity}
-                    onChange={(e) => updateQty(item.productId, Number(e.target.value))}
-                    className="w-14 border rounded px-1 py-1 text-xs"
-                  />
-                  <button onClick={() => removeItem(item.productId)} className="text-red-500 text-xs">✕</button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
             {cart.length === 0 && <p className="text-xs text-gray-400">No items yet. Tap a product to add.</p>}
           </div>
 
           <div className="border-t pt-3 mt-3 space-y-2 text-sm">
-            <div className="flex justify-between"><span>Subtotal</span><span>Rs. {subtotal.toFixed(2)}</span></div>
-            <div className="flex justify-between items-center">
-              <span>Discount</span>
-              <input type="number" min="0" value={discount} onChange={(e) => setDiscount(e.target.value)} className="w-20 border rounded px-1 py-1 text-xs text-right" />
-            </div>
-            <div className="flex justify-between items-center">
-              <span>Tax</span>
-              <input type="number" min="0" value={tax} onChange={(e) => setTax(e.target.value)} className="w-20 border rounded px-1 py-1 text-xs text-right" />
-            </div>
+            <div className="flex justify-between"><span>Subtotal</span><span>Rs. {rawSubtotal.toFixed(2)}</span></div>
+            {totalDiscount > 0 && (
+              <div className="flex justify-between text-orange-600"><span>Total Discount</span><span>-Rs. {totalDiscount.toFixed(2)}</span></div>
+            )}
+            {pointsDiscountValue > 0 && (
+              <div className="flex justify-between text-brand"><span>Points redeemed ({redeemPoints})</span><span>-Rs. {pointsDiscountValue.toFixed(2)}</span></div>
+            )}
             <div className="flex justify-between font-semibold text-base"><span>Total</span><span>Rs. {total.toFixed(2)}</span></div>
 
-            <input placeholder="Customer name (optional)" value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="w-full border rounded-lg px-2 py-1.5 text-xs" />
+            {!customer ? (
+              <div className="space-y-1">
+                <div className="flex gap-1">
+                  <input
+                    placeholder="Customer phone (optional)"
+                    value={customerPhone}
+                    onChange={(e) => setCustomerPhone(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), lookupCustomer())}
+                    className="flex-1 border rounded-lg px-2 py-1.5 text-xs"
+                  />
+                  <button type="button" onClick={lookupCustomer} className="text-xs bg-gray-100 px-2 rounded-lg">Find</button>
+                </div>
+                {customerError && <p className="text-xs text-red-600">{customerError}</p>}
+                <input placeholder="Or just type customer name (walk-in)" value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="w-full border rounded-lg px-2 py-1.5 text-xs" />
+              </div>
+            ) : (
+              <div className="bg-brand/5 border border-brand/20 rounded-lg p-2 text-xs space-y-1">
+                <div className="flex justify-between items-center">
+                  <span className="font-medium">{customer.name}</span>
+                  <button type="button" onClick={clearCustomer} className="text-gray-400">✕</button>
+                </div>
+                <p className="text-gray-500">Points balance: <span className="text-brand font-medium">{customer.loyaltyPoints}</span></p>
+                <div className="flex items-center gap-1">
+                  <span>Redeem points</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max={customer.loyaltyPoints}
+                    value={redeemPoints}
+                    onChange={(e) => setRedeemPoints(Math.max(0, Math.min(Number(e.target.value), customer.loyaltyPoints)))}
+                    className="w-16 border rounded px-1 py-1 text-xs ml-auto"
+                  />
+                </div>
+                {pointsToEarn > 0 && <p className="text-gray-400">Will earn {pointsToEarn} points on this sale</p>}
+              </div>
+            )}
 
-            <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className="w-full border rounded-lg px-2 py-1.5 text-xs">
-              <option value="cash">Cash</option>
-              <option value="card">Card</option>
-              <option value="other">Other</option>
-            </select>
-
-            <input
-              type="number"
-              placeholder="Amount paid"
-              value={amountPaid}
-              onChange={(e) => setAmountPaid(e.target.value)}
-              className="w-full border rounded-lg px-2 py-1.5 text-xs"
-            />
-            {amountPaid && <p className="text-xs text-gray-500">Change: Rs. {change.toFixed(2)}</p>}
+            <div className="space-y-1.5">
+              <div className="flex justify-between items-center">
+                <span className="text-xs font-medium text-gray-600">Payment</span>
+                {payments.length < 3 && (
+                  <button type="button" onClick={addPaymentLine} className="text-xs text-brand">+ Split payment</button>
+                )}
+              </div>
+              {payments.map((p, idx) => (
+                <div key={idx} className="flex gap-1">
+                  <select
+                    value={p.method}
+                    onChange={(e) => updatePaymentLine(idx, { method: e.target.value })}
+                    className="border rounded-lg px-1.5 py-1.5 text-xs"
+                  >
+                    <option value="cash">Cash</option>
+                    <option value="card">Card</option>
+                    <option value="other">Other</option>
+                  </select>
+                  <input
+                    type="number"
+                    placeholder="Amount"
+                    value={p.amount}
+                    onChange={(e) => updatePaymentLine(idx, { amount: e.target.value })}
+                    className="flex-1 border rounded-lg px-2 py-1.5 text-xs"
+                  />
+                  {payments.length > 1 && (
+                    <button type="button" onClick={() => removePaymentLine(idx)} className="text-red-500 text-xs px-1">✕</button>
+                  )}
+                </div>
+              ))}
+            </div>
+            {totalPaid > 0 && (
+              <p className="text-xs text-gray-500">
+                Paid: Rs. {totalPaid.toFixed(2)} · Change: Rs. {change.toFixed(2)}
+              </p>
+            )}
 
             {message && <p className="text-xs text-red-600">{message}</p>}
 
@@ -182,12 +385,21 @@ export default function POS() {
             <button
               onClick={async () => {
                 const res = await api.get(`/sales/${lastSale._id}/receipt`, { responseType: "blob" });
-                const url = window.URL.createObjectURL(new Blob([res.data], { type: "application/pdf" }));
-                window.open(url, "_blank");
+                printPdfBlob(new Blob([res.data], { type: "application/pdf" }));
               }}
               className="text-xs bg-brand text-white px-3 py-1.5 rounded-lg"
             >
-              View Receipt
+              Print
+            </button>
+            <button
+              onClick={async () => {
+                const res = await api.get(`/sales/${lastSale._id}/receipt`, { responseType: "blob" });
+                const url = window.URL.createObjectURL(new Blob([res.data], { type: "application/pdf" }));
+                window.open(url, "_blank");
+              }}
+              className="text-xs bg-gray-100 px-3 py-1.5 rounded-lg"
+            >
+              View
             </button>
             <button onClick={() => setLastSale(null)} className="text-xs text-gray-500 px-3 py-1.5">Dismiss</button>
           </div>

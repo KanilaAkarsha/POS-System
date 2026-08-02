@@ -1,7 +1,12 @@
 import mongoose from "mongoose";
 import Sale from "../models/Sale.js";
 import Product from "../models/Product.js";
+import Customer from "../models/Customer.js";
 import { generateReceiptPDF } from "../utils/receipt.js";
+
+// 1 loyalty point earned per Rs. 100 spent; 1 point redeemable for Rs. 1 off
+const POINTS_EARN_RATE = 100;
+const POINT_VALUE = 1;
 
 const genReceiptNo = () => {
   const d = new Date();
@@ -13,16 +18,53 @@ const genReceiptNo = () => {
 };
 
 // POST /api/sales
-// body: { items: [{ productId, quantity }], discount, tax, paymentMethod, amountPaid, customerName }
+// body: { items: [{ productId, quantity }], discount, payments: [{method, amount}], customerName }
+// (legacy) body may instead pass paymentMethod + amountPaid for a single-method payment
+// Per-item discount is NOT accepted from the client — it's read from each
+// Product's own discountType/discountValue (admin-managed), so a cashier
+// can never grant a discount that wasn't configured on the product itself.
 export const createSale = async (req, res) => {
   const session = await mongoose.startSession();
   try {
     session.startTransaction();
-    const { items, discount = 0, tax = 0, paymentMethod = "cash", amountPaid, customerName } =
-      req.body;
+    const {
+      items,
+      discount = 0,
+      paymentMethod,
+      amountPaid,
+      payments: rawPayments,
+      customerName,
+      customerId,
+      redeemPoints = 0,
+    } = req.body;
 
     if (!items || items.length === 0) {
       throw new Error("No items in sale");
+    }
+
+    // Normalize into a payments array. Accept either the new split `payments`
+    // array or the legacy single paymentMethod/amountPaid pair.
+    let payments = rawPayments;
+    if (!payments || payments.length === 0) {
+      payments = [{ method: paymentMethod || "cash", amount: Number(amountPaid || 0) }];
+    }
+    payments = payments
+      .filter((p) => Number(p.amount) > 0)
+      .map((p) => ({ method: p.method, amount: Number(p.amount) }));
+    if (payments.length === 0) throw new Error("At least one payment is required");
+
+    const totalPaid = payments.reduce((sum, p) => sum + p.amount, 0);
+    const resolvedPaymentMethod = payments.length > 1 ? "split" : payments[0].method;
+
+    let customer = null;
+    if (customerId) {
+      customer = await Customer.findById(customerId).session(session);
+      if (!customer) throw new Error("Customer not found");
+      if (redeemPoints > customer.loyaltyPoints) {
+        throw new Error("Not enough loyalty points");
+      }
+    } else if (redeemPoints > 0) {
+      throw new Error("Select a customer to redeem points");
     }
 
     let subtotal = 0;
@@ -37,19 +79,34 @@ export const createSale = async (req, res) => {
       product.stock -= line.quantity;
       await product.save({ session });
 
-      const itemSubtotal = product.price * line.quantity;
+      const lineBase = product.price * line.quantity;
+      const discountType = product.discountType === "percent" ? "percent" : "amount";
+      const discountValue = Math.max(0, Number(product.discountValue) || 0);
+      const lineDiscount =
+        discountType === "percent"
+          ? Math.min(lineBase, lineBase * (discountValue / 100))
+          : Math.min(lineBase, discountValue * line.quantity);
+      const itemSubtotal = lineBase - lineDiscount;
+
       subtotal += itemSubtotal;
       saleItems.push({
         product: product._id,
         name: product.name,
         price: product.price,
+        cost: product.cost || 0,
         quantity: line.quantity,
+        discountType,
+        discountValue,
+        lineDiscount,
         subtotal: itemSubtotal,
       });
     }
 
-    const total = Math.max(0, subtotal - discount + tax);
-    if (amountPaid < total) throw new Error("Amount paid is less than total");
+    const pointsDiscount = redeemPoints * POINT_VALUE;
+    const total = Math.max(0, subtotal - discount - pointsDiscount);
+    if (totalPaid < total) throw new Error("Amount paid is less than total");
+
+    const pointsEarned = customer ? Math.floor(total / POINTS_EARN_RATE) : 0;
 
     const sale = await Sale.create(
       [
@@ -57,18 +114,28 @@ export const createSale = async (req, res) => {
           receiptNo: genReceiptNo(),
           items: saleItems,
           subtotal,
-          discount,
-          tax,
+          discount: discount + pointsDiscount,
           total,
-          paymentMethod,
-          amountPaid,
-          change: amountPaid - total,
+          paymentMethod: resolvedPaymentMethod,
+          payments,
+          amountPaid: totalPaid,
+          change: totalPaid - total,
           cashier: req.user._id,
-          customerName: customerName || "Walk-in",
+          customer: customer?._id,
+          customerName: customer?.name || customerName || "Walk-in",
+          pointsEarned,
+          pointsRedeemed: redeemPoints,
         },
       ],
       { session }
     );
+
+    if (customer) {
+      customer.loyaltyPoints = customer.loyaltyPoints - redeemPoints + pointsEarned;
+      customer.totalSpent += total;
+      customer.visits += 1;
+      await customer.save({ session });
+    }
 
     await session.commitTransaction();
     session.endSession();
@@ -104,7 +171,9 @@ export const getSale = async (req, res) => {
 };
 
 export const getReceiptPDF = async (req, res) => {
-  const sale = await Sale.findById(req.params.id).populate("cashier", "name");
+  const sale = await Sale.findById(req.params.id)
+    .populate("cashier", "name")
+    .populate("customer", "name loyaltyPoints");
   if (!sale) return res.status(404).json({ message: "Sale not found" });
   generateReceiptPDF(sale, res);
 };
@@ -125,6 +194,20 @@ export const refundSale = async (req, res) => {
         { session }
       );
     }
+
+    if (sale.customer) {
+      const customer = await Customer.findById(sale.customer).session(session);
+      if (customer) {
+        // undo points earned, refund points redeemed, reverse spend
+        customer.loyaltyPoints = Math.max(
+          0,
+          customer.loyaltyPoints - sale.pointsEarned + sale.pointsRedeemed
+        );
+        customer.totalSpent = Math.max(0, customer.totalSpent - sale.total);
+        await customer.save({ session });
+      }
+    }
+
     sale.status = "refunded";
     await sale.save({ session });
 

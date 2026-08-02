@@ -1,15 +1,33 @@
 import Sale from "../models/Sale.js";
 import Product from "../models/Product.js";
 
-// GET /api/reports/summary?from=&to=
-export const getSummary = async (req, res) => {
-  const { from, to } = req.query;
+// Reusable aggregation snippet: sums (item.cost * item.quantity) across the
+// items array of each sale, so we can report Net Value (revenue - cost of
+// goods sold) alongside plain revenue.
+const itemCostSum = {
+  $sum: {
+    $map: {
+      input: "$items",
+      as: "it",
+      in: { $multiply: [{ $ifNull: ["$$it.cost", 0] }, "$$it.quantity"] },
+    },
+  },
+};
+
+const buildDateMatch = (from, to) => {
   const match = { status: "completed" };
   if (from || to) {
     match.createdAt = {};
     if (from) match.createdAt.$gte = new Date(from);
     if (to) match.createdAt.$lte = new Date(to);
   }
+  return match;
+};
+
+// GET /api/reports/summary?from=&to=
+export const getSummary = async (req, res) => {
+  const { from, to } = req.query;
+  const match = buildDateMatch(from, to);
 
   const [summary] = await Sale.aggregate([
     { $match: match },
@@ -17,6 +35,7 @@ export const getSummary = async (req, res) => {
       $group: {
         _id: null,
         totalRevenue: { $sum: "$total" },
+        totalCost: { $sum: itemCostSum },
         totalSales: { $sum: 1 },
         totalItemsSold: { $sum: { $sum: "$items.quantity" } },
         avgSaleValue: { $avg: "$total" },
@@ -24,20 +43,28 @@ export const getSummary = async (req, res) => {
     },
   ]);
 
-  res.json(
-    summary || { totalRevenue: 0, totalSales: 0, totalItemsSold: 0, avgSaleValue: 0 }
-  );
+  if (!summary) {
+    return res.json({
+      totalRevenue: 0,
+      totalCost: 0,
+      netValue: 0,
+      totalSales: 0,
+      totalItemsSold: 0,
+      avgSaleValue: 0,
+    });
+  }
+
+  res.json({
+    ...summary,
+    netValue: summary.totalRevenue - summary.totalCost,
+  });
 };
 
 // GET /api/reports/sales-by-day?from=&to=
+// Daily breakdown: revenue, cost, net value, and sale count per calendar day.
 export const getSalesByDay = async (req, res) => {
   const { from, to } = req.query;
-  const match = { status: "completed" };
-  if (from || to) {
-    match.createdAt = {};
-    if (from) match.createdAt.$gte = new Date(from);
-    if (to) match.createdAt.$lte = new Date(to);
-  }
+  const match = buildDateMatch(from, to);
 
   const data = await Sale.aggregate([
     { $match: match },
@@ -45,9 +72,33 @@ export const getSalesByDay = async (req, res) => {
       $group: {
         _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } },
         revenue: { $sum: "$total" },
+        cost: { $sum: itemCostSum },
         sales: { $sum: 1 },
       },
     },
+    { $addFields: { netValue: { $subtract: ["$revenue", "$cost"] } } },
+    { $sort: { _id: 1 } },
+  ]);
+  res.json(data);
+};
+
+// GET /api/reports/sales-by-month?from=&to=
+// Monthly breakdown: revenue, cost, net value, and sale count per calendar month.
+export const getSalesByMonth = async (req, res) => {
+  const { from, to } = req.query;
+  const match = buildDateMatch(from, to);
+
+  const data = await Sale.aggregate([
+    { $match: match },
+    {
+      $group: {
+        _id: { $dateToString: { format: "%Y-%m", date: "$createdAt" } },
+        revenue: { $sum: "$total" },
+        cost: { $sum: itemCostSum },
+        sales: { $sum: 1 },
+      },
+    },
+    { $addFields: { netValue: { $subtract: ["$revenue", "$cost"] } } },
     { $sort: { _id: 1 } },
   ]);
   res.json(data);

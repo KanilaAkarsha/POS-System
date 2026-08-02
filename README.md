@@ -7,19 +7,22 @@ Full-stack point-of-sale system: inventory, billing/checkout, PDF receipts, sale
 - Frontend: React (Vite), Tailwind CSS, React Router, Recharts, Axios
 
 ## Features
-- **Auth**: JWT login/register. First registered user auto-becomes `admin`, everyone else defaults to `cashier`.
-- **Inventory** (admin): CRUD products, SKU, price, cost, stock, low-stock threshold.
-- **POS / Billing** (all roles): product search, cart, discount/tax, cash/card payment, change calc, stock auto-deducted on sale.
-- **Receipts**: PDF generated per sale (80mm thermal-receipt style), viewable/printable.
-- **Sales History**: filter by date, view receipts, refund (admin, restores stock).
+- **Auth & Roles**: JWT login/register, two roles — `admin` and `cashier` — enforced on every protected route. First registered user auto-becomes `admin`; public self-registration always creates a `cashier`. Admins get a **Users** page to create accounts with a chosen role, promote/demote, and enable/disable accounts (an admin can't demote or disable themselves, to avoid lockout).
+- **Inventory** (admin): CRUD products, SKU, barcode, price, cost, stock, low-stock threshold.
+- **POS / Billing** (all roles): barcode scan-to-add, product search, cart, discount/tax, **split payments** (e.g. part cash + part card in one sale), change calc, stock auto-deducted on sale.
+- **Customers & Loyalty**: lookup/register customers by phone at checkout, 1 point earned per Rs. 100 spent, redeem points as a discount (1 point = Rs. 1) — tracked per-customer with purchase history and reversed automatically on refund.
+- **Receipts**: PDF generated per sale, itemized payment breakdown when split, shows loyalty points earned/redeemed/balance when a customer is attached.
+- **Sales History**: filter by date, view receipts, refund (admin, restores stock + reverses loyalty points).
 - **Reports** (admin): revenue/sales summary, revenue-by-day chart, top-selling products, low-stock alerts.
+
+> **Security note**: earlier versions let the public `/api/auth/register` endpoint accept a `role` field directly in the request body — meaning anyone could self-register as `admin`. This has been fixed: public registration is always `cashier` (except the very first user). Only an authenticated admin can create accounts with elevated roles, via `POST /api/auth/users`.
 
 ## Setup
 
 ### Backend
 ```bash
 cd backend
-cp .env.example .env   # edit MONGO_URI / JWT_SECRET
+cp .env .env   # edit MONGO_URI / JWT_SECRET
 npm install
 npm run dev             # nodemon, http://localhost:5000
 ```
@@ -50,13 +53,19 @@ npm run dev              # http://localhost:5173, proxies /api to :5000
 | POST | /api/auth/login | public |
 | GET | /api/products | auth |
 | POST/PUT/DELETE | /api/products | admin |
-| POST | /api/sales | auth (creates sale, deducts stock) |
+| GET | /api/auth/users | admin |
+| POST | /api/auth/users | admin (create user with chosen role) |
+| PATCH | /api/auth/users/:id | admin (role/active toggle) |
+| GET | /api/products/barcode/:code | auth |
+| POST | /api/sales | auth (accepts `payments: [{method, amount}]` for split payments; deducts stock, applies/earns loyalty points) |
 | GET | /api/sales/:id/receipt | auth (PDF) |
-| POST | /api/sales/:id/refund | admin |
+| POST | /api/sales/:id/refund | admin (restores stock, reverses points) |
+| GET/POST/PUT/DELETE | /api/customers | auth (delete: admin) |
+| GET | /api/customers/lookup?phone= | auth |
+| GET | /api/customers/:id/sales | auth (purchase history) |
 | GET | /api/reports/summary, /sales-by-day, /top-products, /low-stock | admin |
 
 ## Not included (fast follow ideas)
-- Barcode scanner input (works out of the box if scanner types into search box + Enter)
 - Multi-branch/warehouse stock
-- Customer accounts / loyalty points
 - Supplier/purchase-order tracking
+- Camera-based barcode scanning (current setup expects a USB/BT hardware scanner acting as a keyboard)

@@ -27,6 +27,9 @@ export default function Layout({ children }) {
           <NavLink to="/sales" className={({ isActive }) => `${navItem} ${isActive ? "bg-brand text-white" : "hover:bg-gray-100"}`}>
             Sales History
           </NavLink>
+          <NavLink to="/customers" className={({ isActive }) => `${navItem} ${isActive ? "bg-brand text-white" : "hover:bg-gray-100"}`}>
+            Customers
+          </NavLink>
           {user?.role === "admin" && (
             <>
               <NavLink to="/inventory" className={({ isActive }) => `${navItem} ${isActive ? "bg-brand text-white" : "hover:bg-gray-100"}`}>
@@ -34,6 +37,9 @@ export default function Layout({ children }) {
               </NavLink>
               <NavLink to="/reports" className={({ isActive }) => `${navItem} ${isActive ? "bg-brand text-white" : "hover:bg-gray-100"}`}>
                 Reports
+              </NavLink>
+              <NavLink to="/users" className={({ isActive }) => `${navItem} ${isActive ? "bg-brand text-white" : "hover:bg-gray-100"}`}>
+                Users
               </NavLink>
             </>
           )}

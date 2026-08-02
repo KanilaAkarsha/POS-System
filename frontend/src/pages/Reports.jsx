@@ -1,25 +1,81 @@
 import { useState, useEffect } from "react";
 import Layout from "../components/Layout.jsx";
 import api from "../api/axios.js";
+import { downloadCSV } from "../utils/printing.js";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from "recharts";
 
 export default function Reports() {
   const [summary, setSummary] = useState(null);
   const [byDay, setByDay] = useState([]);
+  const [byMonth, setByMonth] = useState([]);
   const [topProducts, setTopProducts] = useState([]);
   const [lowStock, setLowStock] = useState([]);
 
-  useEffect(() => {
+  const loadAll = () => {
     api.get("/reports/summary").then((r) => setSummary(r.data));
     api.get("/reports/sales-by-day").then((r) => setByDay(r.data));
+    api.get("/reports/sales-by-month").then((r) => setByMonth(r.data));
     api.get("/reports/top-products", { params: { limit: 5 } }).then((r) => setTopProducts(r.data));
     api.get("/reports/low-stock").then((r) => setLowStock(r.data));
-  }, []);
+  };
 
-  const Card = ({ label, value }) => (
+  useEffect(() => { loadAll(); }, []);
+
+  const Card = ({ label, value, accent }) => (
     <div className="bg-white border rounded-xl p-4">
       <p className="text-xs text-gray-500">{label}</p>
-      <p className="text-2xl font-bold mt-1">{value}</p>
+      <p className={`text-2xl font-bold mt-1 ${accent || ""}`}>{value}</p>
+    </div>
+  );
+
+  const detailColumns = (periodLabel) => [
+    { label: periodLabel, value: (r) => r._id },
+    { label: "Sales", value: (r) => r.sales },
+    { label: "Revenue", value: (r) => r.revenue.toFixed(2) },
+    { label: "Cost", value: (r) => r.cost.toFixed(2) },
+    { label: "Net Value", value: (r) => r.netValue.toFixed(2) },
+  ];
+
+  const DetailsTable = ({ title, data, periodLabel, filename }) => (
+    <div className="bg-white border rounded-xl p-4">
+      <div className="flex justify-between items-center mb-3">
+        <h2 className="font-semibold text-sm">{title}</h2>
+        <button
+          onClick={() => downloadCSV(filename, data, detailColumns(periodLabel))}
+          disabled={data.length === 0}
+          className="text-xs bg-gray-100 hover:bg-gray-200 disabled:opacity-40 px-3 py-1.5 rounded-lg"
+        >
+          Download CSV
+        </button>
+      </div>
+      {data.length === 0 ? (
+        <p className="text-xs text-gray-400">No sales in this period yet.</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="text-xs text-gray-500 text-left">
+              <tr>
+                <th className="py-1.5 pr-3">{periodLabel}</th>
+                <th className="py-1.5 pr-3">Sales</th>
+                <th className="py-1.5 pr-3">Revenue</th>
+                <th className="py-1.5 pr-3">Cost</th>
+                <th className="py-1.5 pr-3">Net Value</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.map((r) => (
+                <tr key={r._id} className="border-t">
+                  <td className="py-1.5 pr-3">{r._id}</td>
+                  <td className="py-1.5 pr-3">{r.sales}</td>
+                  <td className="py-1.5 pr-3">Rs. {r.revenue.toFixed(2)}</td>
+                  <td className="py-1.5 pr-3 text-gray-500">Rs. {r.cost.toFixed(2)}</td>
+                  <td className="py-1.5 pr-3 font-medium text-green-700">Rs. {r.netValue.toFixed(2)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 
@@ -28,24 +84,26 @@ export default function Reports() {
       <h1 className="text-xl font-bold mb-4">Reports & Analytics</h1>
 
       {summary && (
-        <div className="grid grid-cols-4 gap-4 mb-6">
+        <div className="grid grid-cols-5 gap-4 mb-6">
           <Card label="Total Revenue" value={`Rs. ${summary.totalRevenue.toFixed(2)}`} />
+          <Card label="Total Cost" value={`Rs. ${summary.totalCost.toFixed(2)}`} />
+          <Card label="Net Value Earned" value={`Rs. ${summary.netValue.toFixed(2)}`} accent="text-green-700" />
           <Card label="Total Sales" value={summary.totalSales} />
-          <Card label="Items Sold" value={summary.totalItemsSold} />
           <Card label="Avg Sale Value" value={`Rs. ${summary.avgSaleValue?.toFixed(2) || 0}`} />
         </div>
       )}
 
       <div className="grid grid-cols-2 gap-6 mb-6">
         <div className="bg-white border rounded-xl p-4">
-          <h2 className="font-semibold text-sm mb-3">Revenue by Day</h2>
+          <h2 className="font-semibold text-sm mb-3">Revenue vs Net Value by Day</h2>
           <ResponsiveContainer width="100%" height={250}>
             <LineChart data={byDay}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="_id" tick={{ fontSize: 10 }} />
               <YAxis tick={{ fontSize: 10 }} />
               <Tooltip />
-              <Line type="monotone" dataKey="revenue" stroke="#2563eb" strokeWidth={2} />
+              <Line type="monotone" dataKey="revenue" stroke="#2563eb" strokeWidth={2} name="Revenue" />
+              <Line type="monotone" dataKey="netValue" stroke="#16a34a" strokeWidth={2} name="Net Value" />
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -62,6 +120,11 @@ export default function Reports() {
             </BarChart>
           </ResponsiveContainer>
         </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 mb-6">
+        <DetailsTable title="Daily Details" data={byDay} periodLabel="Date" filename="daily-report" />
+        <DetailsTable title="Monthly Details" data={byMonth} periodLabel="Month" filename="monthly-report" />
       </div>
 
       <div className="bg-white border rounded-xl p-4">
