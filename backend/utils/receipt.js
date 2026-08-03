@@ -3,8 +3,9 @@ import PDFDocument from "pdfkit";
 const WIDTH = 227; // ~80mm thermal receipt
 const MARGIN = 12;
 const CONTENT_W = WIDTH - MARGIN * 2;
+const BRAND = "#2563eb"; // matches the app's brand blue
 
-const divider = (doc, style = "solid") => {
+const divider = (doc, style = "solid", color = "#cccccc") => {
   const y = doc.y + 2;
   doc
     .save()
@@ -12,7 +13,7 @@ const divider = (doc, style = "solid") => {
     .dash(style === "dashed" ? 2 : 1000, { space: style === "dashed" ? 2 : 0 })
     .moveTo(MARGIN, y)
     .lineTo(WIDTH - MARGIN, y)
-    .strokeColor("#999999")
+    .strokeColor(color)
     .stroke()
     .undash()
     .restore();
@@ -28,21 +29,28 @@ const row = (doc, left, right, opts = {}) => {
 };
 
 export const generateReceiptPDF = (sale, res) => {
-  const doc = new PDFDocument({ size: [WIDTH, 750], margin: MARGIN, autoFirstPage: true });
+  const doc = new PDFDocument({ size: [WIDTH, 780], margin: 0, autoFirstPage: true });
   res.setHeader("Content-Type", "application/pdf");
   res.setHeader("Content-Disposition", `inline; filename=receipt-${sale.receiptNo}.pdf`);
   doc.pipe(res);
 
+  // ---- Top brand bar ----
+  doc.save().rect(0, 0, WIDTH, 6).fillColor(BRAND).fill().restore();
+  doc.y = 16;
+
   // ---- Header ----
-  doc.fontSize(16).font("Helvetica-Bold").fillColor("#111111").text("MY SHOP POS", { align: "center" });
-  doc.fontSize(7.5).font("Helvetica").fillColor("#666666").text("Thank you for shopping with us", { align: "center" });
-  doc.moveDown(0.6);
+  doc.fontSize(17).font("Helvetica-Bold").fillColor(BRAND).text("MY SHOP POS", MARGIN, doc.y, { width: CONTENT_W, align: "center" });
+  doc.fontSize(7.5).font("Helvetica").fillColor("#777777").text("Thank you for shopping with us", MARGIN, doc.y + 2, { width: CONTENT_W, align: "center" });
+  doc.moveDown(0.5);
+
+  // Receipt number as a bold, easy-to-scan badge line
+  doc.fontSize(10).font("Helvetica-Bold").fillColor("#111111").text(sale.receiptNo, MARGIN, doc.y, { width: CONTENT_W, align: "center" });
+  doc.moveDown(0.5);
   divider(doc);
 
   // ---- Meta ----
+  doc.x = MARGIN;
   doc.fontSize(8).fillColor("#333333").font("Helvetica");
-  row(doc, "Receipt", sale.receiptNo);
-  doc.moveDown(0.3);
   row(doc, "Date", new Date(sale.createdAt).toLocaleString());
   doc.moveDown(0.3);
   row(doc, "Cashier", sale.cashier?.name || "N/A");
@@ -52,24 +60,31 @@ export const generateReceiptPDF = (sale, res) => {
   divider(doc, "dashed");
 
   // ---- Items ----
-  doc.fontSize(7.5).font("Helvetica-Bold").fillColor("#666666");
+  doc.fontSize(7.5).font("Helvetica-Bold").fillColor("#999999");
   doc.text("ITEM", MARGIN, doc.y, { width: CONTENT_W * 0.6 });
   doc.text("TOTAL", MARGIN, doc.y - doc.currentLineHeight(), { width: CONTENT_W, align: "right" });
   doc.moveDown(0.3);
   divider(doc, "dashed");
 
-  sale.items.forEach((item) => {
+  sale.items.forEach((item, idx) => {
     doc.fontSize(8.5).font("Helvetica-Bold").fillColor("#111111");
     doc.text(item.name, MARGIN, doc.y, { width: CONTENT_W });
     doc.moveDown(0.05);
-    doc.fontSize(7.5).font("Helvetica").fillColor("#555555");
+    doc.fontSize(7.5).font("Helvetica").fillColor("#666666");
     const unitLine = `${item.quantity} x Rs.${item.price.toFixed(2)}`;
     const discountLine = item.lineDiscount > 0
       ? `  (-Rs.${item.lineDiscount.toFixed(2)} ${item.discountType === "percent" ? `${item.discountValue}%` : "off"})`
       : "";
-    doc.text(unitLine + discountLine, MARGIN, doc.y, { width: CONTENT_W * 0.7 });
-    doc.font("Helvetica-Bold").fillColor("#111111").text(`Rs.${item.subtotal.toFixed(2)}`, MARGIN, doc.y - doc.currentLineHeight(), { width: CONTENT_W, align: "right" });
-    doc.moveDown(0.45);
+    doc.text(unitLine, MARGIN, doc.y, { width: CONTENT_W * 0.55, continued: false });
+    if (discountLine) {
+      doc.fillColor("#c2410c").fontSize(7).text(discountLine.trim(), MARGIN, doc.y - doc.currentLineHeight(), { width: CONTENT_W, align: "left", indent: CONTENT_W * 0.42 });
+    }
+    doc.font("Helvetica-Bold").fillColor("#111111").fontSize(8.5).text(`Rs.${item.subtotal.toFixed(2)}`, MARGIN, doc.y - doc.currentLineHeight(), { width: CONTENT_W, align: "right" });
+    doc.moveDown(0.3);
+    if (idx < sale.items.length - 1) {
+      doc.save().lineWidth(0.4).strokeColor("#eeeeee").moveTo(MARGIN, doc.y).lineTo(WIDTH - MARGIN, doc.y).stroke().restore();
+      doc.moveDown(0.25);
+    }
   });
 
   divider(doc, "dashed");
@@ -82,15 +97,15 @@ export const generateReceiptPDF = (sale, res) => {
     row(doc, "Discount", `-Rs.${sale.discount.toFixed(2)}`, { color: "#c2410c" });
     doc.moveDown(0.35);
   }
-  doc.moveDown(0.2);
+  doc.moveDown(0.25);
 
-  // Boxed total
+  // Boxed total, rounded, brand-colored
   const boxY = doc.y;
-  doc.save().rect(MARGIN, boxY, CONTENT_W, 24).fillColor("#111111").fill().restore();
+  doc.save().roundedRect(MARGIN, boxY, CONTENT_W, 26, 4).fillColor(BRAND).fill().restore();
   doc.fillColor("#ffffff").fontSize(11).font("Helvetica-Bold");
-  doc.text("TOTAL", MARGIN + 6, boxY + 7, { width: CONTENT_W * 0.5 });
-  doc.text(`Rs.${sale.total.toFixed(2)}`, MARGIN, boxY + 7, { width: CONTENT_W - 6, align: "right" });
-  doc.y = boxY + 24 + 8;
+  doc.text("TOTAL", MARGIN + 8, boxY + 8, { width: CONTENT_W * 0.5 });
+  doc.text(`Rs.${sale.total.toFixed(2)}`, MARGIN, boxY + 8, { width: CONTENT_W - 8, align: "right" });
+  doc.y = boxY + 26 + 10;
   doc.fillColor("#111111");
 
   // ---- Payments ----
@@ -116,7 +131,7 @@ export const generateReceiptPDF = (sale, res) => {
       doc.moveDown(0.3);
     }
     if (sale.pointsEarned > 0) {
-      row(doc, "Points earned", `+${sale.pointsEarned}`);
+      row(doc, "Points earned", `+${sale.pointsEarned}`, { color: BRAND });
       doc.moveDown(0.3);
     }
     row(doc, "Points balance", `${sale.customer.loyaltyPoints}`, { bold: true });
@@ -124,8 +139,15 @@ export const generateReceiptPDF = (sale, res) => {
   }
 
   divider(doc);
-  doc.fontSize(9).font("Helvetica-Bold").fillColor("#111111").text("Thank you! Come again.", { align: "center" });
-  doc.fontSize(7).font("Helvetica").fillColor("#999999").text(sale.status === "refunded" ? "*** REFUNDED ***" : " ", { align: "center" });
+  doc.fontSize(9.5).font("Helvetica-Bold").fillColor(BRAND).text("Thank you! Come again.", MARGIN, doc.y, { width: CONTENT_W, align: "center" });
+  if (sale.status === "refunded") {
+    doc.moveDown(0.3);
+    doc.fontSize(8).font("Helvetica-Bold").fillColor("#dc2626").text("*** REFUNDED ***", MARGIN, doc.y, { width: CONTENT_W, align: "center" });
+  }
+
+  // ---- Cut line ----
+  doc.moveDown(0.8);
+  doc.fontSize(8).font("Helvetica").fillColor("#bbbbbb").text("✂ - - - - - - - - - - - - - - - - - - - - - -", MARGIN, doc.y, { width: CONTENT_W, align: "center" });
 
   doc.end();
 };
