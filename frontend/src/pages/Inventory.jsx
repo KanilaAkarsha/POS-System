@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import Layout from "../components/Layout.jsx";
-import api from "../api/axios.js";
+import api, { resolveAssetUrl } from "../api/axios.js";
 import { generateEAN13, printBarcodeLabels } from "../utils/printing.js";
 
 const emptyForm = { name: "", sku: "", barcode: "", category: "", price: "", cost: "", stock: "", lowStockThreshold: 5, discountType: "amount", discountValue: 0 };
@@ -13,10 +13,19 @@ export default function Inventory() {
   const [error, setError] = useState("");
   const [savedInfo, setSavedInfo] = useState(null); // echoes exactly what the server saved
   const [stockDelta, setStockDelta] = useState({}); // { [productId]: "5" }
+  const [imageFile, setImageFile] = useState(null);
+  const [imageUploading, setImageUploading] = useState(false);
+  const [imageError, setImageError] = useState("");
+  const [suppliers, setSuppliers] = useState([]);
+  const [restockModal, setRestockModal] = useState(null); // { productId, productName, quantity }
+  const [restockForm, setRestockForm] = useState({ supplierId: "", unitCost: "", notes: "" });
+
+  useEffect(() => {
+    api.get("/suppliers").then((r) => setSuppliers(r.data)).catch(() => {});
+  }, []);
 
   const load = async () => {
     const res = await api.get("/products", { params: search ? { search } : {} });
-    console.log("[Inventory load] products fetched:", res.data.map((p) => ({ name: p.name, discountType: p.discountType, discountValue: p.discountValue })));
     setProducts(res.data);
   };
 
@@ -40,7 +49,6 @@ export default function Inventory() {
         discountType: form.discountType,
         discountValue: Number(form.discountValue || 0),
       };
-      console.log("[Inventory submit] editingId:", editingId, "payload:", payload);
       let saved;
       if (editingId) {
         const res = await api.put(`/products/${editingId}`, payload);
@@ -49,24 +57,49 @@ export default function Inventory() {
         const res = await api.post("/products", payload);
         saved = res.data;
       }
-      console.log("[Inventory submit] server response:", saved);
       setSavedInfo(saved); // this is the server's own record, not our local form guess
       setForm(emptyForm);
       setEditingId(null);
       load();
     } catch (err) {
-      console.error("[Inventory submit] error:", err.response?.status, err.response?.data || err.message);
       setError(err.response?.data?.message || "Save failed");
     }
   };
 
   const edit = (p) => {
     setEditingId(p._id);
+    setImageFile(null);
+    setImageError("");
     setForm({
       name: p.name, sku: p.sku, barcode: p.barcode || "", category: p.category, price: p.price,
       cost: p.cost, stock: p.stock, lowStockThreshold: p.lowStockThreshold,
       discountType: p.discountType || "amount", discountValue: p.discountValue || 0,
     });
+  };
+
+  const uploadImage = async (productId) => {
+    if (!imageFile) return;
+    setImageUploading(true);
+    setImageError("");
+    try {
+      const fd = new FormData();
+      fd.append("image", imageFile);
+      await api.post(`/products/${productId}/image`, fd, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      setImageFile(null);
+      load();
+    } catch (err) {
+      setImageError(err.response?.data?.message || "Image upload failed");
+    } finally {
+      setImageUploading(false);
+    }
+  };
+
+  const removeImage = async (productId) => {
+    if (!confirm("Remove this product's image?")) return;
+    await api.delete(`/products/${productId}/image`);
+    load();
   };
 
   const remove = async (id) => {
@@ -80,14 +113,26 @@ export default function Inventory() {
     printBarcodeLabels(p);
   };
 
-  const adjustStock = async (id, delta) => {
+  const adjustStock = async (id, delta, extra = {}) => {
     if (!delta) return;
     try {
-      await api.patch(`/products/${id}/stock`, { delta });
+      await api.patch(`/products/${id}/stock`, { delta, ...extra });
       load();
     } catch (err) {
       alert(err.response?.data?.message || "Stock update failed");
     }
+  };
+
+  const submitRestock = async (e) => {
+    e.preventDefault();
+    if (!restockModal) return;
+    await adjustStock(restockModal.productId, restockModal.quantity, {
+      supplierId: restockForm.supplierId || undefined,
+      unitCost: Number(restockForm.unitCost || 0),
+      notes: restockForm.notes || undefined,
+    });
+    setRestockModal(null);
+    setRestockForm({ supplierId: "", unitCost: "", notes: "" });
   };
 
   const removeDiscount = async (p) => {
@@ -152,9 +197,44 @@ export default function Inventory() {
           <div className="flex gap-2">
             <button className="flex-1 bg-brand text-white rounded-lg py-1.5 text-sm">{editingId ? "Update" : "Add"}</button>
             {editingId && (
-              <button type="button" onClick={() => { setEditingId(null); setForm(emptyForm); }} className="text-sm text-gray-500 px-3">Cancel</button>
+              <button type="button" onClick={() => { setEditingId(null); setForm(emptyForm); setImageFile(null); }} className="text-sm text-gray-500 px-3">Cancel</button>
             )}
           </div>
+          {!editingId && <p className="text-xs text-gray-400">Save the product first, then click "Edit" to add an image.</p>}
+
+          {editingId && (
+            <div className="border-t pt-3 mt-1">
+              <label className="text-xs text-gray-500">Product Image</label>
+              {(() => {
+                const current = products.find((p) => p._id === editingId);
+                return current?.imageUrl ? (
+                  <div className="flex items-center gap-2 mt-1">
+                    <img src={resolveAssetUrl(current.imageUrl)} alt={current.name} className="w-14 h-14 object-cover rounded-lg border" />
+                    <button type="button" onClick={() => removeImage(editingId)} className="text-xs text-red-500">Remove image</button>
+                  </div>
+                ) : (
+                  <p className="text-xs text-gray-400 mt-1">No image yet</p>
+                );
+              })()}
+              <div className="flex gap-1 mt-2">
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  onChange={(e) => setImageFile(e.target.files?.[0] || null)}
+                  className="flex-1 text-xs"
+                />
+                <button
+                  type="button"
+                  disabled={!imageFile || imageUploading}
+                  onClick={() => uploadImage(editingId)}
+                  className="text-xs bg-gray-100 hover:bg-gray-200 disabled:opacity-40 px-3 py-1.5 rounded-lg whitespace-nowrap"
+                >
+                  {imageUploading ? "Uploading..." : "Upload"}
+                </button>
+              </div>
+              {imageError && <p className="text-xs text-red-600 mt-1">{imageError}</p>}
+            </div>
+          )}
         </form>
 
         <div className="col-span-2">
@@ -175,12 +255,19 @@ export default function Inventory() {
             <table className="w-full text-sm">
               <thead className="bg-gray-50 text-left text-xs text-gray-500">
                 <tr>
-                  <th className="p-3">Name</th><th className="p-3">SKU</th><th className="p-3">Barcode</th><th className="p-3">Price</th><th className="p-3">Discount</th><th className="p-3">Stock</th><th className="p-3">Adjust Stock</th><th className="p-3"></th>
+                  <th className="p-3">Image</th><th className="p-3">Name</th><th className="p-3">SKU</th><th className="p-3">Barcode</th><th className="p-3">Price</th><th className="p-3">Discount</th><th className="p-3">Stock</th><th className="p-3">Adjust Stock</th><th className="p-3"></th>
                 </tr>
               </thead>
               <tbody>
                 {products.map((p) => (
                   <tr key={p._id} className="border-t">
+                    <td className="p-3">
+                      {p.imageUrl ? (
+                        <img src={resolveAssetUrl(p.imageUrl)} alt={p.name} className="w-10 h-10 object-cover rounded-lg border" />
+                      ) : (
+                        <div className="w-10 h-10 rounded-lg border border-dashed flex items-center justify-center text-gray-300 text-xs">—</div>
+                      )}
+                    </td>
                     <td className="p-3">{p.name}</td>
                     <td className="p-3 text-gray-500">{p.sku}</td>
                     <td className="p-3 text-gray-400">{p.barcode || "—"}</td>
@@ -210,7 +297,13 @@ export default function Inventory() {
                           className="w-16 border rounded px-1 py-1 text-xs"
                         />
                         <button
-                          onClick={() => { adjustStock(p._id, Number(stockDelta[p._id] || 0)); setStockDelta({ ...stockDelta, [p._id]: "" }); }}
+                          onClick={() => {
+                            const qty = Number(stockDelta[p._id] || 0);
+                            if (!qty) return;
+                            setRestockModal({ productId: p._id, productName: p.name, quantity: qty });
+                            setRestockForm({ supplierId: "", unitCost: p.cost || "", notes: "" });
+                            setStockDelta({ ...stockDelta, [p._id]: "" });
+                          }}
                           className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded"
                           title="Add stock"
                         >
@@ -237,6 +330,43 @@ export default function Inventory() {
           </div>
         </div>
       </div>
+
+      {restockModal && (
+        <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-10" onClick={() => setRestockModal(null)}>
+          <form onSubmit={submitRestock} className="bg-white rounded-xl p-5 w-full max-w-sm space-y-2" onClick={(e) => e.stopPropagation()}>
+            <h2 className="font-semibold">Restock: {restockModal.productName}</h2>
+            <p className="text-xs text-gray-500 mb-2">Adding {restockModal.quantity} units. Who supplied this? (optional, but recommended for tracking)</p>
+            <select
+              value={restockForm.supplierId}
+              onChange={(e) => setRestockForm({ ...restockForm, supplierId: e.target.value })}
+              className="w-full border rounded-lg px-2 py-1.5 text-sm"
+            >
+              <option value="">Unknown / not specified</option>
+              {suppliers.map((s) => (
+                <option key={s._id} value={s._id}>{s.name}</option>
+              ))}
+            </select>
+            <input
+              type="number"
+              step="0.01"
+              placeholder="Unit cost (optional)"
+              value={restockForm.unitCost}
+              onChange={(e) => setRestockForm({ ...restockForm, unitCost: e.target.value })}
+              className="w-full border rounded-lg px-2 py-1.5 text-sm"
+            />
+            <input
+              placeholder="Notes (optional)"
+              value={restockForm.notes}
+              onChange={(e) => setRestockForm({ ...restockForm, notes: e.target.value })}
+              className="w-full border rounded-lg px-2 py-1.5 text-sm"
+            />
+            <div className="flex gap-2 pt-1">
+              <button className="flex-1 bg-brand text-white rounded-lg py-1.5 text-sm">Confirm Restock</button>
+              <button type="button" onClick={() => setRestockModal(null)} className="text-sm text-gray-500 px-3">Cancel</button>
+            </div>
+          </form>
+        </div>
+      )}
     </Layout>
   );
 }

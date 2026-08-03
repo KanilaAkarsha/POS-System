@@ -17,7 +17,7 @@ export default function Layout({ children }) {
     <div className="flex min-h-screen">
       <aside className="w-56 bg-white border-r flex flex-col">
         <div className="px-4 py-5 border-b">
-          <h1 className="text-lg font-bold text-brand">Shop POS</h1>
+          <h1 className="text-lg font-bold text-brand">{import.meta.env.VITE_APP_NAME || "Shop POS"}</h1>
           <p className="text-xs text-gray-500 mt-1">{user?.name} · {user?.role}</p>
         </div>
         <nav className="flex-1 p-3 space-y-1">
@@ -34,6 +34,9 @@ export default function Layout({ children }) {
             <>
               <NavLink to="/inventory" className={({ isActive }) => `${navItem} ${isActive ? "bg-brand text-white" : "hover:bg-gray-100"}`}>
                 Inventory
+              </NavLink>
+              <NavLink to="/suppliers" className={({ isActive }) => `${navItem} ${isActive ? "bg-brand text-white" : "hover:bg-gray-100"}`}>
+                Suppliers
               </NavLink>
               <NavLink to="/reports" className={({ isActive }) => `${navItem} ${isActive ? "bg-brand text-white" : "hover:bg-gray-100"}`}>
                 Reports

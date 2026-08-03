@@ -1,0 +1,174 @@
+import { useState, useEffect } from "react";
+import Layout from "../components/Layout.jsx";
+import api from "../api/axios.js";
+
+const emptyForm = { name: "", phone: "", email: "", address: "", notes: "" };
+
+export default function Suppliers() {
+  const [suppliers, setSuppliers] = useState([]);
+  const [search, setSearch] = useState("");
+  const [form, setForm] = useState(emptyForm);
+  const [editingId, setEditingId] = useState(null);
+  const [error, setError] = useState("");
+  const [selected, setSelected] = useState(null);
+  const [intakes, setIntakes] = useState([]);
+  const [summary, setSummary] = useState([]);
+
+  const load = async () => {
+    const res = await api.get("/suppliers", { params: search ? { search } : {} });
+    setSuppliers(res.data);
+  };
+
+  const loadSummary = async () => {
+    const res = await api.get("/stock-intakes/by-supplier-summary");
+    setSummary(res.data);
+  };
+
+  useEffect(() => {
+    const t = setTimeout(load, 250);
+    return () => clearTimeout(t);
+  }, [search]);
+
+  useEffect(() => { loadSummary(); }, []);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setError("");
+    try {
+      if (editingId) {
+        await api.put(`/suppliers/${editingId}`, form);
+      } else {
+        await api.post("/suppliers", form);
+      }
+      setForm(emptyForm);
+      setEditingId(null);
+      load();
+    } catch (err) {
+      setError(err.response?.data?.message || "Save failed");
+    }
+  };
+
+  const edit = (s) => {
+    setEditingId(s._id);
+    setForm({ name: s.name, phone: s.phone, email: s.email || "", address: s.address || "", notes: s.notes || "" });
+  };
+
+  const remove = async (id) => {
+    if (!confirm("Deactivate this supplier?")) return;
+    await api.delete(`/suppliers/${id}`);
+    load();
+  };
+
+  const viewIntakes = async (s) => {
+    setSelected(s);
+    const res = await api.get(`/suppliers/${s._id}/intakes`);
+    setIntakes(res.data);
+  };
+
+  return (
+    <Layout>
+      <h1 className="text-xl font-bold mb-4">Suppliers</h1>
+
+      {summary.length > 0 && (
+        <div className="bg-white border rounded-xl p-4 mb-6">
+          <h2 className="font-semibold text-sm mb-3">Who's Supplying the Shop</h2>
+          <table className="w-full text-sm">
+            <thead className="text-xs text-gray-500 text-left">
+              <tr>
+                <th className="py-1.5">Supplier</th>
+                <th className="py-1.5">Intakes</th>
+                <th className="py-1.5">Total Quantity</th>
+                <th className="py-1.5">Total Cost</th>
+                <th className="py-1.5">Last Supplied</th>
+              </tr>
+            </thead>
+            <tbody>
+              {summary.map((s) => (
+                <tr key={s._id || "unknown"} className="border-t">
+                  <td className="py-1.5 font-medium">{s.supplierName}</td>
+                  <td className="py-1.5">{s.intakeCount}</td>
+                  <td className="py-1.5">{s.totalQuantity}</td>
+                  <td className="py-1.5">Rs. {s.totalCost.toFixed(2)}</td>
+                  <td className="py-1.5 text-gray-500">{new Date(s.lastSuppliedAt).toLocaleDateString()}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <div className="grid grid-cols-3 gap-6">
+        <form onSubmit={submit} className="bg-white border rounded-xl p-4 space-y-2 h-fit">
+          <h2 className="font-semibold text-sm">{editingId ? "Edit Supplier" : "Add Supplier"}</h2>
+          {error && <p className="text-xs text-red-600">{error}</p>}
+          <input required placeholder="Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full border rounded-lg px-2 py-1.5 text-sm" />
+          <input required placeholder="Phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="w-full border rounded-lg px-2 py-1.5 text-sm" />
+          <input type="email" placeholder="Email (optional)" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="w-full border rounded-lg px-2 py-1.5 text-sm" />
+          <input placeholder="Address (optional)" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="w-full border rounded-lg px-2 py-1.5 text-sm" />
+          <textarea placeholder="Notes (optional)" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className="w-full border rounded-lg px-2 py-1.5 text-sm" rows={2} />
+          <div className="flex gap-2">
+            <button className="flex-1 bg-brand text-white rounded-lg py-1.5 text-sm">{editingId ? "Update" : "Add"}</button>
+            {editingId && (
+              <button type="button" onClick={() => { setEditingId(null); setForm(emptyForm); }} className="text-sm text-gray-500 px-3">Cancel</button>
+            )}
+          </div>
+        </form>
+
+        <div className="col-span-2">
+          <input placeholder="Search by name or phone..." value={search} onChange={(e) => setSearch(e.target.value)} className="w-full border rounded-lg px-3 py-2 text-sm mb-3" />
+          <div className="bg-white border rounded-xl overflow-hidden">
+            <table className="w-full text-sm">
+              <thead className="bg-gray-50 text-left text-xs text-gray-500">
+                <tr>
+                  <th className="p-3">Name</th><th className="p-3">Phone</th><th className="p-3">Email</th><th className="p-3"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {suppliers.map((s) => (
+                  <tr key={s._id} className="border-t">
+                    <td className="p-3">{s.name}</td>
+                    <td className="p-3 text-gray-500">{s.phone}</td>
+                    <td className="p-3 text-gray-500">{s.email || "—"}</td>
+                    <td className="p-3 text-right space-x-2">
+                      <button onClick={() => viewIntakes(s)} className="text-brand text-xs">History</button>
+                      <button onClick={() => edit(s)} className="text-brand text-xs">Edit</button>
+                      <button onClick={() => remove(s._id)} className="text-red-500 text-xs">Remove</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {suppliers.length === 0 && <p className="p-4 text-sm text-gray-400">No suppliers yet.</p>}
+          </div>
+        </div>
+      </div>
+
+      {selected && (
+        <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-10" onClick={() => setSelected(null)}>
+          <div className="bg-white rounded-xl p-5 w-full max-w-lg max-h-[80vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-between items-center mb-3">
+              <h2 className="font-semibold">{selected.name} — Supply History</h2>
+              <button onClick={() => setSelected(null)} className="text-gray-400 text-sm">✕</button>
+            </div>
+            <div className="space-y-2">
+              {intakes.map((i) => (
+                <div key={i._id} className="border rounded-lg p-2 text-sm">
+                  <div className="flex justify-between">
+                    <p className="font-medium">{i.productName}</p>
+                    <p className="text-xs text-gray-400">{new Date(i.createdAt).toLocaleDateString()}</p>
+                  </div>
+                  <div className="flex justify-between text-xs text-gray-500 mt-1">
+                    <span>Qty: {i.quantity} @ Rs.{i.unitCost.toFixed(2)}</span>
+                    <span className="font-medium text-gray-800">Rs. {i.totalCost.toFixed(2)}</span>
+                  </div>
+                  <p className="text-xs text-gray-400 mt-1">Received by {i.receivedBy?.name}{i.notes ? ` · ${i.notes}` : ""}</p>
+                </div>
+              ))}
+              {intakes.length === 0 && <p className="text-xs text-gray-400">No stock received from this supplier yet.</p>}
+            </div>
+          </div>
+        </div>
+      )}
+    </Layout>
+  );
+}

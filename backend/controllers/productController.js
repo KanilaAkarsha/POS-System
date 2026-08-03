@@ -1,4 +1,8 @@
 import Product from "../models/Product.js";
+import Supplier from "../models/Supplier.js";
+import StockIntake from "../models/StockIntake.js";
+import fs from "fs";
+import path from "path";
 
 // GET /api/products?search=&category=&lowStock=true
 export const getProducts = async (req, res) => {
@@ -32,13 +36,10 @@ export const getProduct = async (req, res) => {
 };
 
 export const createProduct = async (req, res) => {
-  console.log("[createProduct] received body:", JSON.stringify(req.body));
   try {
     const product = await Product.create(req.body);
-    console.log("[createProduct] saved doc:", JSON.stringify(product));
     res.status(201).json(product);
   } catch (err) {
-    console.log("[createProduct] error:", err.message);
     if (err.code === 11000) {
       const field = Object.keys(err.keyPattern || {})[0] || "field";
       return res.status(400).json({
@@ -50,17 +51,14 @@ export const createProduct = async (req, res) => {
 };
 
 export const updateProduct = async (req, res) => {
-  console.log("[updateProduct] id:", req.params.id, "received body:", JSON.stringify(req.body));
   try {
     const product = await Product.findByIdAndUpdate(req.params.id, req.body, {
       new: true,
       runValidators: true,
     });
     if (!product) return res.status(404).json({ message: "Product not found" });
-    console.log("[updateProduct] saved doc:", JSON.stringify(product));
     res.json(product);
   } catch (err) {
-    console.log("[updateProduct] error:", err.message);
     res.status(400).json({ message: err.message });
   }
 };
@@ -75,11 +73,73 @@ export const deleteProduct = async (req, res) => {
   res.json({ message: "Product deactivated" });
 };
 
+// PATCH /api/products/:id/stock
+// body: { delta, supplierId, unitCost, notes } - supplierId/unitCost/notes only
+// meaningful when delta > 0 (i.e. stock coming IN); a StockIntake record is
+// created so there's a permanent log of who supplied stock to the shop.
 export const adjustStock = async (req, res) => {
-  const { delta } = req.body; // positive to add stock, negative to remove
+  const { delta, supplierId, unitCost, notes } = req.body;
   const product = await Product.findById(req.params.id);
   if (!product) return res.status(404).json({ message: "Product not found" });
-  product.stock = Math.max(0, product.stock + Number(delta));
+
+  const numericDelta = Number(delta);
+  product.stock = Math.max(0, product.stock + numericDelta);
   await product.save();
+
+  if (numericDelta > 0) {
+    let supplierName = "Unknown";
+    if (supplierId) {
+      const supplier = await Supplier.findById(supplierId);
+      if (supplier) supplierName = supplier.name;
+    }
+    const cost = Number(unitCost) || 0;
+    await StockIntake.create({
+      product: product._id,
+      productName: product.name,
+      supplier: supplierId || undefined,
+      supplierName,
+      quantity: numericDelta,
+      unitCost: cost,
+      totalCost: cost * numericDelta,
+      notes,
+      receivedBy: req.user._id,
+    });
+  }
+
+  res.json(product);
+};
+
+// POST /api/products/:id/image (multipart/form-data, field name "image")
+export const uploadImage = async (req, res) => {
+  if (!req.file) return res.status(400).json({ message: "No image file provided" });
+
+  const product = await Product.findById(req.params.id);
+  if (!product) {
+    fs.unlink(req.file.path, () => {});
+    return res.status(404).json({ message: "Product not found" });
+  }
+
+  // Remove the old image file if one exists, to avoid orphaned files piling up
+  if (product.imageUrl) {
+    const oldPath = path.join(process.cwd(), product.imageUrl.replace(/^\//, ""));
+    fs.unlink(oldPath, () => {});
+  }
+
+  product.imageUrl = `/uploads/products/${req.file.filename}`;
+  await product.save();
+  res.json(product);
+};
+
+// DELETE /api/products/:id/image
+export const deleteImage = async (req, res) => {
+  const product = await Product.findById(req.params.id);
+  if (!product) return res.status(404).json({ message: "Product not found" });
+
+  if (product.imageUrl) {
+    const filePath = path.join(process.cwd(), product.imageUrl.replace(/^\//, ""));
+    fs.unlink(filePath, () => {});
+    product.imageUrl = null;
+    await product.save();
+  }
   res.json(product);
 };

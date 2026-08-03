@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import Layout from "../components/Layout.jsx";
-import api from "../api/axios.js";
+import api, { resolveAssetUrl } from "../api/axios.js";
 import { printPdfBlob } from "../utils/printing.js";
 
 export default function POS() {
@@ -220,6 +220,11 @@ export default function POS() {
                 disabled={p.stock < 1}
                 className="bg-white border rounded-xl p-3 text-left hover:border-brand disabled:opacity-40 disabled:cursor-not-allowed"
               >
+                {p.imageUrl ? (
+                  <img src={resolveAssetUrl(p.imageUrl)} alt={p.name} className="w-full h-20 object-cover rounded-lg mb-2" />
+                ) : (
+                  <div className="w-full h-20 rounded-lg mb-2 bg-gray-50 flex items-center justify-center text-gray-300 text-xs">No image</div>
+                )}
                 <p className="font-medium text-sm">{p.name}</p>
                 <p className="text-xs text-gray-500">{p.sku}</p>
                 <p className="text-brand font-semibold mt-1">Rs. {p.price.toFixed(2)}</p>
