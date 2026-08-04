@@ -1,31 +1,51 @@
 import PDFDocument from "pdfkit";
 
 const WIDTH = 227; // ~80mm thermal receipt
-const MARGIN = 12;
+const MARGIN = 10;
 const CONTENT_W = WIDTH - MARGIN * 2;
-const BRAND = "#2563eb"; // matches the app's brand blue
 
-const divider = (doc, style = "solid", color = "#cccccc") => {
-  const y = doc.y + 2;
-  doc
-    .save()
-    .lineWidth(0.75)
-    .dash(style === "dashed" ? 2 : 1000, { space: style === "dashed" ? 2 : 0 })
-    .moveTo(MARGIN, y)
-    .lineTo(WIDTH - MARGIN, y)
-    .strokeColor(color)
-    .stroke()
-    .undash()
-    .restore();
-  doc.y = y + 5;
+// Column widths for the item table, sized to the actual character budget
+// available at 8pt Courier within CONTENT_W (~43 chars) - see the math this
+// is based on: CONTENT_W / (0.6 * 8pt) per Courier's fixed char width.
+const COL_ITEM = 17;
+const COL_QTY = 4;
+const COL_PRICE = 8;
+const COL_TOTAL = 9;
+const GAP = " ";
+const LINE_CHARS = COL_ITEM + 1 + COL_QTY + 1 + COL_PRICE + 1 + COL_TOTAL; // 41, derived so dashed lines always match the table width exactly
+
+const padRight = (str, len) => {
+  str = String(str);
+  return str.length >= len ? str.slice(0, len) : str + " ".repeat(len - str.length);
+};
+const padLeft = (str, len) => {
+  str = String(str);
+  return str.length >= len ? str.slice(-len) : " ".repeat(len - str.length) + str;
 };
 
-const row = (doc, left, right, opts = {}) => {
-  const { bold = false, size = 8, color = "#111111" } = opts;
-  doc.fontSize(size).fillColor(color).font(bold ? "Helvetica-Bold" : "Helvetica");
-  const y = doc.y;
-  doc.text(left, MARGIN, y, { width: CONTENT_W * 0.62, continued: false });
-  doc.text(right, MARGIN, y, { width: CONTENT_W, align: "right" });
+// A full-width "label ......... value" line, value right-aligned.
+const kv = (label, value, width = LINE_CHARS) => {
+  label = String(label);
+  value = String(value);
+  const gap = Math.max(1, width - label.length - value.length);
+  return label + " ".repeat(gap) + value;
+};
+
+const dashedLine = (doc) => {
+  doc.font("Courier").fontSize(8).fillColor("#000000");
+  doc.text("-".repeat(LINE_CHARS), MARGIN, doc.y, { width: CONTENT_W, align: "center" });
+};
+
+const centerLine = (doc, text, opts = {}) => {
+  const { bold = false, size = 8 } = opts;
+  doc.font(bold ? "Courier-Bold" : "Courier").fontSize(size).fillColor("#000000");
+  doc.text(text, MARGIN, doc.y, { width: CONTENT_W, align: "center" });
+};
+
+const bodyLine = (doc, text, opts = {}) => {
+  const { bold = false, size = 8 } = opts;
+  doc.font(bold ? "Courier-Bold" : "Courier").fontSize(size).fillColor("#000000");
+  doc.text(text, MARGIN, doc.y, { width: CONTENT_W });
 };
 
 export const generateReceiptPDF = (sale, res) => {
@@ -33,121 +53,136 @@ export const generateReceiptPDF = (sale, res) => {
   res.setHeader("Content-Type", "application/pdf");
   res.setHeader("Content-Disposition", `inline; filename=receipt-${sale.receiptNo}.pdf`);
   doc.pipe(res);
+  doc.y = 14;
 
-  // ---- Top brand bar ----
-  doc.save().rect(0, 0, WIDTH, 6).fillColor(BRAND).fill().restore();
-  doc.y = 16;
+  const shopName = process.env.SHOP_NAME || "My Shop POS";
+  const shopAddress = process.env.SHOP_ADDRESS || "";
+  const shopPhone = process.env.SHOP_PHONE || "";
+  const shopWebsite = process.env.SHOP_WEBSITE || "";
 
   // ---- Header ----
-  doc.fontSize(17).font("Helvetica-Bold").fillColor(BRAND).text("MY SHOP POS", MARGIN, doc.y, { width: CONTENT_W, align: "center" });
-  doc.fontSize(7.5).font("Helvetica").fillColor("#777777").text("Thank you for shopping with us", MARGIN, doc.y + 2, { width: CONTENT_W, align: "center" });
-  doc.moveDown(0.5);
-
-  // Receipt number as a bold, easy-to-scan badge line
-  doc.fontSize(10).font("Helvetica-Bold").fillColor("#111111").text(sale.receiptNo, MARGIN, doc.y, { width: CONTENT_W, align: "center" });
-  doc.moveDown(0.5);
-  divider(doc);
-
-  // ---- Meta ----
-  doc.x = MARGIN;
-  doc.fontSize(8).fillColor("#333333").font("Helvetica");
-  row(doc, "Date", new Date(sale.createdAt).toLocaleString());
+  centerLine(doc, shopName, { bold: true, size: 15 });
   doc.moveDown(0.3);
-  row(doc, "Cashier", sale.cashier?.name || "N/A");
+  if (shopAddress) {
+    centerLine(doc, shopAddress, { size: 7.5 });
+    doc.moveDown(0.15);
+  }
+  if (shopPhone) {
+    centerLine(doc, `Tel: ${shopPhone}`, { size: 7.5 });
+    doc.moveDown(0.15);
+  }
+  doc.moveDown(0.2);
+  centerLine(doc, new Date(sale.createdAt).toLocaleString());
   doc.moveDown(0.3);
-  row(doc, "Customer", sale.customerName);
-  doc.moveDown(0.5);
-  divider(doc, "dashed");
-
-  // ---- Items ----
-  doc.fontSize(7.5).font("Helvetica-Bold").fillColor("#999999");
-  doc.text("ITEM", MARGIN, doc.y, { width: CONTENT_W * 0.6 });
-  doc.text("TOTAL", MARGIN, doc.y - doc.currentLineHeight(), { width: CONTENT_W, align: "right" });
+  centerLine(doc, `Cashier: ${sale.cashier?.name || "N/A"}`);
   doc.moveDown(0.3);
-  divider(doc, "dashed");
-
-  sale.items.forEach((item, idx) => {
-    doc.fontSize(8.5).font("Helvetica-Bold").fillColor("#111111");
-    doc.text(item.name, MARGIN, doc.y, { width: CONTENT_W });
-    doc.moveDown(0.05);
-    doc.fontSize(7.5).font("Helvetica").fillColor("#666666");
-    const unitLine = `${item.quantity} x Rs.${item.price.toFixed(2)}`;
-    const discountLine = item.lineDiscount > 0
-      ? `  (-Rs.${item.lineDiscount.toFixed(2)} ${item.discountType === "percent" ? `${item.discountValue}%` : "off"})`
-      : "";
-    doc.text(unitLine, MARGIN, doc.y, { width: CONTENT_W * 0.55, continued: false });
-    if (discountLine) {
-      doc.fillColor("#c2410c").fontSize(7).text(discountLine.trim(), MARGIN, doc.y - doc.currentLineHeight(), { width: CONTENT_W, align: "left", indent: CONTENT_W * 0.42 });
-    }
-    doc.font("Helvetica-Bold").fillColor("#111111").fontSize(8.5).text(`Rs.${item.subtotal.toFixed(2)}`, MARGIN, doc.y - doc.currentLineHeight(), { width: CONTENT_W, align: "right" });
+  if (sale.customerName && sale.customerName !== "Walk-in") {
+    centerLine(doc, `Customer: ${sale.customerName}`);
     doc.moveDown(0.3);
-    if (idx < sale.items.length - 1) {
-      doc.save().lineWidth(0.4).strokeColor("#eeeeee").moveTo(MARGIN, doc.y).lineTo(WIDTH - MARGIN, doc.y).stroke().restore();
-      doc.moveDown(0.25);
+  }
+  doc.moveDown(0.2);
+  dashedLine(doc);
+  doc.moveDown(0.35);
+
+  // ---- Item table ----
+  bodyLine(
+    doc,
+    padRight("Item", COL_ITEM) + GAP + padLeft("Qty", COL_QTY) + GAP + padLeft("Price", COL_PRICE) + GAP + padLeft("Total", COL_TOTAL),
+    { bold: true }
+  );
+  doc.moveDown(0.25);
+  dashedLine(doc);
+  doc.moveDown(0.35);
+
+  let totalUnits = 0;
+  sale.items.forEach((item) => {
+    totalUnits += item.quantity;
+    const row =
+      padRight(item.name, COL_ITEM) +
+      GAP +
+      padLeft(item.quantity, COL_QTY) +
+      GAP +
+      padLeft(item.price.toFixed(2), COL_PRICE) +
+      GAP +
+      padLeft(item.subtotal.toFixed(2), COL_TOTAL);
+    bodyLine(doc, row);
+    if (item.lineDiscount > 0) {
+      const note =
+        item.discountType === "percent"
+          ? `  (-${item.discountValue}% = Rs.${item.lineDiscount.toFixed(2)})`
+          : `  (-Rs.${item.lineDiscount.toFixed(2)} off)`;
+      bodyLine(doc, note, { size: 7 });
     }
+    doc.moveDown(0.3);
   });
 
-  divider(doc, "dashed");
+  dashedLine(doc);
+  doc.moveDown(0.35);
 
   // ---- Totals ----
-  doc.moveDown(0.2);
-  row(doc, "Subtotal", `Rs.${sale.subtotal.toFixed(2)}`);
-  doc.moveDown(0.35);
+  bodyLine(doc, kv("Gross Amount", sale.subtotal.toFixed(2)));
+  doc.moveDown(0.3);
   if (sale.discount > 0) {
-    row(doc, "Discount", `-Rs.${sale.discount.toFixed(2)}`, { color: "#c2410c" });
-    doc.moveDown(0.35);
+    bodyLine(doc, kv("Discounts", sale.discount.toFixed(2)));
+    doc.moveDown(0.3);
   }
-  doc.moveDown(0.25);
-
-  // Boxed total, rounded, brand-colored
-  const boxY = doc.y;
-  doc.save().roundedRect(MARGIN, boxY, CONTENT_W, 26, 4).fillColor(BRAND).fill().restore();
-  doc.fillColor("#ffffff").fontSize(11).font("Helvetica-Bold");
-  doc.text("TOTAL", MARGIN + 8, boxY + 8, { width: CONTENT_W * 0.5 });
-  doc.text(`Rs.${sale.total.toFixed(2)}`, MARGIN, boxY + 8, { width: CONTENT_W - 8, align: "right" });
-  doc.y = boxY + 26 + 10;
-  doc.fillColor("#111111");
+  doc.moveDown(0.3);
+  const totalY = doc.y;
+  doc.font("Courier-Bold").fontSize(13).fillColor("#000000");
+  doc.text("TOTAL", MARGIN, totalY, { width: CONTENT_W * 0.4 });
+  doc.text(`LKR ${sale.total.toFixed(2)}`, MARGIN, totalY, { width: CONTENT_W, align: "right" });
+  doc.moveDown(0.6);
 
   // ---- Payments ----
-  doc.fontSize(8).font("Helvetica");
   if (sale.payments && sale.payments.length > 1) {
     sale.payments.forEach((p) => {
-      row(doc, `Paid (${p.method})`, `Rs.${p.amount.toFixed(2)}`);
+      bodyLine(doc, kv(p.method.toUpperCase(), p.amount.toFixed(2)));
       doc.moveDown(0.3);
     });
   } else {
-    row(doc, `Paid (${sale.paymentMethod})`, `Rs.${sale.amountPaid.toFixed(2)}`);
+    bodyLine(doc, kv(sale.paymentMethod.toUpperCase(), sale.amountPaid.toFixed(2)));
     doc.moveDown(0.3);
   }
-  row(doc, "Change", `Rs.${sale.change.toFixed(2)}`, { bold: true });
-  doc.moveDown(0.5);
+  if (sale.change > 0) {
+    bodyLine(doc, kv("Change", sale.change.toFixed(2)));
+    doc.moveDown(0.3);
+  }
+  bodyLine(doc, `Total Items: ${sale.items.length}   Total Units: ${totalUnits}`);
+  doc.moveDown(0.4);
 
   // ---- Loyalty ----
   if (sale.customer) {
-    divider(doc, "dashed");
-    doc.fontSize(7.5).fillColor("#666666").font("Helvetica");
+    dashedLine(doc);
+    doc.moveDown(0.35);
     if (sale.pointsRedeemed > 0) {
-      row(doc, "Points redeemed", `-${sale.pointsRedeemed}`);
+      bodyLine(doc, kv("Points redeemed", `-${sale.pointsRedeemed}`));
       doc.moveDown(0.3);
     }
     if (sale.pointsEarned > 0) {
-      row(doc, "Points earned", `+${sale.pointsEarned}`, { color: BRAND });
+      bodyLine(doc, kv("Points earned", `+${sale.pointsEarned}`));
       doc.moveDown(0.3);
     }
-    row(doc, "Points balance", `${sale.customer.loyaltyPoints}`, { bold: true });
-    doc.moveDown(0.5);
+    bodyLine(doc, kv("Points balance", `${sale.customer.loyaltyPoints}`), { bold: true });
+    doc.moveDown(0.4);
   }
 
-  divider(doc);
-  doc.fontSize(9.5).font("Helvetica-Bold").fillColor(BRAND).text("Thank you! Come again.", MARGIN, doc.y, { width: CONTENT_W, align: "center" });
+  dashedLine(doc);
+  doc.moveDown(0.4);
+  centerLine(doc, "Thank You", { bold: true, size: 13 });
+  doc.moveDown(0.4);
+  dashedLine(doc);
+  doc.moveDown(0.35);
+  centerLine(doc, `Ref Number: ${sale.receiptNo}`, { size: 7.5 });
+
   if (sale.status === "refunded") {
-    doc.moveDown(0.3);
-    doc.fontSize(8).font("Helvetica-Bold").fillColor("#dc2626").text("*** REFUNDED ***", MARGIN, doc.y, { width: CONTENT_W, align: "center" });
+    doc.moveDown(0.4);
+    centerLine(doc, "*** REFUNDED ***", { bold: true, size: 9 });
   }
 
-  // ---- Cut line ----
-  doc.moveDown(0.8);
-  doc.fontSize(8).font("Helvetica").fillColor("#bbbbbb").text("✂ - - - - - - - - - - - - - - - - - - - - - -", MARGIN, doc.y, { width: CONTENT_W, align: "center" });
+  if (shopWebsite) {
+    doc.moveDown(0.6);
+    centerLine(doc, `${shopName} - ${shopWebsite}`, { size: 7 });
+  }
 
   doc.end();
 };

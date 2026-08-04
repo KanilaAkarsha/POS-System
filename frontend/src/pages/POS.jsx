@@ -221,9 +221,9 @@ export default function POS() {
                 className="bg-white border rounded-xl p-3 text-left hover:border-brand disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 {p.imageUrl ? (
-                  <img src={resolveAssetUrl(p.imageUrl)} alt={p.name} className="w-full h-50 object-cover rounded-lg mb-2" />
+                  <img src={resolveAssetUrl(p.imageUrl)} alt={p.name} className="w-full h-20 object-cover rounded-lg mb-2" />
                 ) : (
-                  <div className="w-full h-50 rounded-lg mb-2 bg-gray-50 flex items-center justify-center text-gray-300 text-xs">No image</div>
+                  <div className="w-full h-20 rounded-lg mb-2 bg-gray-50 flex items-center justify-center text-gray-300 text-xs">No image</div>
                 )}
                 <p className="font-medium text-sm">{p.name}</p>
                 <p className="text-xs text-gray-500">{p.sku}</p>
