@@ -120,10 +120,18 @@ export const generateReceiptPDF = (sale, res) => {
   doc.moveDown(0.35);
 
   // ---- Totals ----
-  bodyLine(doc, kv("Gross Amount", sale.subtotal.toFixed(2)));
+  // "Gross Amount" is the pre-discount total (price x qty summed across all
+  // items), NOT sale.subtotal - that field is already net of per-item
+  // discounts, so using it here would make Gross - Discount != Total once
+  // any item has a discount applied.
+  const grossAmount = sale.items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const totalItemDiscount = sale.items.reduce((sum, item) => sum + (item.lineDiscount || 0), 0);
+  const totalDiscount = totalItemDiscount + (sale.discount || 0);
+
+  bodyLine(doc, kv("Gross Amount", grossAmount.toFixed(2)));
   doc.moveDown(0.3);
-  if (sale.discount > 0) {
-    bodyLine(doc, kv("Discounts", sale.discount.toFixed(2)));
+  if (totalDiscount > 0) {
+    bodyLine(doc, kv("Total Discount", totalDiscount.toFixed(2)));
     doc.moveDown(0.3);
   }
   doc.moveDown(0.3);
