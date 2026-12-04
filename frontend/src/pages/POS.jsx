@@ -193,32 +193,35 @@ export default function POS() {
 
   return (
     <Layout>
-      <div className="grid grid-cols-3 gap-6 h-full">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3 xl:gap-6">
         {/* Product grid */}
-        <div className="col-span-2">
-          <form onSubmit={scanBarcode} className="mb-3">
+        <div className="xl:col-span-2">
+          <div className="mb-4 rounded-2xl border border-emerald-100 bg-white p-4 shadow-sm sm:p-5">
+            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-emerald-800">Quick add</p>
+            <form onSubmit={scanBarcode} className="mb-3">
             <input
               autoFocus
               placeholder="Scan or type barcode, then press Enter..."
-              className="w-full border-2 border-brand/30 focus:border-brand rounded-lg px-3 py-2 text-sm"
+              className="w-full rounded-xl border-2 border-brand/20 px-3 py-3 text-sm focus:border-brand"
               value={barcode}
               onChange={(e) => setBarcode(e.target.value)}
             />
             {barcodeError && <p className="text-xs text-red-600 mt-1">{barcodeError}</p>}
-          </form>
-          <input
-            placeholder="Or search product by name / SKU..."
-            className="w-full border rounded-lg px-3 py-2 text-sm mb-4"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          <div className="grid grid-cols-3 gap-3">
+            </form>
+            <input
+              placeholder="Search products by name or SKU..."
+              className="w-full rounded-xl border px-3 py-2.5 text-sm"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3 2xl:grid-cols-3">
             {products.map((p) => (
               <button
                 key={p._id}
                 onClick={() => addToCart(p)}
                 disabled={p.stock < 1}
-                className="bg-white border rounded-xl p-3 text-left hover:border-brand disabled:opacity-40 disabled:cursor-not-allowed"
+                className="group rounded-2xl border border-slate-200 bg-white p-3 text-left shadow-sm hover:-translate-y-0.5 hover:border-brand/50 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 sm:p-4"
               >
                 {p.imageUrl ? (
                   <img src={resolveAssetUrl(p.imageUrl)} alt={p.name} className="w-full h-20 object-cover rounded-lg mb-2" />
@@ -289,7 +292,7 @@ export default function POS() {
             {cart.length === 0 && <p className="text-xs text-gray-400">No items yet. Tap a product to add.</p>}
           </div>
 
-          <div className="border-t pt-3 mt-3 space-y-2 text-sm">
+          <div className="mt-3 space-y-2 border-t pt-4 text-sm">
             <div className="flex justify-between"><span>Subtotal</span><span>Rs. {rawSubtotal.toFixed(2)}</span></div>
             {totalDiscount > 0 && (
               <div className="flex justify-between text-orange-600"><span>Total Discount</span><span>-Rs. {totalDiscount.toFixed(2)}</span></div>
@@ -375,7 +378,7 @@ export default function POS() {
 
             {message && <p className="text-xs text-red-600">{message}</p>}
 
-            <button onClick={checkout} className="w-full bg-brand text-white rounded-lg py-2 text-sm font-medium hover:bg-brand-dark">
+            <button onClick={checkout} className="w-full rounded-xl bg-brand py-3 text-sm font-semibold text-white shadow-md shadow-emerald-900/10 hover:bg-brand-dark">
               Complete Sale
             </button>
           </div>

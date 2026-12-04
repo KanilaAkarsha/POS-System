@@ -158,9 +158,10 @@ export default function Inventory() {
 
   return (
     <Layout>
-      <h1 className="text-xl font-bold mb-4">Inventory</h1>
-      <div className="grid grid-cols-3 gap-6">
-        <form onSubmit={submit} className="bg-white border rounded-xl p-4 space-y-2 h-fit">
+      <h1 className="mb-1 text-2xl font-bold sm:text-3xl">Inventory</h1>
+      <p className="mb-6 text-sm text-slate-500">Manage products, pricing and stock levels.</p>
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3 xl:gap-6">
+        <form onSubmit={submit} className="h-fit space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
           <h2 className="font-semibold text-sm">{editingId ? "Edit Product" : "Add Product"}</h2>
           {error && <p className="text-xs text-red-600">{error}</p>}
           {savedInfo && (
@@ -237,7 +238,7 @@ export default function Inventory() {
           )}
         </form>
 
-        <div className="col-span-2">
+        <div className="min-w-0 xl:col-span-2">
           <div className="flex gap-2 mb-3">
             <input placeholder="Search..." value={search} onChange={(e) => setSearch(e.target.value)} className="flex-1 border rounded-lg px-3 py-2 text-sm" />
             <button
@@ -251,7 +252,7 @@ export default function Inventory() {
               Print All Labels
             </button>
           </div>
-          <div className="bg-white border rounded-xl overflow-hidden">
+          <div className="table-scroll rounded-2xl border border-slate-200 bg-white shadow-sm">
             <table className="w-full text-sm">
               <thead className="bg-gray-50 text-left text-xs text-gray-500">
                 <tr>

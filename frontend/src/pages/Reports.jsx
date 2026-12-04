@@ -22,9 +22,9 @@ export default function Reports() {
   useEffect(() => { loadAll(); }, []);
 
   const Card = ({ label, value, accent }) => (
-    <div className="bg-white border rounded-xl p-4">
-      <p className="text-xs text-gray-500">{label}</p>
-      <p className={`text-2xl font-bold mt-1 ${accent || ""}`}>{value}</p>
+    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+      <p className="text-xs font-medium text-slate-500">{label}</p>
+      <p className={`mt-2 text-xl font-bold tracking-tight sm:text-2xl ${accent || "text-slate-800"}`}>{value}</p>
     </div>
   );
 
@@ -37,7 +37,7 @@ export default function Reports() {
   ];
 
   const DetailsTable = ({ title, data, periodLabel, filename }) => (
-    <div className="bg-white border rounded-xl p-4">
+    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
       <div className="flex justify-between items-center mb-3">
         <h2 className="font-semibold text-sm">{title}</h2>
         <button
@@ -81,10 +81,11 @@ export default function Reports() {
 
   return (
     <Layout>
-      <h1 className="text-xl font-bold mb-4">Reports & Analytics</h1>
+      <h1 className="mb-1 text-2xl font-bold sm:text-3xl">Reports &amp; analytics</h1>
+      <p className="mb-6 text-sm text-slate-500">A clear view of sales performance, margins and stock health.</p>
 
       {summary && (
-        <div className="grid grid-cols-5 gap-4 mb-6">
+        <div className="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-5 xl:gap-4">
           <Card label="Total Revenue" value={`Rs. ${summary.totalRevenue.toFixed(2)}`} />
           <Card label="Total Cost" value={`Rs. ${summary.totalCost.toFixed(2)}`} />
           <Card label="Net Value Earned" value={`Rs. ${summary.netValue.toFixed(2)}`} accent="text-green-700" />
@@ -93,30 +94,30 @@ export default function Reports() {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-6 mb-6">
-        <div className="bg-white border rounded-xl p-4">
-          <h2 className="font-semibold text-sm mb-3">Revenue vs Net Value by Day</h2>
+      <div className="mb-6 grid grid-cols-1 gap-5 xl:grid-cols-2 xl:gap-6">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <h2 className="mb-4 text-sm font-semibold text-slate-800">Revenue vs net value by day</h2>
           <ResponsiveContainer width="100%" height={250}>
             <LineChart data={byDay}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="_id" tick={{ fontSize: 10 }} />
               <YAxis tick={{ fontSize: 10 }} />
               <Tooltip />
-              <Line type="monotone" dataKey="revenue" stroke="#2563eb" strokeWidth={2} name="Revenue" />
-              <Line type="monotone" dataKey="netValue" stroke="#16a34a" strokeWidth={2} name="Net Value" />
+              <Line type="monotone" dataKey="revenue" stroke="#0e8a70" strokeWidth={2.5} dot={false} name="Revenue" />
+              <Line type="monotone" dataKey="netValue" stroke="#e4a941" strokeWidth={2.5} dot={false} name="Net Value" />
             </LineChart>
           </ResponsiveContainer>
         </div>
 
-        <div className="bg-white border rounded-xl p-4">
-          <h2 className="font-semibold text-sm mb-3">Top Products (by units sold)</h2>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <h2 className="mb-4 text-sm font-semibold text-slate-800">Top products by units sold</h2>
           <ResponsiveContainer width="100%" height={250}>
             <BarChart data={topProducts}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="name" tick={{ fontSize: 10 }} />
               <YAxis tick={{ fontSize: 10 }} />
               <Tooltip />
-              <Bar dataKey="quantitySold" fill="#2563eb" />
+              <Bar dataKey="quantitySold" fill="#0e8a70" radius={[5, 5, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -127,8 +128,8 @@ export default function Reports() {
         <DetailsTable title="Monthly Details" data={byMonth} periodLabel="Month" filename="monthly-report" />
       </div>
 
-      <div className="bg-white border rounded-xl p-4">
-        <h2 className="font-semibold text-sm mb-3">Low Stock Alerts</h2>
+      <div className="table-scroll rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <h2 className="mb-3 text-sm font-semibold text-slate-800">Low stock alerts</h2>
         {lowStock.length === 0 ? (
           <p className="text-xs text-gray-400">All products sufficiently stocked.</p>
         ) : (

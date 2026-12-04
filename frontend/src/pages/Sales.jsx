@@ -39,13 +39,14 @@ export default function Sales() {
 
   return (
     <Layout>
-      <h1 className="text-xl font-bold mb-4">Sales History</h1>
-      <div className="flex gap-2 mb-4">
-        <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="border rounded-lg px-2 py-1.5 text-sm" />
-        <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="border rounded-lg px-2 py-1.5 text-sm" />
-        <button onClick={load} className="bg-brand text-white text-sm px-4 rounded-lg">Filter</button>
+      <h1 className="mb-1 text-2xl font-bold sm:text-3xl">Sales history</h1>
+      <p className="mb-6 text-sm text-slate-500">Review transactions, print receipts or process a refund.</p>
+      <div className="mb-4 flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+        <input aria-label="From date" type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="rounded-lg border px-3 py-2 text-sm" />
+        <input aria-label="To date" type="date" value={to} onChange={(e) => setTo(e.target.value)} className="rounded-lg border px-3 py-2 text-sm" />
+        <button onClick={load} className="rounded-lg bg-brand px-5 py-2 text-sm font-medium text-white hover:bg-brand-dark">Apply filters</button>
       </div>
-      <div className="bg-white border rounded-xl overflow-hidden">
+      <div className="table-scroll rounded-2xl border border-slate-200 bg-white shadow-sm">
         <table className="w-full text-sm">
           <thead className="bg-gray-50 text-left text-xs text-gray-500">
             <tr>

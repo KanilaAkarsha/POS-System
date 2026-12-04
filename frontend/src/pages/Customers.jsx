@@ -59,9 +59,10 @@ export default function Customers() {
 
   return (
     <Layout>
-      <h1 className="text-xl font-bold mb-4">Customers</h1>
-      <div className="grid grid-cols-3 gap-6">
-        <form onSubmit={submit} className="bg-white border rounded-xl p-4 space-y-2 h-fit">
+      <h1 className="mb-1 text-2xl font-bold sm:text-3xl">Customers</h1>
+      <p className="mb-6 text-sm text-slate-500">Build lasting relationships and keep track of loyalty.</p>
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3 xl:gap-6">
+        <form onSubmit={submit} className="h-fit space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
           <h2 className="font-semibold text-sm">{editingId ? "Edit Customer" : "Add Customer"}</h2>
           {error && <p className="text-xs text-red-600">{error}</p>}
           <input required placeholder="Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full border rounded-lg px-2 py-1.5 text-sm" />
@@ -75,9 +76,9 @@ export default function Customers() {
           </div>
         </form>
 
-        <div className="col-span-2">
+        <div className="min-w-0 xl:col-span-2">
           <input placeholder="Search by name or phone..." value={search} onChange={(e) => setSearch(e.target.value)} className="w-full border rounded-lg px-3 py-2 text-sm mb-3" />
-          <div className="bg-white border rounded-xl overflow-hidden">
+          <div className="table-scroll rounded-2xl border border-slate-200 bg-white shadow-sm">
             <table className="w-full text-sm">
               <thead className="bg-gray-50 text-left text-xs text-gray-500">
                 <tr>

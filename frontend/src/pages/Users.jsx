@@ -50,9 +50,10 @@ export default function Users() {
 
   return (
     <Layout>
-      <h1 className="text-xl font-bold mb-4">Users</h1>
-      <div className="grid grid-cols-3 gap-6">
-        <form onSubmit={submit} className="bg-white border rounded-xl p-4 space-y-2 h-fit">
+      <h1 className="mb-1 text-2xl font-bold sm:text-3xl">Team members</h1>
+      <p className="mb-6 text-sm text-slate-500">Manage store access and team roles.</p>
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3 xl:gap-6">
+        <form onSubmit={submit} className="h-fit space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
           <h2 className="font-semibold text-sm">Add User</h2>
           {error && <p className="text-xs text-red-600">{error}</p>}
           <input required placeholder="Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full border rounded-lg px-2 py-1.5 text-sm" />
@@ -65,8 +66,8 @@ export default function Users() {
           <button className="w-full bg-brand text-white rounded-lg py-1.5 text-sm">Add User</button>
         </form>
 
-        <div className="col-span-2">
-          <div className="bg-white border rounded-xl overflow-hidden">
+        <div className="min-w-0 xl:col-span-2">
+          <div className="table-scroll rounded-2xl border border-slate-200 bg-white shadow-sm">
             <table className="w-full text-sm">
               <thead className="bg-gray-50 text-left text-xs text-gray-500">
                 <tr>

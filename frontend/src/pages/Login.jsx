@@ -24,33 +24,85 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <form onSubmit={handleSubmit} className="bg-white p-8 rounded-xl shadow-sm w-full max-w-sm space-y-4">
-        <h1 className="text-xl font-bold text-center text-brand">Shop POS Login</h1>
-        {error && <p className="text-sm text-red-600 bg-red-50 p-2 rounded">{error}</p>}
-        <input
-          type="email"
-          placeholder="Email"
-          required
-          className="w-full border rounded-lg px-3 py-2 text-sm"
-          value={form.email}
-          onChange={(e) => setForm({ ...form, email: e.target.value })}
-        />
-        <input
-          type="password"
-          placeholder="Password"
-          required
-          className="w-full border rounded-lg px-3 py-2 text-sm"
-          value={form.password}
-          onChange={(e) => setForm({ ...form, password: e.target.value })}
-        />
-        <button disabled={loading} className="w-full bg-brand text-white rounded-lg py-2 text-sm font-medium hover:bg-brand-dark disabled:opacity-50">
-          {loading ? "Signing in..." : "Sign In"}
-        </button>
-        <p className="text-xs text-center text-gray-500">
-          No account? <Link to="/register" className="text-brand">Register</Link>
-        </p>
-      </form>
+    <div className="min-h-screen bg-white lg:grid lg:grid-cols-[1.05fr_0.95fr]">
+      <section className="relative hidden min-h-screen overflow-hidden bg-[#14231f] px-12 py-10 text-white lg:flex lg:flex-col lg:justify-between xl:px-20">
+        <div className="absolute -right-36 -top-32 h-[34rem] w-[34rem] rounded-full border border-emerald-300/10" />
+        <div className="absolute -right-16 -top-12 h-[25rem] w-[25rem] rounded-full border border-emerald-300/10" />
+        <div className="absolute -bottom-48 -left-24 h-[34rem] w-[34rem] rounded-full bg-emerald-500/10 blur-3xl" />
+        <div className="relative flex items-center gap-3">
+          <div className="grid h-11 w-11 place-items-center rounded-xl bg-emerald-400 font-black text-[#14231f]">P</div>
+          <span className="text-sm font-bold tracking-wide">{import.meta.env.VITE_APP_NAME || "Shop POS"}</span>
+        </div>
+        <div className="relative max-w-xl">
+          <p className="mb-5 text-xs font-semibold uppercase tracking-[0.22em] text-emerald-300">A better way to run your store</p>
+          <h1 className="text-5xl font-semibold leading-[1.12] tracking-tight xl:text-6xl">
+            Your whole shop,
+            <span className="block text-emerald-300">in sync.</span>
+          </h1>
+          <p className="mt-6 max-w-md text-base leading-7 text-slate-300">
+            Sales, stock, customers and insights come together in one clear workspace.
+          </p>
+          <div className="mt-12 grid max-w-lg grid-cols-3 gap-3">
+            {["Checkout", "Inventory", "Insights"].map((item, index) => (
+              <div key={item} className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+                <span className="mb-5 grid h-8 w-8 place-items-center rounded-lg bg-emerald-400/15 text-xs font-bold text-emerald-300">
+                  0{index + 1}
+                </span>
+                <span className="text-xs font-medium text-slate-200">{item}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+        <p className="relative text-xs text-slate-500">A simple, secure workspace for your team.</p>
+      </section>
+
+      <section className="flex min-h-screen items-center justify-center bg-[#f7faf8] px-5 py-12 sm:px-8">
+        <div className="w-full max-w-md">
+          <div className="mb-9 lg:hidden">
+            <div className="mb-7 grid h-11 w-11 place-items-center rounded-xl bg-emerald-600 font-black text-white">P</div>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-700">Store workspace</p>
+          </div>
+          <p className="text-sm font-semibold text-emerald-700">Welcome back</p>
+          <h2 className="mt-2 text-3xl font-semibold tracking-tight text-[#18332d]">Sign in to your account</h2>
+          <p className="mt-2 text-sm leading-6 text-slate-500">Enter your details to continue to your store.</p>
+
+          <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+            {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+            <label className="block space-y-2 text-sm font-medium text-slate-700">
+              Email address
+              <input
+                type="email"
+                placeholder="you@store.com"
+                autoComplete="email"
+                required
+                className="auth-input block w-full"
+                value={form.email}
+                onChange={(e) => setForm({ ...form, email: e.target.value })}
+              />
+            </label>
+            <label className="block space-y-2 text-sm font-medium text-slate-700">
+              Password
+              <input
+                type="password"
+                placeholder="Enter your password"
+                autoComplete="current-password"
+                required
+                className="auth-input block w-full"
+                value={form.password}
+                onChange={(e) => setForm({ ...form, password: e.target.value })}
+              />
+            </label>
+            <button disabled={loading} className="auth-button w-full disabled:cursor-not-allowed disabled:opacity-60">
+              {loading ? "Signing in..." : "Sign in"}
+            </button>
+          </form>
+
+          <p className="mt-7 text-center text-sm text-slate-500">
+            New to the shop?{" "}
+            <Link to="/register" className="font-semibold text-emerald-700 hover:text-emerald-900">Create an account</Link>
+          </p>
+        </div>
+      </section>
     </div>
   );
 }
