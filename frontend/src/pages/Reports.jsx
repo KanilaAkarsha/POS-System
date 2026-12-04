@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import Layout from "../components/Layout.jsx";
+import PageHeader from "../components/PageHeader.jsx";
 import api from "../api/axios.js";
 import { downloadCSV } from "../utils/printing.js";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from "recharts";
@@ -81,8 +82,7 @@ export default function Reports() {
 
   return (
     <Layout>
-      <h1 className="mb-1 text-2xl font-bold sm:text-3xl">Reports &amp; analytics</h1>
-      <p className="mb-6 text-sm text-slate-500">A clear view of sales performance, margins and stock health.</p>
+      <PageHeader title="Reports & analytics" description="A clear view of sales performance, margins and stock health." eyebrow="Insights" />
 
       {summary && (
         <div className="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-5 xl:gap-4">

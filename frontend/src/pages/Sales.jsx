@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import Layout from "../components/Layout.jsx";
+import PageHeader from "../components/PageHeader.jsx";
 import api from "../api/axios.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { printPdfBlob } from "../utils/printing.js";
@@ -39,8 +40,7 @@ export default function Sales() {
 
   return (
     <Layout>
-      <h1 className="mb-1 text-2xl font-bold sm:text-3xl">Sales history</h1>
-      <p className="mb-6 text-sm text-slate-500">Review transactions, print receipts or process a refund.</p>
+      <PageHeader title="Sales history" description="Review transactions, print receipts or process a refund." eyebrow="Transactions" />
       <div className="mb-4 flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
         <input aria-label="From date" type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="rounded-lg border px-3 py-2 text-sm" />
         <input aria-label="To date" type="date" value={to} onChange={(e) => setTo(e.target.value)} className="rounded-lg border px-3 py-2 text-sm" />

@@ -1,5 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Layout from "../components/Layout.jsx";
+import PageHeader from "../components/PageHeader.jsx";
 import api, { resolveAssetUrl } from "../api/axios.js";
 import { generateEAN13, printBarcodeLabels } from "../utils/printing.js";
 
@@ -8,6 +9,7 @@ const emptyForm = { name: "", sku: "", barcode: "", category: "", price: "", cos
 export default function Inventory() {
   const [products, setProducts] = useState([]);
   const [search, setSearch] = useState("");
+  const [stockFilter, setStockFilter] = useState("all");
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
   const [error, setError] = useState("");
@@ -19,6 +21,18 @@ export default function Inventory() {
   const [suppliers, setSuppliers] = useState([]);
   const [restockModal, setRestockModal] = useState(null); // { productId, productName, quantity }
   const [restockForm, setRestockForm] = useState({ supplierId: "", unitCost: "", notes: "" });
+
+  const lowStockCount = useMemo(
+    () => products.filter((product) => product.stock > 0 && product.stock <= product.lowStockThreshold).length,
+    [products]
+  );
+  const outOfStockCount = useMemo(() => products.filter((product) => product.stock < 1).length, [products]);
+  const unitsInStock = useMemo(() => products.reduce((sum, product) => sum + product.stock, 0), [products]);
+  const visibleProducts = useMemo(() => {
+    if (stockFilter === "low") return products.filter((product) => product.stock > 0 && product.stock <= product.lowStockThreshold);
+    if (stockFilter === "out") return products.filter((product) => product.stock < 1);
+    return products;
+  }, [products, stockFilter]);
 
   useEffect(() => {
     api.get("/suppliers").then((r) => setSuppliers(r.data)).catch(() => {});
@@ -158,8 +172,24 @@ export default function Inventory() {
 
   return (
     <Layout>
-      <h1 className="mb-1 text-2xl font-bold sm:text-3xl">Inventory</h1>
-      <p className="mb-6 text-sm text-slate-500">Manage products, pricing and stock levels.</p>
+      <PageHeader title="Inventory" description="Manage products, pricing and stock levels." eyebrow="Catalog" />
+      <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {[
+          { label: "Products in results", value: products.length, accent: "text-slate-800", tint: "bg-slate-100" },
+          { label: "Need restocking", value: lowStockCount, accent: "text-amber-800", tint: "bg-amber-100" },
+          { label: "Units on hand", value: unitsInStock.toLocaleString(), accent: "text-emerald-800", tint: "bg-emerald-100" },
+        ].map((stat, index) => (
+          <div key={stat.label} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+            <span className={`grid h-10 w-10 place-items-center rounded-xl text-sm font-bold ${stat.tint} ${stat.accent}`}>
+              {["# ", "!", "↑"][index]}
+            </span>
+            <div>
+              <p className="text-xs font-medium text-slate-500">{stat.label}</p>
+              <p className={`mt-1 text-xl font-bold tracking-tight ${stat.accent}`}>{stat.value}</p>
+            </div>
+          </div>
+        ))}
+      </div>
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3 xl:gap-6">
         <form onSubmit={submit} className="h-fit space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
           <h2 className="font-semibold text-sm">{editingId ? "Edit Product" : "Add Product"}</h2>
@@ -239,11 +269,21 @@ export default function Inventory() {
         </form>
 
         <div className="min-w-0 xl:col-span-2">
-          <div className="flex gap-2 mb-3">
+          <div className="mb-3 flex flex-wrap gap-2">
             <input placeholder="Search..." value={search} onChange={(e) => setSearch(e.target.value)} className="flex-1 border rounded-lg px-3 py-2 text-sm" />
+            <select
+              aria-label="Filter products by stock status"
+              value={stockFilter}
+              onChange={(e) => setStockFilter(e.target.value)}
+              className="rounded-lg border px-3 py-2 text-sm"
+            >
+              <option value="all">All stock</option>
+              <option value="low">Low stock ({lowStockCount})</option>
+              <option value="out">Out of stock ({outOfStockCount})</option>
+            </select>
             <button
               onClick={() => {
-                const withBarcodes = products.filter((p) => p.barcode);
+                const withBarcodes = visibleProducts.filter((p) => p.barcode);
                 if (withBarcodes.length === 0) return alert("No products with barcodes to print.");
                 printBarcodeLabels(withBarcodes);
               }}
@@ -260,7 +300,7 @@ export default function Inventory() {
                 </tr>
               </thead>
               <tbody>
-                {products.map((p) => (
+                {visibleProducts.map((p) => (
                   <tr key={p._id} className="border-t">
                     <td className="p-3">
                       {p.imageUrl ? (
@@ -326,6 +366,13 @@ export default function Inventory() {
                     </td>
                   </tr>
                 ))}
+                {visibleProducts.length === 0 && (
+                  <tr>
+                    <td colSpan="9" className="p-8 text-center text-sm text-slate-500">
+                      No products match this stock filter.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>

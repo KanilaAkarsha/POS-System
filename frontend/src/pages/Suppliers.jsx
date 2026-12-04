@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import Layout from "../components/Layout.jsx";
+import PageHeader from "../components/PageHeader.jsx";
 import api from "../api/axios.js";
 
 const emptyForm = { name: "", phone: "", email: "", address: "", notes: "" };
@@ -67,8 +68,7 @@ export default function Suppliers() {
 
   return (
     <Layout>
-      <h1 className="mb-1 text-2xl font-bold sm:text-3xl">Suppliers</h1>
-      <p className="mb-6 text-sm text-slate-500">Keep supplier details and stock deliveries in one place.</p>
+      <PageHeader title="Suppliers" description="Keep supplier details and stock deliveries in one place." eyebrow="Purchasing" />
 
       {summary.length > 0 && (
         <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">

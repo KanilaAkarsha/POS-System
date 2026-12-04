@@ -1,11 +1,13 @@
 import { useState, useEffect, useMemo } from "react";
 import Layout from "../components/Layout.jsx";
+import PageHeader from "../components/PageHeader.jsx";
 import api, { resolveAssetUrl } from "../api/axios.js";
 import { printPdfBlob } from "../utils/printing.js";
 
 export default function POS() {
   const [products, setProducts] = useState([]);
   const [search, setSearch] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("All");
   const [barcode, setBarcode] = useState("");
   const [barcodeError, setBarcodeError] = useState("");
   const [cart, setCart] = useState([]); // { productId, name, price, quantity, stock }
@@ -164,6 +166,28 @@ export default function POS() {
   const totalPaid = useMemo(() => payments.reduce((sum, p) => sum + Number(p.amount || 0), 0), [payments]);
   const change = totalPaid ? totalPaid - total : 0;
   const pointsToEarn = customer ? Math.floor(total / 100) : 0;
+  const categories = useMemo(
+    () => [...new Set(products.map((product) => product.category?.trim() || "Uncategorized"))].sort(),
+    [products]
+  );
+  const visibleProducts = useMemo(
+    () => products.filter((product) => selectedCategory === "All" || (product.category?.trim() || "Uncategorized") === selectedCategory),
+    [products, selectedCategory]
+  );
+  const cartQuantity = useMemo(() => cart.reduce((sum, item) => sum + item.quantity, 0), [cart]);
+
+  useEffect(() => {
+    if (selectedCategory !== "All" && !categories.includes(selectedCategory)) {
+      setSelectedCategory("All");
+    }
+  }, [categories, selectedCategory]);
+
+  const clearCart = () => {
+    setCart([]);
+    setPayments([{ method: "cash", amount: "" }]);
+    setRedeemPoints(0);
+    setMessage("");
+  };
 
   const checkout = async () => {
     setMessage("");
@@ -193,11 +217,17 @@ export default function POS() {
 
   return (
     <Layout>
+      <PageHeader title="Point of sale" description="Scan items, build a cart and finish checkout." eyebrow="Checkout" />
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3 xl:gap-6">
         {/* Product grid */}
         <div className="xl:col-span-2">
           <div className="mb-4 rounded-2xl border border-emerald-100 bg-white p-4 shadow-sm sm:p-5">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-emerald-800">Quick add</p>
+            <div className="mb-3 flex items-center justify-between">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-800">Quick add</p>
+              <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-800">
+                {visibleProducts.length} products
+              </span>
+            </div>
             <form onSubmit={scanBarcode} className="mb-3">
             <input
               autoFocus
@@ -214,9 +244,30 @@ export default function POS() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
+            {categories.length > 0 && (
+              <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
+                {["All", ...categories].map((category) => {
+                  const active = selectedCategory === category;
+                  return (
+                    <button
+                      key={category}
+                      type="button"
+                      onClick={() => setSelectedCategory(category)}
+                      className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium ${
+                        active
+                          ? "border-emerald-700 bg-emerald-700 text-white shadow-sm shadow-emerald-900/15"
+                          : "border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
+                      }`}
+                    >
+                      {category}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
           <div className="grid grid-cols-2 gap-3 2xl:grid-cols-3">
-            {products.map((p) => (
+            {visibleProducts.map((p) => (
               <button
                 key={p._id}
                 onClick={() => addToCart(p)}
@@ -239,19 +290,35 @@ export default function POS() {
                 <p className="text-xs text-gray-400">Stock: {p.stock}</p>
               </button>
             ))}
-            {products.length === 0 && <p className="text-sm text-gray-400 col-span-3">No products found.</p>}
+            {visibleProducts.length === 0 && (
+              <div className="col-span-full rounded-2xl border border-dashed border-slate-300 bg-white/70 px-5 py-10 text-center">
+                <span className="mx-auto mb-3 grid h-10 w-10 place-items-center rounded-full bg-amber-50 text-amber-700">⌕</span>
+                <p className="text-sm font-medium text-slate-700">No products in this view</p>
+                <p className="mt-1 text-xs text-slate-500">Try another category or search term.</p>
+              </div>
+            )}
           </div>
         </div>
 
         {/* Cart */}
-        <div className="bg-white border rounded-xl p-4 flex flex-col">
-          <div className="flex justify-between items-center mb-3">
-            <h2 className="font-semibold">Cart</h2>
-            {cart.length > 0 && (
-              <button onClick={syncCartWithLatest} className="text-xs text-brand" title="Re-check latest prices and discounts">
-                ↻ Refresh prices
-              </button>
-            )}
+        <div className="flex flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm xl:sticky xl:top-6 xl:max-h-[calc(100vh-7rem)] sm:p-5">
+          <div className="mb-3 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <h2 className="font-semibold text-slate-800">Current sale</h2>
+              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">{cartQuantity}</span>
+            </div>
+            <div className="flex items-center gap-3">
+              {cart.length > 0 && (
+                <button onClick={syncCartWithLatest} className="text-xs font-medium text-brand hover:text-brand-dark" title="Re-check latest prices and discounts">
+                  ↻ Refresh
+                </button>
+              )}
+              {cart.length > 0 && (
+                <button onClick={clearCart} className="text-xs font-medium text-rose-600 hover:text-rose-800">
+                  Clear
+                </button>
+              )}
+            </div>
           </div>
           <div className="flex-1 overflow-y-auto space-y-2">
             {cart.map((item) => {

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import Layout from "../components/Layout.jsx";
+import PageHeader from "../components/PageHeader.jsx";
 import api from "../api/axios.js";
 
 const emptyForm = { name: "", phone: "", email: "" };
@@ -59,8 +60,7 @@ export default function Customers() {
 
   return (
     <Layout>
-      <h1 className="mb-1 text-2xl font-bold sm:text-3xl">Customers</h1>
-      <p className="mb-6 text-sm text-slate-500">Build lasting relationships and keep track of loyalty.</p>
+      <PageHeader title="Customers" description="Build lasting relationships and keep track of loyalty." eyebrow="Relationships" />
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3 xl:gap-6">
         <form onSubmit={submit} className="h-fit space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
           <h2 className="font-semibold text-sm">{editingId ? "Edit Customer" : "Add Customer"}</h2>

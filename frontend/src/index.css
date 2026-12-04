@@ -24,6 +24,11 @@ body {
     #f4f7f6;
 }
 
+::selection {
+  color: #12392f;
+  background: #c9eee1;
+}
+
 button,
 input,
 select,
@@ -52,6 +57,13 @@ main textarea {
   background-color: #fff;
 }
 
+main input:not([type="number"]):not([type="file"]):not([type="checkbox"]),
+main select,
+main textarea {
+  min-height: 2.5rem;
+  border-radius: 0.65rem;
+}
+
 input:focus,
 select:focus,
 textarea:focus {
@@ -65,8 +77,87 @@ main h1 {
   letter-spacing: -0.035em;
 }
 
+main .page-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+  margin-bottom: 1.5rem;
+}
+
+.page-heading-mark {
+  width: 4px;
+  min-height: 3rem;
+  flex: 0 0 4px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #0e8a70, #e1aa48);
+}
+
+.page-heading-eyebrow {
+  margin: 0 0 0.3rem;
+  color: #0e8068;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+main .page-heading h1 {
+  margin: 0;
+  font-size: clamp(1.45rem, 3vw, 1.9rem);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.page-heading-description {
+  margin: 0.4rem 0 0;
+  color: #71817b;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
 main .bg-white {
-  box-shadow: 0 3px 14px rgba(24, 51, 45, 0.045);
+  box-shadow: 0 4px 16px rgba(24, 51, 45, 0.045);
+}
+
+main .border-slate-200 {
+  border-color: #e2ebe7;
+}
+
+main button.bg-brand {
+  box-shadow: 0 5px 12px rgba(14, 138, 112, 0.13);
+}
+
+main button.bg-brand:hover:not(:disabled) {
+  box-shadow: 0 7px 16px rgba(14, 138, 112, 0.2);
+}
+
+main button.bg-gray-100 {
+  color: #485c55;
+  background-color: #f0f5f2;
+}
+
+main button.bg-gray-100:hover:not(:disabled) {
+  background-color: #e3eee9;
+}
+
+main button:disabled {
+  cursor: not-allowed;
+}
+
+main .fixed.inset-0 {
+  backdrop-filter: blur(4px);
+}
+
+main .fixed.inset-0 > form,
+main .fixed.inset-0 > div {
+  border: 1px solid #e2ebe7;
+  border-radius: 1.1rem;
+  box-shadow: 0 24px 70px rgba(13, 35, 29, 0.2);
+}
+
+main .table-scroll,
+main .overflow-hidden:has(> table) {
+  border-radius: 1rem;
 }
 
 main table {
@@ -79,9 +170,17 @@ main table thead {
 }
 
 main table th {
+  padding-top: 0.8rem;
+  padding-bottom: 0.8rem;
+  color: #64766f;
   font-weight: 600;
   letter-spacing: 0.045em;
   text-transform: uppercase;
+}
+
+main table td {
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
 }
 
 main table tbody tr {
@@ -89,7 +188,7 @@ main table tbody tr {
 }
 
 main table tbody tr:hover {
-  background-color: #f8fbfa;
+  background-color: #f4faf7;
 }
 
 main table td,
@@ -134,4 +233,15 @@ main table th {
 .auth-button:hover:not(:disabled) {
   background: #0b705c;
   box-shadow: 0 10px 22px rgba(14, 138, 112, 0.26);
+}
+
+@media (max-width: 639px) {
+  main .page-heading {
+    margin-bottom: 1.15rem;
+  }
+
+  .page-heading-description {
+    max-width: 34rem;
+    font-size: 0.8rem;
+  }
 }
