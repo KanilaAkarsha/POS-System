@@ -25,19 +25,19 @@ export default function Login() {
 
   return (
     <div className="min-h-screen bg-white lg:grid lg:grid-cols-[1.05fr_0.95fr]">
-      <section className="relative hidden min-h-screen overflow-hidden bg-[#14231f] px-12 py-10 text-white lg:flex lg:flex-col lg:justify-between xl:px-20">
+      <section className="relative hidden min-h-screen overflow-hidden bg-[#303a34] px-12 py-10 text-white lg:flex lg:flex-col lg:justify-between xl:px-20">
         <div className="absolute -right-36 -top-32 h-[34rem] w-[34rem] rounded-full border border-emerald-300/10" />
         <div className="absolute -right-16 -top-12 h-[25rem] w-[25rem] rounded-full border border-emerald-300/10" />
-        <div className="absolute -bottom-48 -left-24 h-[34rem] w-[34rem] rounded-full bg-emerald-500/10 blur-3xl" />
+        <div className="absolute -bottom-48 -left-24 h-[34rem] w-[34rem] rounded-full bg-[#a8b59a]/10 blur-3xl" />
         <div className="relative flex items-center gap-3">
-          <div className="grid h-11 w-11 place-items-center rounded-xl bg-emerald-400 font-black text-[#14231f]">P</div>
+          <div className="grid h-11 w-11 place-items-center rounded-xl bg-[#a8b59a] font-black text-[#303a34]">P</div>
           <span className="text-sm font-bold tracking-wide">{import.meta.env.VITE_APP_NAME || "Shop POS"}</span>
         </div>
         <div className="relative max-w-xl">
-          <p className="mb-5 text-xs font-semibold uppercase tracking-[0.22em] text-emerald-300">A better way to run your store</p>
+          <p className="mb-5 text-xs font-semibold uppercase tracking-[0.22em] text-[#c8d2bd]">A better way to run your store</p>
           <h1 className="text-5xl font-semibold leading-[1.12] tracking-tight xl:text-6xl">
             Your whole shop,
-            <span className="block text-emerald-300">in sync.</span>
+            <span className="block text-[#c8d2bd]">in sync.</span>
           </h1>
           <p className="mt-6 max-w-md text-base leading-7 text-slate-300">
             Sales, stock, customers and insights come together in one clear workspace.
@@ -45,7 +45,7 @@ export default function Login() {
           <div className="mt-12 grid max-w-lg grid-cols-3 gap-3">
             {["Checkout", "Inventory", "Insights"].map((item, index) => (
               <div key={item} className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
-                <span className="mb-5 grid h-8 w-8 place-items-center rounded-lg bg-emerald-400/15 text-xs font-bold text-emerald-300">
+                <span className="mb-5 grid h-8 w-8 place-items-center rounded-lg bg-[#a8b59a]/15 text-xs font-bold text-[#c8d2bd]">
                   0{index + 1}
                 </span>
                 <span className="text-xs font-medium text-slate-200">{item}</span>
@@ -56,13 +56,13 @@ export default function Login() {
         <p className="relative text-xs text-slate-500">A simple, secure workspace for your team.</p>
       </section>
 
-      <section className="flex min-h-screen items-center justify-center bg-[#f7faf8] px-5 py-12 sm:px-8">
+      <section className="flex min-h-screen items-center justify-center bg-[#f5f4ef] px-5 py-12 sm:px-8">
         <div className="w-full max-w-md">
           <div className="mb-9 lg:hidden">
-            <div className="mb-7 grid h-11 w-11 place-items-center rounded-xl bg-emerald-600 font-black text-white">P</div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-700">Store workspace</p>
+            <div className="mb-7 grid h-11 w-11 place-items-center rounded-xl bg-[#64785f] font-black text-white">P</div>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#64785f]">Store workspace</p>
           </div>
-          <p className="text-sm font-semibold text-emerald-700">Welcome back</p>
+          <p className="text-sm font-semibold text-[#64785f]">Welcome back</p>
           <h2 className="mt-2 text-3xl font-semibold tracking-tight text-[#18332d]">Sign in to your account</h2>
           <p className="mt-2 text-sm leading-6 text-slate-500">Enter your details to continue to your store.</p>
 
@@ -99,7 +99,7 @@ export default function Login() {
 
           <p className="mt-7 text-center text-sm text-slate-500">
             New to the shop?{" "}
-            <Link to="/register" className="font-semibold text-emerald-700 hover:text-emerald-900">Create an account</Link>
+            <Link to="/register" className="font-semibold text-[#647960] hover:text-[#4f624b]">Create an account</Link>
           </p>
         </div>
       </section>

@@ -103,8 +103,8 @@ export default function Reports() {
               <XAxis dataKey="_id" tick={{ fontSize: 10 }} />
               <YAxis tick={{ fontSize: 10 }} />
               <Tooltip />
-              <Line type="monotone" dataKey="revenue" stroke="#0e8a70" strokeWidth={2.5} dot={false} name="Revenue" />
-              <Line type="monotone" dataKey="netValue" stroke="#e4a941" strokeWidth={2.5} dot={false} name="Net Value" />
+              <Line type="monotone" dataKey="revenue" stroke="#64785f" strokeWidth={2.5} dot={false} name="Revenue" />
+              <Line type="monotone" dataKey="netValue" stroke="#b19a6c" strokeWidth={2.5} dot={false} name="Net Value" />
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -117,7 +117,7 @@ export default function Reports() {
               <XAxis dataKey="name" tick={{ fontSize: 10 }} />
               <YAxis tick={{ fontSize: 10 }} />
               <Tooltip />
-              <Bar dataKey="quantitySold" fill="#0e8a70" radius={[5, 5, 0, 0]} />
+              <Bar dataKey="quantitySold" fill="#64785f" radius={[5, 5, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>

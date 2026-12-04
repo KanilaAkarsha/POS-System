@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import Layout from "../components/Layout.jsx";
 import PageHeader from "../components/PageHeader.jsx";
+import SelectInput from "../components/SelectInput.jsx";
 import api, { resolveAssetUrl } from "../api/axios.js";
 import { printPdfBlob } from "../utils/printing.js";
 
@@ -415,15 +416,17 @@ export default function POS() {
               </div>
               {payments.map((p, idx) => (
                 <div key={idx} className="flex gap-1">
-                  <select
+                  <SelectInput
                     value={p.method}
-                    onChange={(e) => updatePaymentLine(idx, { method: e.target.value })}
-                    className="border rounded-lg px-1.5 py-1.5 text-xs"
-                  >
-                    <option value="cash">Cash</option>
-                    <option value="card">Card</option>
-                    <option value="other">Other</option>
-                  </select>
+                    onChange={(method) => updatePaymentLine(idx, { method })}
+                    aria-label={`Payment method ${idx + 1}`}
+                    className="w-32 shrink-0"
+                    options={[
+                      { value: "cash", label: "Cash" },
+                      { value: "card", label: "Card" },
+                      { value: "other", label: "Other" },
+                    ]}
+                  />
                   <input
                     type="number"
                     placeholder="Amount"

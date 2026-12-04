@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import Layout from "../components/Layout.jsx";
 import PageHeader from "../components/PageHeader.jsx";
+import SelectInput from "../components/SelectInput.jsx";
 import api, { resolveAssetUrl } from "../api/axios.js";
 import { generateEAN13, printBarcodeLabels } from "../utils/printing.js";
 
@@ -218,10 +219,16 @@ export default function Inventory() {
           <div>
             <label className="text-xs text-gray-500">Discount (admin-set, applies automatically at checkout)</label>
             <div className="flex gap-1 mt-1">
-              <select value={form.discountType} onChange={(e) => setForm({ ...form, discountType: e.target.value })} className="border rounded-lg px-2 py-1.5 text-sm">
-                <option value="amount">Rs. off / unit</option>
-                <option value="percent">% off</option>
-              </select>
+              <SelectInput
+                value={form.discountType}
+                onChange={(discountType) => setForm({ ...form, discountType })}
+                aria-label="Discount type"
+                className="shrink-0"
+                options={[
+                  { value: "amount", label: "Rs. off / unit" },
+                  { value: "percent", label: "% off" },
+                ]}
+              />
               <input type="number" min="0" placeholder="0" value={form.discountValue} onChange={(e) => setForm({ ...form, discountValue: e.target.value })} className="flex-1 border rounded-lg px-2 py-1.5 text-sm" />
             </div>
           </div>
@@ -271,16 +278,17 @@ export default function Inventory() {
         <div className="min-w-0 xl:col-span-2">
           <div className="mb-3 flex flex-wrap gap-2">
             <input placeholder="Search..." value={search} onChange={(e) => setSearch(e.target.value)} className="flex-1 border rounded-lg px-3 py-2 text-sm" />
-            <select
+            <SelectInput
               aria-label="Filter products by stock status"
               value={stockFilter}
-              onChange={(e) => setStockFilter(e.target.value)}
-              className="rounded-lg border px-3 py-2 text-sm"
-            >
-              <option value="all">All stock</option>
-              <option value="low">Low stock ({lowStockCount})</option>
-              <option value="out">Out of stock ({outOfStockCount})</option>
-            </select>
+              onChange={setStockFilter}
+              className="w-full sm:w-48"
+              options={[
+                { value: "all", label: "All stock" },
+                { value: "low", label: `Low stock (${lowStockCount})` },
+                { value: "out", label: `Out of stock (${outOfStockCount})` },
+              ]}
+            />
             <button
               onClick={() => {
                 const withBarcodes = visibleProducts.filter((p) => p.barcode);
@@ -384,16 +392,16 @@ export default function Inventory() {
           <form onSubmit={submitRestock} className="bg-white rounded-xl p-5 w-full max-w-sm space-y-2" onClick={(e) => e.stopPropagation()}>
             <h2 className="font-semibold">Restock: {restockModal.productName}</h2>
             <p className="text-xs text-gray-500 mb-2">Adding {restockModal.quantity} units. Who supplied this? (optional, but recommended for tracking)</p>
-            <select
+            <SelectInput
               value={restockForm.supplierId}
-              onChange={(e) => setRestockForm({ ...restockForm, supplierId: e.target.value })}
-              className="w-full border rounded-lg px-2 py-1.5 text-sm"
-            >
-              <option value="">Unknown / not specified</option>
-              {suppliers.map((s) => (
-                <option key={s._id} value={s._id}>{s.name}</option>
-              ))}
-            </select>
+              onChange={(supplierId) => setRestockForm({ ...restockForm, supplierId })}
+              aria-label="Supplier"
+              className="w-full"
+              options={[
+                { value: "", label: "Unknown / not specified" },
+                ...suppliers.map((supplier) => ({ value: supplier._id, label: supplier.name })),
+              ]}
+            />
             <input
               type="number"
               step="0.01"

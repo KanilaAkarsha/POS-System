@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import Layout from "../components/Layout.jsx";
 import PageHeader from "../components/PageHeader.jsx";
+import SelectInput from "../components/SelectInput.jsx";
 import api from "../api/axios.js";
 import { useAuth } from "../context/AuthContext.jsx";
 
@@ -59,10 +60,16 @@ export default function Users() {
           <input required placeholder="Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full border rounded-lg px-2 py-1.5 text-sm" />
           <input required type="email" placeholder="Email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="w-full border rounded-lg px-2 py-1.5 text-sm" />
           <input required type="password" placeholder="Password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="w-full border rounded-lg px-2 py-1.5 text-sm" />
-          <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} className="w-full border rounded-lg px-2 py-1.5 text-sm">
-            <option value="cashier">Cashier</option>
-            <option value="admin">Admin</option>
-          </select>
+          <SelectInput
+            value={form.role}
+            onChange={(role) => setForm({ ...form, role })}
+            aria-label="New team member role"
+            className="w-full"
+            options={[
+              { value: "cashier", label: "Cashier" },
+              { value: "admin", label: "Admin" },
+            ]}
+          />
           <button className="w-full bg-brand text-white rounded-lg py-1.5 text-sm">Add User</button>
         </form>
 
@@ -80,15 +87,17 @@ export default function Users() {
                     <td className="p-3">{u.name} {u._id === me._id && <span className="text-xs text-gray-400">(you)</span>}</td>
                     <td className="p-3 text-gray-500">{u.email}</td>
                     <td className="p-3">
-                      <select
+                      <SelectInput
                         value={u.role}
+                        aria-label={`Role for ${u.name}`}
                         disabled={u._id === me._id}
-                        onChange={(e) => changeRole(u, e.target.value)}
-                        className="border rounded px-1 py-1 text-xs disabled:opacity-50"
-                      >
-                        <option value="cashier">Cashier</option>
-                        <option value="admin">Admin</option>
-                      </select>
+                        onChange={(role) => changeRole(u, role)}
+                        className="w-32"
+                        options={[
+                          { value: "cashier", label: "Cashier" },
+                          { value: "admin", label: "Admin" },
+                        ]}
+                      />
                     </td>
                     <td className="p-3">
                       <span className={`text-xs px-2 py-0.5 rounded-full ${u.active ? "bg-green-100 text-green-600" : "bg-gray-100 text-gray-500"}`}>
