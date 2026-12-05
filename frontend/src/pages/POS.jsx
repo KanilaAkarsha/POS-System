@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import Layout from "../components/Layout.jsx";
 import PageHeader from "../components/PageHeader.jsx";
 import SelectInput from "../components/SelectInput.jsx";
@@ -14,6 +14,8 @@ export default function POS() {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [barcode, setBarcode] = useState("");
   const [barcodeError, setBarcodeError] = useState("");
+  const [barcodeMessage, setBarcodeMessage] = useState("");
+  const barcodeTimer = useRef(null);
   const [cart, setCart] = useState([]); // { productId, name, price, quantity, stock }
   const [payments, setPayments] = useState([{ method: "cash", amount: "" }]);
   const [customerName, setCustomerName] = useState("");
@@ -43,6 +45,8 @@ export default function POS() {
     const timer = setTimeout(loadProducts, 250);
     return () => clearTimeout(timer);
   }, [search]);
+
+  useEffect(() => () => window.clearTimeout(barcodeTimer.current), []);
 
   useEffect(() => {
     const onFocus = () => loadProducts();
@@ -77,17 +81,42 @@ export default function POS() {
     loadProducts();
   };
 
-  const scanBarcode = async (e) => {
-    e.preventDefault();
-    if (!barcode.trim()) return;
+  const lookupBarcode = async (code) => {
+    const normalizedCode = code.trim();
+    if (!normalizedCode) return;
+    setBarcode((current) => current.trim() === normalizedCode ? "" : current);
     setBarcodeError("");
+    setBarcodeMessage("");
     try {
-      const res = await api.get(`/products/barcode/${encodeURIComponent(barcode.trim())}`);
-      addToCart(res.data);
-      setBarcode("");
-    } catch (err) {
-      setBarcodeError(err.response?.data?.message || "Barcode not found");
+      const localProduct = products.find((product) => product.barcode === normalizedCode);
+      const product = localProduct || (await api.get(`/products/barcode/${encodeURIComponent(normalizedCode)}`)).data;
+      if (product.stock < 1) {
+        setBarcodeError(`${product.name} is out of stock.`);
+        return;
+      }
+      if (!addToCart(product)) {
+        setBarcodeError(`No more stock available for ${product.name}.`);
+        return;
+      }
+      setBarcodeMessage(`${product.name} added to bill.`);
+    } catch (error) {
+      setBarcodeError(error.response?.data?.message || "Barcode not found");
     }
+  };
+
+  const handleBarcodeChange = (value) => {
+    setBarcode(value);
+    setBarcodeError("");
+    setBarcodeMessage("");
+    window.clearTimeout(barcodeTimer.current);
+    if (!value.trim()) return;
+    barcodeTimer.current = window.setTimeout(() => lookupBarcode(value), 140);
+  };
+
+  const scanBarcode = (event) => {
+    event.preventDefault();
+    window.clearTimeout(barcodeTimer.current);
+    lookupBarcode(barcode);
   };
 
   const lookupCustomer = async () => {
@@ -111,15 +140,17 @@ export default function POS() {
   };
 
   const addToCart = (product) => {
+    const existing = cart.find((item) => item.productId === product._id);
+    if (product.stock < 1 || (existing && existing.quantity >= product.stock)) return false;
     setCart((prev) => {
-      const existing = prev.find((i) => i.productId === product._id);
-      if (existing) {
-        if (existing.quantity >= product.stock) return prev;
+      const currentItem = prev.find((i) => i.productId === product._id);
+      if (currentItem) {
+        if (currentItem.quantity >= product.stock) return prev;
         return prev.map((i) =>
           i.productId === product._id
             ? {
                 ...i,
-                quantity: i.quantity + 1,
+              quantity: i.quantity + 1,
                 price: product.price,
                 stock: product.stock,
                 discountType: product.discountType || "amount",
@@ -142,6 +173,7 @@ export default function POS() {
         },
       ];
     });
+    return true;
   };
 
   const updateQty = (productId, qty) => {
@@ -243,12 +275,13 @@ export default function POS() {
             <form onSubmit={scanBarcode} className="mb-3">
             <input
               autoFocus
-              placeholder="Scan or type barcode, then press Enter..."
+              placeholder="Scan barcode to add item automatically..."
               className="w-full rounded-xl border-2 border-brand/20 px-3 py-3 text-sm focus:border-brand"
               value={barcode}
-              onChange={(e) => setBarcode(e.target.value)}
+              onChange={(e) => handleBarcodeChange(e.target.value)}
             />
             {barcodeError && <p className="text-xs text-red-600 mt-1">{barcodeError}</p>}
+            {barcodeMessage && <p role="status" className="mt-1 text-xs text-emerald-700">{barcodeMessage}</p>}
             </form>
             <input
               placeholder="Search products by name or SKU..."
