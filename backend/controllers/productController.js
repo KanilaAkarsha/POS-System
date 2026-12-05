@@ -37,7 +37,32 @@ export const getProduct = async (req, res) => {
 
 export const createProduct = async (req, res) => {
   try {
-    const product = await Product.create(req.body);
+    const { initialStockIntake, ...productData } = req.body;
+    const product = await Product.create(productData);
+    if (initialStockIntake && product.stock > 0) {
+      try {
+        let supplierName = "Unknown";
+        if (initialStockIntake.supplierId) {
+          const supplier = await Supplier.findById(initialStockIntake.supplierId);
+          if (!supplier) throw new Error("Supplier not found");
+          supplierName = supplier.name;
+        }
+        await StockIntake.create({
+          product: product._id,
+          productName: product.name,
+          supplier: initialStockIntake.supplierId || undefined,
+          supplierName,
+          quantity: product.stock,
+          unitCost: product.cost,
+          totalCost: product.cost * product.stock,
+          notes: initialStockIntake.notes,
+          receivedBy: req.user._id,
+        });
+      } catch (intakeError) {
+        await Product.findByIdAndDelete(product._id);
+        throw intakeError;
+      }
+    }
     res.status(201).json(product);
   } catch (err) {
     if (err.code === 11000) {

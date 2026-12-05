@@ -197,11 +197,11 @@ export default function InvoiceImport({ onImported }) {
       Number(row.price) < 0 ||
       !Number.isFinite(Number(row.cost)) ||
       Number(row.cost) < 0 ||
-      !Number.isFinite(Number(row.quantity)) ||
-      Number(row.quantity) < 0
+      !Number.isInteger(Number(row.quantity)) ||
+      Number(row.quantity) < 1
     );
     if (invalidRow) {
-      setError(`Check the name, SKU, quantity, cost and sale price for "${invalidRow.name || "unnamed item"}".`);
+      setError(`Check the name, SKU, sale price and cost, and enter a whole quantity of at least 1 for "${invalidRow.name || "unnamed item"}".`);
       return;
     }
     if (selectedRows.length === 0) {
@@ -226,6 +226,7 @@ export default function InvoiceImport({ onImported }) {
           lowStockThreshold: 5,
           discountType: "amount",
           discountValue: 0,
+          initialStockIntake: { notes: `Added from bill: ${fileName}` },
         });
         updateRow(row.id, { status: "Imported" });
         successes += 1;
@@ -293,7 +294,7 @@ export default function InvoiceImport({ onImported }) {
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept="application/pdf,image/jpeg,image/png,image/webp,.pdf"
+                  accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.jpg,.jpeg,.png,.webp"
                   onChange={handleFile}
                   className="sr-only"
                 />

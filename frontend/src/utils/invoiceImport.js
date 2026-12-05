@@ -1,4 +1,4 @@
-const ignoredLine = /\b(invoice|subtotal|grand total|total|tax|vat|gst|discount|balance|amount due|bill to|ship to|description|quantity|qty|unit price|rate|terms|thank you)\b/i;
+const ignoredLine = /^(?:invoice(?:\s+(?:number|no\.?|date|no))?|subtotal|grand total|total(?:\s+due)?|tax|vat|gst|discount|balance(?:\s+due)?|amount due|bill to|ship to|description|quantity|qty|unit price|rate|terms|thank you)$/i;
 const numberPattern = /(?:Rs\.?|LKR|INR|USD|\$)?\s*-?\d[\d,]*(?:\.\d{1,2})?/gi;
 
 const toNumber = (value) => Number(String(value).replace(/[^\d.-]/g, ""));
@@ -8,7 +8,7 @@ export function parseInvoiceText(text) {
   const rows = [];
 
   for (const line of lines) {
-    if (line.length < 4 || ignoredLine.test(line)) continue;
+    if (line.length < 4) continue;
     const matches = [...line.matchAll(numberPattern)];
     if (!matches.length) continue;
 
@@ -19,7 +19,7 @@ export function parseInvoiceText(text) {
       .replace(/^\d{1,3}[.)]?\s+(?=[A-Za-z])/, "")
       .replace(/[\s|,:;#-]+$/, "")
       .trim();
-    if (name.length < 2 || !/[a-z]/i.test(name)) continue;
+    if (name.length < 2 || !/[a-z]/i.test(name) || ignoredLine.test(name)) continue;
 
     const values = fields.map((match) => toNumber(match[0])).filter(Number.isFinite);
     if (!values.length) continue;

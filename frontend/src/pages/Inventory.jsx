@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { Link } from "react-router-dom";
 import Layout from "../components/Layout.jsx";
 import PageHeader from "../components/PageHeader.jsx";
 import SelectInput from "../components/SelectInput.jsx";
@@ -370,6 +371,7 @@ export default function Inventory() {
                       </div>
                     </td>
                     <td className="p-3 text-right space-x-2">
+                      <Link to={`/inventory/${p._id}`} className="text-brand text-xs">Details</Link>
                       <button onClick={() => printLabel(p)} className="text-brand text-xs">Label</button>
                       <button onClick={() => edit(p)} className="text-brand text-xs">Edit</button>
                       <button onClick={() => remove(p._id)} className="text-red-500 text-xs">Remove</button>
