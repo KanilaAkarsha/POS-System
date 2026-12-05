@@ -4,20 +4,38 @@ import PageHeader from "../components/PageHeader.jsx";
 import api from "../api/axios.js";
 import { downloadCSV } from "../utils/printing.js";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from "recharts";
+import { Skeleton } from "../components/Skeleton.jsx";
 
 export default function Reports() {
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [summary, setSummary] = useState(null);
   const [byDay, setByDay] = useState([]);
   const [byMonth, setByMonth] = useState([]);
   const [topProducts, setTopProducts] = useState([]);
   const [lowStock, setLowStock] = useState([]);
 
-  const loadAll = () => {
-    api.get("/reports/summary").then((r) => setSummary(r.data));
-    api.get("/reports/sales-by-day").then((r) => setByDay(r.data));
-    api.get("/reports/sales-by-month").then((r) => setByMonth(r.data));
-    api.get("/reports/top-products", { params: { limit: 5 } }).then((r) => setTopProducts(r.data));
-    api.get("/reports/low-stock").then((r) => setLowStock(r.data));
+  const loadAll = async () => {
+    setLoading(true);
+    setLoadError("");
+    try {
+      const [summaryResponse, dayResponse, monthResponse, productsResponse, stockResponse] = await Promise.all([
+        api.get("/reports/summary"),
+        api.get("/reports/sales-by-day"),
+        api.get("/reports/sales-by-month"),
+        api.get("/reports/top-products", { params: { limit: 5 } }),
+        api.get("/reports/low-stock"),
+      ]);
+      setSummary(summaryResponse.data);
+      setByDay(dayResponse.data);
+      setByMonth(monthResponse.data);
+      setTopProducts(productsResponse.data);
+      setLowStock(stockResponse.data);
+    } catch (requestError) {
+      setLoadError(requestError.response?.data?.message || "Could not load reports.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => { loadAll(); }, []);
@@ -84,7 +102,13 @@ export default function Reports() {
     <Layout>
       <PageHeader title="Reports & analytics" description="A clear view of sales performance, margins and stock health." eyebrow="Insights" />
 
-      {summary && (
+      {loadError && <p role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{loadError}</p>}
+      {loading && (
+        <div className="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-5 xl:gap-4">
+          {Array.from({ length: 5 }, (_, index) => <div key={index} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5"><Skeleton className="h-3 w-24" /><Skeleton className="h-7 w-32" /></div>)}
+        </div>
+      )}
+      {!loading && summary && (
         <div className="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-5 xl:gap-4">
           <Card label="Total Revenue" value={`Rs. ${summary.totalRevenue.toFixed(2)}`} />
           <Card label="Total Cost" value={`Rs. ${summary.totalCost.toFixed(2)}`} />
@@ -95,7 +119,7 @@ export default function Reports() {
       )}
 
       <div className="mb-6 grid grid-cols-1 gap-5 xl:grid-cols-2 xl:gap-6">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        {loading ? <div className="rounded-2xl border border-slate-200 bg-white p-5"><Skeleton className="mb-5 h-5 w-56" /><Skeleton className="h-[250px] w-full" /></div> : <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
           <h2 className="mb-4 text-sm font-semibold text-slate-800">Revenue vs net value by day</h2>
           <ResponsiveContainer width="100%" height={250}>
             <LineChart data={byDay}>
@@ -110,9 +134,9 @@ export default function Reports() {
               <Line type="monotone" dataKey="netValue" stroke="var(--color-secondary)" strokeWidth={2.5} dot={false} name="Net Value" />
             </LineChart>
           </ResponsiveContainer>
-        </div>
+        </div>}
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        {loading ? <div className="rounded-2xl border border-slate-200 bg-white p-5"><Skeleton className="mb-5 h-5 w-48" /><Skeleton className="h-[250px] w-full" /></div> : <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
           <h2 className="mb-4 text-sm font-semibold text-slate-800">Top products by units sold</h2>
           <ResponsiveContainer width="100%" height={250}>
             <BarChart data={topProducts}>
@@ -126,17 +150,17 @@ export default function Reports() {
               <Bar dataKey="quantitySold" fill="var(--color-secondary)" radius={[5, 5, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
-        </div>
+        </div>}
       </div>
 
-      <div className="grid grid-cols-1 gap-6 mb-6">
+      {loading ? <div className="mb-6 grid gap-6"><div className="rounded-2xl border border-slate-200 bg-white p-5"><Skeleton className="mb-4 h-5 w-40" /><Skeleton className="h-36 w-full" /></div><div className="rounded-2xl border border-slate-200 bg-white p-5"><Skeleton className="mb-4 h-5 w-44" /><Skeleton className="h-36 w-full" /></div></div> : <div className="grid grid-cols-1 gap-6 mb-6">
         <DetailsTable title="Daily Details" data={byDay} periodLabel="Date" filename="daily-report" />
         <DetailsTable title="Monthly Details" data={byMonth} periodLabel="Month" filename="monthly-report" />
-      </div>
+      </div>}
 
       <div className="table-scroll rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
         <h2 className="mb-3 text-sm font-semibold text-slate-800">Low stock alerts</h2>
-        {lowStock.length === 0 ? (
+        {loading ? <Skeleton className="h-32 w-full" /> : lowStock.length === 0 ? (
           <p className="text-xs text-gray-400">All products sufficiently stocked.</p>
         ) : (
           <table className="w-full text-sm">

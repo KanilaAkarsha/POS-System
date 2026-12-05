@@ -4,6 +4,7 @@ import PageHeader from "../components/PageHeader.jsx";
 import SelectInput from "../components/SelectInput.jsx";
 import api from "../api/axios.js";
 import { useAuth } from "../context/AuthContext.jsx";
+import { SkeletonTableRows } from "../components/Skeleton.jsx";
 
 const emptyForm = { name: "", email: "", password: "", role: "cashier" };
 
@@ -12,10 +13,20 @@ export default function Users() {
   const [users, setUsers] = useState([]);
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
   const load = async () => {
-    const res = await api.get("/auth/users");
-    setUsers(res.data);
+    setLoading(true);
+    setLoadError("");
+    try {
+      const res = await api.get("/auth/users");
+      setUsers(res.data);
+    } catch (requestError) {
+      setLoadError(requestError.response?.data?.message || "Could not load team members.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => { load(); }, []);
@@ -81,7 +92,7 @@ export default function Users() {
                   <th className="p-3">Name</th><th className="p-3">Email</th><th className="p-3">Role</th><th className="p-3">Status</th><th className="p-3"></th>
                 </tr>
               </thead>
-              <tbody>
+              {loading ? <SkeletonTableRows rows={5} columns={5} /> : <tbody>
                 {users.map((u) => (
                   <tr key={u._id} className="border-t">
                     <td className="p-3">{u.name} {u._id === me._id && <span className="text-xs text-gray-400">(you)</span>}</td>
@@ -115,8 +126,9 @@ export default function Users() {
                     </td>
                   </tr>
                 ))}
-              </tbody>
+              </tbody>}
             </table>
+            {loadError && <p role="alert" className="p-4 text-sm text-red-700">{loadError}</p>}
           </div>
         </div>
       </div>

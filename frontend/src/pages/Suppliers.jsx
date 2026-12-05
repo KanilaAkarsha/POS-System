@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import Layout from "../components/Layout.jsx";
 import PageHeader from "../components/PageHeader.jsx";
 import api from "../api/axios.js";
+import { SkeletonTableRows } from "../components/Skeleton.jsx";
 
 const emptyForm = { name: "", phone: "", email: "", address: "", notes: "" };
 
@@ -14,15 +15,37 @@ export default function Suppliers() {
   const [selected, setSelected] = useState(null);
   const [intakes, setIntakes] = useState([]);
   const [summary, setSummary] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [summaryLoading, setSummaryLoading] = useState(true);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [summaryError, setSummaryError] = useState("");
+  const [historyError, setHistoryError] = useState("");
 
   const load = async () => {
-    const res = await api.get("/suppliers", { params: search ? { search } : {} });
-    setSuppliers(res.data);
+    setLoading(true);
+    setLoadError("");
+    try {
+      const res = await api.get("/suppliers", { params: search ? { search } : {} });
+      setSuppliers(res.data);
+    } catch (requestError) {
+      setLoadError(requestError.response?.data?.message || "Could not load suppliers.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const loadSummary = async () => {
-    const res = await api.get("/stock-intakes/by-supplier-summary");
-    setSummary(res.data);
+    setSummaryLoading(true);
+    setSummaryError("");
+    try {
+      const res = await api.get("/stock-intakes/by-supplier-summary");
+      setSummary(res.data);
+    } catch (requestError) {
+      setSummaryError(requestError.response?.data?.message || "Could not load supplier totals.");
+    } finally {
+      setSummaryLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -62,15 +85,26 @@ export default function Suppliers() {
 
   const viewIntakes = async (s) => {
     setSelected(s);
-    const res = await api.get(`/suppliers/${s._id}/intakes`);
-    setIntakes(res.data);
+    setIntakes([]);
+    setHistoryError("");
+    setHistoryLoading(true);
+    try {
+      const res = await api.get(`/suppliers/${s._id}/intakes`);
+      setIntakes(res.data);
+    } catch (requestError) {
+      setHistoryError(requestError.response?.data?.message || "Could not load supplier history.");
+    } finally {
+      setHistoryLoading(false);
+    }
   };
 
   return (
     <Layout>
       <PageHeader title="Suppliers" description="Keep supplier details and stock deliveries in one place." eyebrow="Purchasing" />
 
-      {summary.length > 0 && (
+      {summaryLoading && <div className="mb-6 space-y-3 rounded-2xl border border-slate-200 bg-white p-5"><div className="skeleton h-5 w-48" /><div className="skeleton h-28 w-full" /></div>}
+      {summaryError && <p role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{summaryError}</p>}
+      {!summaryLoading && summary.length > 0 && (
         <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
           <h2 className="font-semibold text-sm mb-3">Who's Supplying the Shop</h2>
           <table className="w-full text-sm">
@@ -124,7 +158,7 @@ export default function Suppliers() {
                   <th className="p-3">Name</th><th className="p-3">Phone</th><th className="p-3">Email</th><th className="p-3"></th>
                 </tr>
               </thead>
-              <tbody>
+              {loading ? <SkeletonTableRows rows={5} columns={4} /> : <tbody>
                 {suppliers.map((s) => (
                   <tr key={s._id} className="border-t">
                     <td className="p-3">{s.name}</td>
@@ -137,9 +171,10 @@ export default function Suppliers() {
                     </td>
                   </tr>
                 ))}
-              </tbody>
+              </tbody>}
             </table>
-            {suppliers.length === 0 && <p className="p-4 text-sm text-gray-400">No suppliers yet.</p>}
+            {loadError && <p role="alert" className="p-4 text-sm text-red-700">{loadError}</p>}
+            {!loading && !loadError && suppliers.length === 0 && <p className="p-4 text-sm text-gray-400">No suppliers yet.</p>}
           </div>
         </div>
       </div>
@@ -152,6 +187,8 @@ export default function Suppliers() {
               <button onClick={() => setSelected(null)} className="text-gray-400 text-sm">✕</button>
             </div>
             <div className="space-y-2">
+              {historyError && <p role="alert" className="text-sm text-red-700">{historyError}</p>}
+              {historyLoading && Array.from({ length: 3 }, (_, index) => <div key={index} className="rounded-lg border p-3"><div className="skeleton h-4 w-32" /><div className="skeleton mt-2 h-3 w-24" /></div>)}
               {intakes.map((i) => (
                 <div key={i._id} className="border rounded-lg p-2 text-sm">
                   <div className="flex justify-between">
@@ -165,7 +202,7 @@ export default function Suppliers() {
                   <p className="text-xs text-gray-400 mt-1">Received by {i.receivedBy?.name}{i.notes ? ` · ${i.notes}` : ""}</p>
                 </div>
               ))}
-              {intakes.length === 0 && <p className="text-xs text-gray-400">No stock received from this supplier yet.</p>}
+              {!historyLoading && !historyError && intakes.length === 0 && <p className="text-xs text-gray-400">No stock received from this supplier yet.</p>}
             </div>
           </div>
         </div>

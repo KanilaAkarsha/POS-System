@@ -4,19 +4,30 @@ import PageHeader from "../components/PageHeader.jsx";
 import api from "../api/axios.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { printPdfBlob } from "../utils/printing.js";
+import { SkeletonTableRows } from "../components/Skeleton.jsx";
 
 export default function Sales() {
   const { user } = useAuth();
   const [sales, setSales] = useState([]);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   const load = async () => {
+    setLoading(true);
+    setError("");
     const params = {};
     if (from) params.from = from;
     if (to) params.to = to;
-    const res = await api.get("/sales", { params });
-    setSales(res.data);
+    try {
+      const res = await api.get("/sales", { params });
+      setSales(res.data);
+    } catch (loadError) {
+      setError(loadError.response?.data?.message || "Could not load sales.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => { load(); }, []);
@@ -54,7 +65,7 @@ export default function Sales() {
               <th className="p-3">Customer</th><th className="p-3">Items</th><th className="p-3">Total</th><th className="p-3">Status</th><th className="p-3"></th>
             </tr>
           </thead>
-          <tbody>
+          {loading ? <SkeletonTableRows rows={6} columns={8} /> : <tbody>
             {sales.map((s) => (
               <tr key={s._id} className="border-t">
                 <td className="p-3">{s.receiptNo}</td>
@@ -75,9 +86,10 @@ export default function Sales() {
                 </td>
               </tr>
             ))}
-          </tbody>
+          </tbody>}
         </table>
-        {sales.length === 0 && <p className="p-4 text-sm text-gray-400">No sales found.</p>}
+        {error && <p role="alert" className="p-4 text-sm text-red-700">{error}</p>}
+        {!loading && !error && sales.length === 0 && <p className="p-4 text-sm text-gray-400">No sales found.</p>}
       </div>
     </Layout>
   );

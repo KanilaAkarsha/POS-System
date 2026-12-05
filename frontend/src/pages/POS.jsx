@@ -4,9 +4,12 @@ import PageHeader from "../components/PageHeader.jsx";
 import SelectInput from "../components/SelectInput.jsx";
 import api, { resolveAssetUrl } from "../api/axios.js";
 import { printPdfBlob } from "../utils/printing.js";
+import { Skeleton } from "../components/Skeleton.jsx";
 
 export default function POS() {
   const [products, setProducts] = useState([]);
+  const [productsLoading, setProductsLoading] = useState(true);
+  const [productsError, setProductsError] = useState("");
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [barcode, setBarcode] = useState("");
@@ -24,8 +27,16 @@ export default function POS() {
   const [redeemPoints, setRedeemPoints] = useState(0);
 
   const loadProducts = async () => {
-    const res = await api.get("/products", { params: search ? { search } : {} });
-    setProducts(res.data);
+    setProductsLoading(true);
+    setProductsError("");
+    try {
+      const res = await api.get("/products", { params: search ? { search } : {} });
+      setProducts(res.data);
+    } catch (error) {
+      setProductsError(error.response?.data?.message || "Could not load products.");
+    } finally {
+      setProductsLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -268,7 +279,14 @@ export default function POS() {
             )}
           </div>
           <div className="grid grid-cols-2 gap-3 2xl:grid-cols-3">
-            {visibleProducts.map((p) => (
+            {productsLoading ? Array.from({ length: 6 }, (_, index) => (
+              <div key={index} className="rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
+                <Skeleton className="mb-3 h-20 w-full rounded-lg" />
+                <Skeleton className="mb-2 h-4 w-3/4" />
+                <Skeleton className="mb-2 h-3 w-1/2" />
+                <Skeleton className="h-4 w-1/3" />
+              </div>
+            )) : visibleProducts.map((p) => (
               <button
                 key={p._id}
                 onClick={() => addToCart(p)}
@@ -291,7 +309,10 @@ export default function POS() {
                 <p className="text-xs text-gray-400">Stock: {p.stock}</p>
               </button>
             ))}
-            {visibleProducts.length === 0 && (
+            {!productsLoading && productsError && (
+              <p role="alert" className="col-span-full rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{productsError}</p>
+            )}
+            {!productsLoading && !productsError && visibleProducts.length === 0 && (
               <div className="col-span-full rounded-2xl border border-dashed border-slate-300 bg-white/70 px-5 py-10 text-center">
                 <span className="mx-auto mb-3 grid h-10 w-10 place-items-center rounded-full bg-amber-50 text-amber-700">⌕</span>
                 <p className="text-sm font-medium text-slate-700">No products in this view</p>

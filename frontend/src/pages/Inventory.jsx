@@ -6,11 +6,14 @@ import SelectInput from "../components/SelectInput.jsx";
 import InvoiceImport from "../components/InvoiceImport.jsx";
 import api, { resolveAssetUrl } from "../api/axios.js";
 import { generateEAN13, printBarcodeLabels } from "../utils/printing.js";
+import { SkeletonTableRows } from "../components/Skeleton.jsx";
 
 const emptyForm = { name: "", sku: "", barcode: "", category: "", price: "", cost: "", stock: "", lowStockThreshold: 5, discountType: "amount", discountValue: 0 };
 
 export default function Inventory() {
   const [products, setProducts] = useState([]);
+  const [productsLoading, setProductsLoading] = useState(true);
+  const [productsError, setProductsError] = useState("");
   const [search, setSearch] = useState("");
   const [stockFilter, setStockFilter] = useState("all");
   const [form, setForm] = useState(emptyForm);
@@ -42,8 +45,16 @@ export default function Inventory() {
   }, []);
 
   const load = async () => {
-    const res = await api.get("/products", { params: search ? { search } : {} });
-    setProducts(res.data);
+    setProductsLoading(true);
+    setProductsError("");
+    try {
+      const res = await api.get("/products", { params: search ? { search } : {} });
+      setProducts(res.data);
+    } catch (loadError) {
+      setProductsError(loadError.response?.data?.message || "Could not load products.");
+    } finally {
+      setProductsLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -188,7 +199,9 @@ export default function Inventory() {
             </span>
             <div>
               <p className="text-xs font-medium text-slate-500">{stat.label}</p>
-              <p className={`mt-1 text-xl font-bold tracking-tight ${stat.accent}`}>{stat.value}</p>
+              <p className={`mt-1 text-xl font-bold tracking-tight ${stat.accent}`}>
+                {productsLoading ? <span className="inline-flex"><span className="skeleton h-6 w-16" /></span> : stat.value}
+              </p>
             </div>
           </div>
         ))}
@@ -310,7 +323,7 @@ export default function Inventory() {
                   <th className="p-3">Image</th><th className="p-3">Name</th><th className="p-3">SKU</th><th className="p-3">Barcode</th><th className="p-3">Price</th><th className="p-3">Discount</th><th className="p-3">Stock</th><th className="p-3">Adjust Stock</th><th className="p-3"></th>
                 </tr>
               </thead>
-              <tbody>
+              {productsLoading ? <SkeletonTableRows rows={5} columns={9} /> : <tbody>
                 {visibleProducts.map((p) => (
                   <tr key={p._id} className="border-t">
                     <td className="p-3">
@@ -378,15 +391,16 @@ export default function Inventory() {
                     </td>
                   </tr>
                 ))}
-                {visibleProducts.length === 0 && (
+                {!productsError && visibleProducts.length === 0 && (
                   <tr>
                     <td colSpan="9" className="p-8 text-center text-sm text-slate-500">
                       No products match this stock filter.
                     </td>
                   </tr>
                 )}
-              </tbody>
+              </tbody>}
             </table>
+            {productsError && <p role="alert" className="p-4 text-sm text-red-700">{productsError}</p>}
           </div>
         </div>
       </div>

@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import Layout from "../components/Layout.jsx";
 import PageHeader from "../components/PageHeader.jsx";
 import api from "../api/axios.js";
+import { SkeletonTableRows } from "../components/Skeleton.jsx";
 
 const emptyForm = { name: "", phone: "", email: "" };
 
@@ -13,10 +14,22 @@ export default function Customers() {
   const [error, setError] = useState("");
   const [selected, setSelected] = useState(null);
   const [history, setHistory] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [historyError, setHistoryError] = useState("");
 
   const load = async () => {
-    const res = await api.get("/customers", { params: search ? { search } : {} });
-    setCustomers(res.data);
+    setLoading(true);
+    setLoadError("");
+    try {
+      const res = await api.get("/customers", { params: search ? { search } : {} });
+      setCustomers(res.data);
+    } catch (requestError) {
+      setLoadError(requestError.response?.data?.message || "Could not load customers.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -54,8 +67,17 @@ export default function Customers() {
 
   const viewHistory = async (c) => {
     setSelected(c);
-    const res = await api.get(`/customers/${c._id}/sales`);
-    setHistory(res.data);
+    setHistory([]);
+    setHistoryError("");
+    setHistoryLoading(true);
+    try {
+      const res = await api.get(`/customers/${c._id}/sales`);
+      setHistory(res.data);
+    } catch (requestError) {
+      setHistoryError(requestError.response?.data?.message || "Could not load purchase history.");
+    } finally {
+      setHistoryLoading(false);
+    }
   };
 
   return (
@@ -85,7 +107,7 @@ export default function Customers() {
                   <th className="p-3">Name</th><th className="p-3">Phone</th><th className="p-3">Points</th><th className="p-3">Total Spent</th><th className="p-3"></th>
                 </tr>
               </thead>
-              <tbody>
+              {loading ? <SkeletonTableRows rows={5} columns={5} /> : <tbody>
                 {customers.map((c) => (
                   <tr key={c._id} className="border-t">
                     <td className="p-3">{c.name}</td>
@@ -99,9 +121,10 @@ export default function Customers() {
                     </td>
                   </tr>
                 ))}
-              </tbody>
+              </tbody>}
             </table>
-            {customers.length === 0 && <p className="p-4 text-sm text-gray-400">No customers found.</p>}
+            {loadError && <p role="alert" className="p-4 text-sm text-red-700">{loadError}</p>}
+            {!loading && !loadError && customers.length === 0 && <p className="p-4 text-sm text-gray-400">No customers found.</p>}
           </div>
         </div>
       </div>
@@ -115,6 +138,8 @@ export default function Customers() {
             </div>
             <p className="text-xs text-gray-500 mb-3">Points balance: <span className="text-brand font-medium">{selected.loyaltyPoints}</span></p>
             <div className="space-y-2">
+              {historyError && <p role="alert" className="text-sm text-red-700">{historyError}</p>}
+              {historyLoading && <div className="space-y-2">{Array.from({ length: 3 }, (_, index) => <div key={index} className="rounded-lg border p-3"><div className="skeleton h-4 w-32" /><div className="skeleton mt-2 h-3 w-24" /></div>)}</div>}
               {history.map((s) => (
                 <div key={s._id} className="border rounded-lg p-2 text-sm flex justify-between">
                   <div>
@@ -127,7 +152,7 @@ export default function Customers() {
                   </div>
                 </div>
               ))}
-              {history.length === 0 && <p className="text-xs text-gray-400">No purchases yet.</p>}
+              {!historyLoading && !historyError && history.length === 0 && <p className="text-xs text-gray-400">No purchases yet.</p>}
             </div>
           </div>
         </div>

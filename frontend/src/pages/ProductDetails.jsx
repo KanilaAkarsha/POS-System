@@ -4,6 +4,7 @@ import Layout from "../components/Layout.jsx";
 import PageHeader from "../components/PageHeader.jsx";
 import api, { resolveAssetUrl } from "../api/axios.js";
 import { printBarcodeLabels } from "../utils/printing.js";
+import { Skeleton, SkeletonTableRows } from "../components/Skeleton.jsx";
 
 const money = (value) => `Rs. ${Number(value || 0).toFixed(2)}`;
 const dateTime = (value) => value ? new Date(value).toLocaleString() : "—";
@@ -104,7 +105,20 @@ export default function ProductDetails() {
         )}
       </div>
 
-      {loading && <div className="rounded-2xl border border-slate-200 bg-white p-8 text-sm text-slate-500">Loading product details…</div>}
+      {loading && (
+        <div role="status" aria-label="Loading product details" className="space-y-5">
+          <div className="grid gap-5 rounded-2xl border border-slate-200 bg-white p-5 md:grid-cols-[220px_1fr] md:p-6">
+            <Skeleton className="h-48 w-full rounded-xl" />
+            <div className="space-y-4">
+              <Skeleton className="h-4 w-28" />
+              <Skeleton className="h-8 w-64 max-w-full" />
+              <Skeleton className="h-4 w-40" />
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-16 w-full" />)}</div>
+            </div>
+          </div>
+          <div className="grid gap-5 xl:grid-cols-2">{Array.from({ length: 2 }, (_, index) => <div key={index} className="rounded-2xl border border-slate-200 bg-white p-5"><Skeleton className="mb-5 h-5 w-40" /><Skeleton className="h-40 w-full" /></div>)}</div>
+        </div>
+      )}
       {!loading && error && <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">{error}</div>}
 
       {!loading && product && (
@@ -180,7 +194,7 @@ export default function ProductDetails() {
               <p className="mt-1 text-xs text-slate-500">Recorded restocks and supplier details for this product.</p>
             </div>
             {intakeError && <p role="alert" className="m-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{intakeError}</p>}
-            {intakesLoading && <p className="p-6 text-sm text-slate-500">Loading stock history…</p>}
+            {intakesLoading && <table className="w-full"><SkeletonTableRows rows={3} columns={7} /></table>}
             {!intakesLoading && !intakeError && intakes.length === 0 && (
               <p className="p-6 text-sm text-slate-500">No stock intakes have been recorded for this product yet.</p>
             )}
