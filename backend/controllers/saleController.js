@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import Sale from "../models/Sale.js";
 import Product from "../models/Product.js";
 import Customer from "../models/Customer.js";
+import ShopSettings from "../models/ShopSettings.js";
 import { generateReceiptPDF } from "../utils/receipt.js";
 
 // 1 loyalty point earned per Rs. 100 spent; 1 point redeemable for Rs. 1 off
@@ -175,7 +176,8 @@ export const getReceiptPDF = async (req, res) => {
     .populate("cashier", "name")
     .populate("customer", "name loyaltyPoints");
   if (!sale) return res.status(404).json({ message: "Sale not found" });
-  generateReceiptPDF(sale, res);
+  const shopSettings = await ShopSettings.findOne({ key: "store" });
+  generateReceiptPDF(sale, res, shopSettings);
 };
 
 // POST /api/sales/:id/refund (admin)

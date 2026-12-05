@@ -11,6 +11,7 @@ import Users from "./pages/Users.jsx";
 import Suppliers from "./pages/Suppliers.jsx";
 import ProductDetails from "./pages/ProductDetails.jsx";
 import { PageSkeleton } from "./components/Skeleton.jsx";
+import ShopSettings from "./pages/ShopSettings.jsx";
 
 function Protected({ children, adminOnly = false }) {
   const { user, loading } = useAuth();
@@ -33,6 +34,7 @@ export default function App() {
       <Route path="/suppliers" element={<Protected adminOnly><Suppliers /></Protected>} />
       <Route path="/reports" element={<Protected adminOnly><Reports /></Protected>} />
       <Route path="/users" element={<Protected adminOnly><Users /></Protected>} />
+      <Route path="/settings" element={<Protected adminOnly><ShopSettings /></Protected>} />
       <Route path="*" element={<Navigate to="/pos" replace />} />
     </Routes>
   );

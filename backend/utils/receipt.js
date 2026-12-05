@@ -48,27 +48,43 @@ const bodyLine = (doc, text, opts = {}) => {
   doc.text(text, MARGIN, doc.y, { width: CONTENT_W });
 };
 
-export const generateReceiptPDF = (sale, res) => {
+export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
   const doc = new PDFDocument({ size: [WIDTH, 780], margin: 0, autoFirstPage: true });
   res.setHeader("Content-Type", "application/pdf");
   res.setHeader("Content-Disposition", `inline; filename=receipt-${sale.receiptNo}.pdf`);
   doc.pipe(res);
   doc.y = 14;
 
-  const shopName = process.env.SHOP_NAME || "My Shop POS";
-  const shopAddress = process.env.SHOP_ADDRESS || "";
-  const shopPhone = process.env.SHOP_PHONE || "";
-  const shopWebsite = process.env.SHOP_WEBSITE || "";
+  const shopName = shopSettings.companyName || process.env.SHOP_NAME || "My Shop POS";
+  const shopAddress = shopSettings.address || process.env.SHOP_ADDRESS || "";
+  const shopPhone = shopSettings.phone || process.env.SHOP_PHONE || "";
+  const shopEmail = shopSettings.email || "";
+  const shopWebsite = shopSettings.website || process.env.SHOP_WEBSITE || "";
+  const shopTaxId = shopSettings.taxId || "";
+  const additionalDetails = shopSettings.additionalDetails || "";
+  const billFooter = shopSettings.billFooter || "Thank you for shopping with us!";
 
   // ---- Header ----
   centerLine(doc, shopName, { bold: true, size: 15 });
   doc.moveDown(0.3);
   if (shopAddress) {
-    centerLine(doc, shopAddress, { size: 7.5 });
+    shopAddress.split(/\r?\n/).forEach((line) => centerLine(doc, line, { size: 7.5 }));
     doc.moveDown(0.15);
   }
   if (shopPhone) {
     centerLine(doc, `Tel: ${shopPhone}`, { size: 7.5 });
+    doc.moveDown(0.15);
+  }
+  if (shopEmail) {
+    centerLine(doc, shopEmail, { size: 7.5 });
+    doc.moveDown(0.15);
+  }
+  if (shopTaxId) {
+    centerLine(doc, `Tax ID: ${shopTaxId}`, { size: 7.5 });
+    doc.moveDown(0.15);
+  }
+  if (additionalDetails) {
+    additionalDetails.split(/\r?\n/).forEach((line) => centerLine(doc, line, { size: 7.5 }));
     doc.moveDown(0.15);
   }
   doc.moveDown(0.2);
@@ -176,7 +192,7 @@ export const generateReceiptPDF = (sale, res) => {
 
   dashedLine(doc);
   doc.moveDown(0.4);
-  centerLine(doc, "Thank You", { bold: true, size: 13 });
+  centerLine(doc, billFooter, { bold: true, size: 9 });
   doc.moveDown(0.4);
   dashedLine(doc);
   doc.moveDown(0.35);

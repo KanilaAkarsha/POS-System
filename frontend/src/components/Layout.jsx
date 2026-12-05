@@ -13,6 +13,7 @@ const adminLinks = [
   { to: "/suppliers", label: "Suppliers", short: "SU" },
   { to: "/reports", label: "Reports", short: "RE" },
   { to: "/users", label: "Team members", short: "TM" },
+  { to: "/settings", label: "Store & bills", short: "SB" },
 ];
 
 export default function Layout({ children }) {

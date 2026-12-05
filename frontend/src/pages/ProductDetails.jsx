@@ -71,11 +71,13 @@ export default function ProductDetails() {
     return Math.max(0, product.price - discount);
   }, [product]);
 
-  const stockLabel = product?.stock < 1
-    ? "Out of stock"
-    : product.stock <= product.lowStockThreshold
-      ? "Low stock"
-      : "In stock";
+  const stockLabel = !product
+    ? ""
+    : product.stock < 1
+      ? "Out of stock"
+      : product.stock <= product.lowStockThreshold
+        ? "Low stock"
+        : "In stock";
 
   return (
     <Layout>

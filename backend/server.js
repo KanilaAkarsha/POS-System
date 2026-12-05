@@ -10,6 +10,7 @@ import reportRoutes from "./routes/reportRoutes.js";
 import customerRoutes from "./routes/customerRoutes.js";
 import supplierRoutes from "./routes/supplierRoutes.js";
 import stockIntakeRoutes from "./routes/stockIntakeRoutes.js";
+import shopSettingsRoutes from "./routes/shopSettingsRoutes.js";
 
 dotenv.config();
 connectDB();
@@ -27,6 +28,7 @@ app.use("/api/reports", reportRoutes);
 app.use("/api/customers", customerRoutes);
 app.use("/api/suppliers", supplierRoutes);
 app.use("/api/stock-intakes", stockIntakeRoutes);
+app.use("/api/shop-settings", shopSettingsRoutes);
 
 app.use((req, res) => res.status(404).json({ message: "Route not found" }));
 app.use((err, req, res, next) => {
