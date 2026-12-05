@@ -457,6 +457,14 @@ main table th {
   color: #172f49;
 }
 
+.app-sidebar-brand {
+  color: #142d4e;
+}
+
+.app-sidebar-subtitle {
+  color: #718196;
+}
+
 .app-sidebar-label {
   color: #718196;
 }
@@ -602,6 +610,14 @@ main table th {
   border-color: #2b3c53;
   background: #15243a;
   color: #e6edf7;
+}
+
+:root[data-theme="dark"] .app-sidebar-brand {
+  color: #f4f7fb;
+}
+
+:root[data-theme="dark"] .app-sidebar-subtitle {
+  color: #a4b2c5;
 }
 
 :root[data-theme="dark"] .app-sidebar-label,

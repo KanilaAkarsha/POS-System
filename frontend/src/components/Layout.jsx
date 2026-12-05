@@ -56,10 +56,10 @@ export default function Layout({ children }) {
             P
           </div>
           <div className="min-w-0">
-            <h1 className="truncate text-sm font-bold tracking-wide text-white">
+            <h1 className="app-sidebar-brand truncate text-sm font-bold tracking-wide">
               {import.meta.env.VITE_APP_NAME || "Shop POS"}
             </h1>
-            <p className="mt-0.5 text-[11px] text-slate-400">Store management</p>
+            <p className="app-sidebar-subtitle mt-0.5 text-[11px]">Store management</p>
           </div>
         </div>
 
