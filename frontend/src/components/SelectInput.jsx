@@ -11,7 +11,7 @@ export default function SelectInput({
 }) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [popoverStyle, setPopoverStyle] = useState({});
+  const [popoverStyle, setPopoverStyle] = useState({ visibility: "hidden" });
   const rootRef = useRef(null);
   const popoverRef = useRef(null);
   const triggerRef = useRef(null);
@@ -31,25 +31,42 @@ export default function SelectInput({
     if (!open) return undefined;
     const positionPopover = () => {
       const rect = triggerRef.current?.getBoundingClientRect();
-      if (!rect) return;
-      const maxHeight = Math.min(260, window.innerHeight - 32);
-      const spaceBelow = window.innerHeight - rect.bottom;
-      const top = spaceBelow < maxHeight + 12 && rect.top > spaceBelow ? Math.max(8, rect.top - maxHeight - 8) : rect.bottom + 6;
-      const width = Math.min(rect.width, window.innerWidth - 16);
-      const left = Math.min(Math.max(8, rect.left), window.innerWidth - width - 8);
-      setPopoverStyle({ position: "fixed", top, left, width, maxHeight });
+      const popover = popoverRef.current;
+      if (!rect || !popover) return;
+
+      const viewport = window.visualViewport;
+      const viewportTop = viewport?.offsetTop || 0;
+      const viewportLeft = viewport?.offsetLeft || 0;
+      const viewportHeight = viewport?.height || window.innerHeight;
+      const viewportWidth = viewport?.width || window.innerWidth;
+      const spaceBelow = viewportTop + viewportHeight - rect.bottom;
+      const spaceAbove = rect.top - viewportTop;
+      const desiredHeight = Math.min(popover.scrollHeight, 260);
+      const placeAbove = spaceBelow < desiredHeight + 12 && spaceAbove > spaceBelow;
+      const availableHeight = Math.max(80, (placeAbove ? spaceAbove : spaceBelow) - 8);
+      const maxHeight = Math.min(260, availableHeight);
+      const height = Math.min(desiredHeight, maxHeight);
+      const top = placeAbove ? rect.top - height - 6 : rect.bottom + 6;
+      const width = Math.min(rect.width, viewportWidth - 16);
+      const left = Math.min(Math.max(viewportLeft + 8, rect.left), viewportLeft + viewportWidth - width - 8);
+      setPopoverStyle({ position: "fixed", top, left, width, maxHeight, visibility: "visible" });
     };
-    positionPopover();
+    const frame = requestAnimationFrame(positionPopover);
     window.addEventListener("resize", positionPopover);
     window.addEventListener("scroll", positionPopover, true);
+    window.visualViewport?.addEventListener("resize", positionPopover);
+    window.visualViewport?.addEventListener("scroll", positionPopover);
     return () => {
+      cancelAnimationFrame(frame);
       window.removeEventListener("resize", positionPopover);
       window.removeEventListener("scroll", positionPopover, true);
+      window.visualViewport?.removeEventListener("resize", positionPopover);
+      window.visualViewport?.removeEventListener("scroll", positionPopover);
     };
   }, [open]);
 
   useEffect(() => {
-    if (open) optionRefs.current[activeIndex]?.focus();
+    if (open) optionRefs.current[activeIndex]?.focus({ preventScroll: true });
   }, [activeIndex, open]);
 
   const openMenu = (index = selectedIndex) => {
