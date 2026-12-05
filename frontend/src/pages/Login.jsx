@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
+import ThemeToggle from "../components/ThemeToggle.jsx";
 
 export default function Login() {
   const { login } = useAuth();
@@ -24,7 +25,7 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-white lg:grid lg:grid-cols-[1.05fr_0.95fr]">
+    <div className="auth-page min-h-screen bg-white lg:grid lg:grid-cols-[1.05fr_0.95fr]">
       <section className="relative hidden min-h-screen overflow-hidden bg-[#142D4E] px-12 py-10 text-white lg:flex lg:flex-col lg:justify-between xl:px-20">
         <div className="absolute -right-36 -top-32 h-[34rem] w-[34rem] rounded-full border border-emerald-300/10" />
         <div className="absolute -right-16 -top-12 h-[25rem] w-[25rem] rounded-full border border-emerald-300/10" />
@@ -35,7 +36,7 @@ export default function Login() {
         </div>
         <div className="relative max-w-xl">
           <p className="mb-5 text-xs font-semibold uppercase tracking-[0.22em] text-[#8de0bd]">A better way to run your store</p>
-          <h1 className="text-5xl font-semibold leading-[1.12] tracking-tight xl:text-6xl">
+          <h1 className="text-5xl font-semibold leading-[1.12] tracking-tight text-white xl:text-6xl">
             Your whole shop,
             <span className="block text-[#8de0bd]">in sync.</span>
           </h1>
@@ -57,13 +58,16 @@ export default function Login() {
       </section>
 
       <section className="flex min-h-screen items-center justify-center bg-[#F8FAFC] px-5 py-12 sm:px-8">
+        <div className="absolute right-5 top-5 sm:right-8 sm:top-8">
+          <ThemeToggle />
+        </div>
         <div className="w-full max-w-md">
           <div className="mb-9 lg:hidden">
             <div className="mb-7 grid h-11 w-11 place-items-center rounded-xl bg-[#142D4E] font-black text-white">P</div>
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#1B9A72]">Store workspace</p>
           </div>
           <p className="text-sm font-semibold text-[#1B9A72]">Welcome back</p>
-          <h2 className="mt-2 text-3xl font-semibold tracking-tight text-[#172033]">Sign in to your account</h2>
+          <h2 className="mt-2 text-3xl font-semibold tracking-tight text-slate-900">Sign in to your account</h2>
           <p className="mt-2 text-sm leading-6 text-slate-500">Enter your details to continue to your store.</p>
 
           <form onSubmit={handleSubmit} className="mt-8 space-y-5">
@@ -99,7 +103,7 @@ export default function Login() {
 
           <p className="mt-7 text-center text-sm text-slate-500">
             New to the shop?{" "}
-            <Link to="/register" className="font-semibold text-[#142D4E] hover:text-[#1B9A72]">Create an account</Link>
+            <Link to="/register" className="font-semibold text-brand hover:text-emerald-700">Create an account</Link>
           </p>
         </div>
       </section>

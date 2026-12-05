@@ -248,9 +248,9 @@ export default function InvoiceImport({ onImported }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="mb-5 inline-flex items-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-4 py-2.5 text-sm font-semibold text-[#142D4E] shadow-sm hover:border-[#1B9A72] hover:bg-[#F8FAFC]"
+        className="mb-5 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-brand shadow-sm hover:border-emerald-500 hover:bg-slate-50"
       >
-        <span className="grid h-6 w-6 place-items-center rounded-lg bg-[#E8F5EF] text-xs text-[#1B9A72]">↥</span>
+        <span className="grid h-6 w-6 place-items-center rounded-lg bg-emerald-100 text-xs text-emerald-700">↥</span>
         Add products from bill
       </button>
 
@@ -265,30 +265,30 @@ export default function InvoiceImport({ onImported }) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="invoice-import-title"
-            className="invoice-dialog flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-2xl"
+            className="invoice-dialog flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
           >
-            <header className="flex items-start justify-between gap-4 border-b border-[#E2E8F0] px-5 py-4 sm:px-7 sm:py-5">
+            <header className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4 sm:px-7 sm:py-5">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#1B9A72]">Product import</p>
-                <h2 id="invoice-import-title" className="mt-1 text-xl font-bold tracking-tight text-[#172033]">Add items from a bill</h2>
-                <p className="mt-1 text-xs leading-5 text-[#64748B]">Extract items, review each field, then add them to your catalog.</p>
+                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-700">Product import</p>
+                <h2 id="invoice-import-title" className="mt-1 text-xl font-bold tracking-tight text-slate-900">Add items from a bill</h2>
+                <p className="mt-1 text-xs leading-5 text-slate-500">Extract items, review each field, then add them to your catalog.</p>
               </div>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
                 disabled={busy || saving}
                 aria-label="Close bill import"
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#F1F5F9] text-slate-500 hover:bg-[#E2E8F0]"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gray-100 text-slate-500 hover:bg-slate-200"
               >
                 ×
               </button>
             </header>
 
             <div className="invoice-dialog-body flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
-              <div className="flex flex-col justify-between gap-4 rounded-2xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-4 sm:flex-row sm:items-center sm:px-5">
+              <div className="flex flex-col justify-between gap-4 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-4 sm:flex-row sm:items-center sm:px-5">
                 <div>
-                  <p className="text-sm font-semibold text-[#172033]">Upload a supplier bill</p>
-                  <p className="mt-1 text-xs text-[#64748B]">PDF or JPG, PNG, WebP · up to 15 MB · processed in your browser</p>
+                  <p className="text-sm font-semibold text-slate-900">Upload a supplier bill</p>
+                  <p className="mt-1 text-xs text-slate-500">PDF or JPG, PNG, WebP · up to 15 MB · processed in your browser</p>
                 </div>
                 <input
                   ref={fileInputRef}
@@ -301,25 +301,25 @@ export default function InvoiceImport({ onImported }) {
                   type="button"
                   disabled={busy || saving}
                   onClick={() => fileInputRef.current?.click()}
-                  className="shrink-0 rounded-xl bg-[#142D4E] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#0f233e] disabled:opacity-50"
+                  className="shrink-0 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-50"
                 >
                   {busy ? "Reading bill..." : "Choose PDF or image"}
                 </button>
               </div>
 
-              {fileName && <p className="text-xs text-[#64748B]">File: <span className="font-medium text-[#172033]">{fileName}</span></p>}
+              {fileName && <p className="text-xs text-slate-500">File: <span className="font-medium text-slate-900">{fileName}</span></p>}
               {(busy || saving) && (
                 <div className="space-y-2" aria-live="polite">
-                  <div className="h-2 overflow-hidden rounded-full bg-[#E2E8F0]">
-                    <div className="h-full rounded-full bg-[#1B9A72] transition-all" style={{ width: `${progress.value}%` }} />
+                  <div className="h-2 overflow-hidden rounded-full bg-slate-200">
+                    <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${progress.value}%` }} />
                   </div>
-                  <p className="text-xs text-[#64748B]">{progress.label}</p>
+                  <p className="text-xs text-slate-500">{progress.label}</p>
                 </div>
               )}
               {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
 
               {rows.length === 0 && !busy && (
-                <button type="button" onClick={addManualRow} className="rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-xs font-semibold text-[#142D4E] hover:bg-[#F8FAFC]">
+                <button type="button" onClick={addManualRow} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-brand hover:bg-slate-50">
                   + Add a product manually
                 </button>
               )}
@@ -328,17 +328,17 @@ export default function InvoiceImport({ onImported }) {
                 <>
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <h3 className="text-sm font-semibold text-[#172033]">Review products <span className="ml-1 rounded-full bg-[#E8F5EF] px-2 py-0.5 text-xs text-[#167a5b]">{rows.length}</span></h3>
-                      <p className="mt-1 text-xs text-[#64748B]">Bill cost and quantity are suggestions. Set a sale price before importing.</p>
+                      <h3 className="text-sm font-semibold text-slate-900">Review products <span className="ml-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-800">{rows.length}</span></h3>
+                      <p className="mt-1 text-xs text-slate-500">Bill cost and quantity are suggestions. Set a sale price before importing.</p>
                     </div>
-                    <button type="button" onClick={addManualRow} disabled={saving} className="rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-xs font-semibold text-[#142D4E] hover:bg-[#F8FAFC]">
+                    <button type="button" onClick={addManualRow} disabled={saving} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-brand hover:bg-slate-50">
                       + Add row
                     </button>
                   </div>
 
-                  <div className="invoice-table-scroll overflow-x-auto rounded-xl border border-[#e5e3db] bg-white">
+                  <div className="invoice-table-scroll overflow-x-auto rounded-xl border border-slate-200 bg-white">
                     <table className="w-full min-w-[980px] text-left text-xs">
-                      <thead className="bg-[#F1F5F9] text-[10px] uppercase tracking-wide text-[#64748B]">
+                      <thead className="bg-slate-100 text-[10px] uppercase tracking-wide text-slate-500">
                         <tr>
                           <th className="px-3 py-3">Use</th>
                           <th className="px-3 py-3">Product name</th>
@@ -353,7 +353,7 @@ export default function InvoiceImport({ onImported }) {
                       </thead>
                       <tbody>
                         {rows.map((row) => (
-                          <tr key={row.id} className="border-t border-[#E2E8F0] align-top">
+                          <tr key={row.id} className="border-t border-slate-200 align-top">
                             <td className="px-3 py-3">
                               <input
                                 type="checkbox"
@@ -361,7 +361,7 @@ export default function InvoiceImport({ onImported }) {
                                 checked={row.selected}
                                 disabled={row.status === "Imported" || saving}
                                 onChange={(event) => updateRow(row.id, { selected: event.target.checked })}
-                                className="mt-2 accent-[#1B9A72]"
+                                className="mt-2 accent-emerald-500"
                               />
                             </td>
                             <td className="px-3 py-2"><Field label="Product name" value={row.name} onChange={(name) => updateRow(row.id, { name })} /></td>
@@ -387,13 +387,13 @@ export default function InvoiceImport({ onImported }) {
               )}
             </div>
 
-            <footer className="flex flex-col-reverse justify-between gap-3 border-t border-[#E2E8F0] px-5 py-4 sm:flex-row sm:items-center sm:px-7">
-              <p className="text-xs text-[#64748B]">Invoice text is processed locally and isn’t uploaded.</p>
+            <footer className="flex flex-col-reverse justify-between gap-3 border-t border-slate-200 px-5 py-4 sm:flex-row sm:items-center sm:px-7">
+              <p className="text-xs text-slate-500">Invoice text is processed locally and isn’t uploaded.</p>
               <div className="flex justify-end gap-2">
-                <button type="button" disabled={busy || saving} onClick={() => setOpen(false)} className="rounded-xl px-4 py-2.5 text-sm font-medium text-[#64748B] hover:bg-[#F1F5F9]">
+                <button type="button" disabled={busy || saving} onClick={() => setOpen(false)} className="rounded-xl px-4 py-2.5 text-sm font-medium text-slate-500 hover:bg-slate-100">
                   Close
                 </button>
-                <button type="button" disabled={busy || saving || rows.length === 0} onClick={importSelected} className="rounded-xl bg-[#142D4E] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#0f233e] disabled:cursor-not-allowed disabled:opacity-50">
+                <button type="button" disabled={busy || saving || rows.length === 0} onClick={importSelected} className="rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50">
                   {saving ? "Adding products..." : "Add selected products"}
                 </button>
               </div>

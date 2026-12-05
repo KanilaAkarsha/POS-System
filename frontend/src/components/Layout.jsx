@@ -1,5 +1,6 @@
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
+import ThemeToggle from "./ThemeToggle.jsx";
 
 const links = [
   { to: "/pos", label: "Point of Sale", short: "POS" },
@@ -103,7 +104,7 @@ export default function Layout({ children }) {
       </aside>
 
       <div className="min-w-0 flex-1">
-        <header className="flex items-center justify-between border-b border-[#E2E8F0] bg-white/90 px-4 py-3 backdrop-blur sm:px-6 lg:px-8">
+        <header className="app-header flex items-center justify-between border-b border-[#E2E8F0] px-4 py-3 backdrop-blur sm:px-6 lg:px-8">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#1B9A72]">
               Store workspace
@@ -113,7 +114,7 @@ export default function Layout({ children }) {
             </p>
           </div>
           <div className="flex items-center gap-2 text-right lg:hidden">
-            <span className="grid h-8 w-8 place-items-center rounded-full bg-[#d8f3e8] text-[11px] font-bold text-[#167a5b]">
+            <span className="grid h-8 w-8 place-items-center rounded-full bg-emerald-100 text-[11px] font-bold text-emerald-800">
               {initials}
             </span>
             <span className="max-w-32 truncate text-xs font-medium text-slate-600">{displayName}</span>
@@ -121,9 +122,12 @@ export default function Layout({ children }) {
               Log out
             </button>
           </div>
-          <div className="hidden items-center gap-2 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs font-medium text-[#334155] sm:flex">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#1B9A72]" />
-            {user?.role === "admin" ? "Administrator" : "Staff account"}
+          <div className="flex items-center gap-2">
+            <div className="hidden items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 sm:flex">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#1B9A72]" />
+              {user?.role === "admin" ? "Administrator" : "Staff account"}
+            </div>
+            <ThemeToggle />
           </div>
         </header>
         <main className="min-w-0 p-4 sm:p-6 lg:p-8">{children}</main>

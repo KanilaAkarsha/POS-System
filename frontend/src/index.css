@@ -4,6 +4,7 @@
 
 :root {
   --color-primary: #142d4e;
+  --color-primary-dark: #0f233e;
   --color-secondary: #1b9a72;
   --color-background: #f8fafc;
   --color-card: #ffffff;
@@ -13,6 +14,40 @@
   --color-warning: #f59e0b;
   --color-error: #dc2626;
   --color-border: #e2e8f0;
+  --slate-50: #f8fafc;
+  --slate-100: #f1f5f9;
+  --slate-200: #e2e8f0;
+  --slate-300: #cbd5e1;
+  --slate-400: #94a3b8;
+  --slate-500: #64748b;
+  --slate-600: #475569;
+  --slate-700: #334155;
+  --slate-800: #1e293b;
+  --slate-900: #172033;
+  --emerald-50: #ecfdf5;
+  --emerald-100: #d8f3e8;
+  --emerald-300: #7dd3ae;
+  --emerald-400: #4cbe91;
+  --emerald-500: #1b9a72;
+  --emerald-700: #1b9a72;
+  --emerald-800: #167a5b;
+  --emerald-900: #115e46;
+  --green-50: #f0fdf4;
+  --green-100: #dcfce7;
+  --green-600: #16a34a;
+  --green-700: #15803d;
+  --orange-50: #fffbeb;
+  --orange-100: #fef3c7;
+  --orange-600: #f59e0b;
+  --orange-700: #b45309;
+  --red-50: #fef2f2;
+  --red-100: #fee2e2;
+  --red-200: #fecaca;
+  --red-500: #ef4444;
+  --red-600: #dc2626;
+  --red-700: #b91c1c;
+  --chart-primary: #142d4e;
+  color-scheme: light;
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: var(--color-text);
   background: var(--color-background);
@@ -22,6 +57,54 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+:root[data-theme="dark"] {
+  --color-primary: #1b9a72;
+  --color-primary-dark: #167a5b;
+  --color-secondary: #45c596;
+  --color-background: #0d1726;
+  --color-card: #15243a;
+  --color-text: #e6edf7;
+  --color-muted: #a4b2c5;
+  --color-success: #4ade80;
+  --color-warning: #fbbf24;
+  --color-error: #f87171;
+  --color-border: #2b3c53;
+  --slate-50: #111f32;
+  --slate-100: #172940;
+  --slate-200: #2b3c53;
+  --slate-300: #40536c;
+  --slate-400: #8293aa;
+  --slate-500: #a4b2c5;
+  --slate-600: #bfcbda;
+  --slate-700: #d2dbe7;
+  --slate-800: #e0e7f0;
+  --slate-900: #edf2f8;
+  --emerald-50: #163529;
+  --emerald-100: #1a4937;
+  --emerald-300: #5dd5a3;
+  --emerald-400: #45c596;
+  --emerald-500: #45c596;
+  --emerald-700: #5dd5a3;
+  --emerald-800: #8de0bd;
+  --emerald-900: #b8efd5;
+  --green-50: #153326;
+  --green-100: #1b4930;
+  --green-600: #4ade80;
+  --green-700: #86efac;
+  --orange-50: #3a2d16;
+  --orange-100: #503a18;
+  --orange-600: #fbbf24;
+  --orange-700: #fcd34d;
+  --red-50: #3c2026;
+  --red-100: #51252d;
+  --red-200: #71323b;
+  --red-500: #f87171;
+  --red-600: #fca5a5;
+  --red-700: #fecaca;
+  --chart-primary: #60a5fa;
+  color-scheme: dark;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -29,14 +112,19 @@
 body {
   @apply min-h-screen;
   margin: 0;
-  background:
-    radial-gradient(ellipse at 90% 0%, rgba(27, 154, 114, 0.045), transparent 36rem),
-    var(--color-background);
+  color: var(--color-text);
+  background: var(--color-background);
+  transition: background-color 180ms ease, color 180ms ease;
 }
 
 ::selection {
   color: var(--color-primary);
   background: #d8f3e8;
+}
+
+:root[data-theme="dark"] ::selection {
+  color: #e6edf7;
+  background: #1a4937;
 }
 
 button,
@@ -256,11 +344,11 @@ main button.bg-brand:hover:not(:disabled) {
 
 main button.bg-gray-100 {
   color: var(--color-muted);
-  background-color: #f1f5f9;
+  background-color: var(--slate-100);
 }
 
 main button.bg-gray-100:hover:not(:disabled) {
-  background-color: #e2e8f0;
+  background-color: var(--slate-200);
 }
 
 main button:disabled {
@@ -340,7 +428,7 @@ main table th {
 }
 
 .auth-input:focus {
-  background: white;
+  background: var(--color-card);
 }
 
 .auth-button {
@@ -356,6 +444,136 @@ main table th {
 .auth-button:hover:not(:disabled) {
   background: #0f233e;
   box-shadow: 0 10px 22px rgba(20, 45, 78, 0.2);
+}
+
+.app-header {
+  background-color: color-mix(in srgb, var(--color-card) 92%, transparent);
+  border-color: var(--color-border);
+}
+
+.theme-toggle {
+  display: inline-flex;
+  min-height: 2.25rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  background: var(--color-card);
+  padding: 0.45rem 0.7rem;
+  color: var(--color-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(20, 45, 78, 0.06);
+}
+
+.theme-toggle:hover {
+  border-color: var(--color-secondary);
+  background: var(--slate-50);
+}
+
+.theme-toggle svg {
+  width: 1rem;
+  height: 1rem;
+  color: var(--color-secondary);
+}
+
+.auth-page > section:nth-child(2) {
+  position: relative;
+  background: var(--color-background);
+}
+
+.auth-page > section:nth-child(2) h2 {
+  color: var(--color-text);
+}
+
+.invoice-dialog {
+  color: var(--color-text);
+  background: var(--color-card);
+  border-color: var(--color-border);
+}
+
+.invoice-dialog header,
+.invoice-dialog footer {
+  border-color: var(--color-border);
+}
+
+.invoice-dialog .invoice-table-scroll {
+  background: var(--color-card);
+  border-color: var(--color-border);
+}
+
+.invoice-field {
+  min-height: 2.25rem;
+  width: 9rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-background);
+  padding: 0.45rem 0.55rem;
+  color: var(--color-text);
+  font-size: 0.75rem;
+}
+
+.invoice-field:focus {
+  outline: none;
+  border-color: var(--color-secondary);
+  box-shadow: 0 0 0 3px rgba(27, 154, 114, 0.14);
+}
+
+:root[data-theme="dark"] .bg-white {
+  background-color: var(--color-card);
+}
+
+:root[data-theme="dark"] .bg-white\/70 {
+  background-color: color-mix(in srgb, var(--color-card) 70%, transparent);
+}
+
+:root[data-theme="dark"] .bg-white\/90 {
+  background-color: color-mix(in srgb, var(--color-card) 92%, transparent);
+}
+
+:root[data-theme="dark"] .app-header {
+  background-color: color-mix(in srgb, var(--color-card) 92%, transparent);
+  border-color: var(--color-border);
+}
+
+:root[data-theme="dark"] .auth-page > section:nth-child(2) {
+  background: var(--color-background);
+}
+
+:root[data-theme="dark"] .auth-page .bg-white,
+:root[data-theme="dark"] .invoice-dialog .bg-white {
+  background-color: var(--color-card);
+}
+
+:root[data-theme="dark"] .select-input-trigger {
+  background: var(--color-card);
+}
+
+:root[data-theme="dark"] .select-input-option:hover,
+:root[data-theme="dark"] .select-input-option.is-active {
+  background: #1a4937;
+  color: #e6edf7;
+}
+
+:root[data-theme="dark"] .select-input-popover {
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.38), 0 3px 8px rgba(0, 0, 0, 0.2);
+}
+
+:root[data-theme="dark"] main table thead {
+  background-color: var(--slate-100);
+}
+
+:root[data-theme="dark"] main table tbody tr:hover {
+  background-color: var(--slate-50);
+}
+
+:root[data-theme="dark"] .auth-input {
+  color: var(--color-text);
+}
+
+:root[data-theme="dark"] .auth-button:hover:not(:disabled) {
+  background: #167a5b;
 }
 
 @media (max-width: 639px) {

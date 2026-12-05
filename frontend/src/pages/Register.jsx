@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
+import ThemeToggle from "../components/ThemeToggle.jsx";
 
 export default function Register() {
   const { register } = useAuth();
@@ -24,7 +25,7 @@ export default function Register() {
   };
 
   return (
-    <div className="min-h-screen bg-white lg:grid lg:grid-cols-[1.05fr_0.95fr]">
+    <div className="auth-page min-h-screen bg-white lg:grid lg:grid-cols-[1.05fr_0.95fr]">
       <section className="relative hidden min-h-screen overflow-hidden bg-[#142D4E] px-12 py-10 text-white lg:flex lg:flex-col lg:justify-between xl:px-20">
         <div className="absolute -right-36 -top-32 h-[34rem] w-[34rem] rounded-full border border-emerald-300/10" />
         <div className="absolute -bottom-48 -left-24 h-[34rem] w-[34rem] rounded-full bg-[#1B9A72]/15 blur-3xl" />
@@ -34,7 +35,7 @@ export default function Register() {
         </div>
         <div className="relative max-w-xl">
           <p className="mb-5 text-xs font-semibold uppercase tracking-[0.22em] text-[#8de0bd]">Start with the essentials</p>
-          <h1 className="text-5xl font-semibold leading-[1.12] tracking-tight xl:text-6xl">
+          <h1 className="text-5xl font-semibold leading-[1.12] tracking-tight text-white xl:text-6xl">
             Set up your
             <span className="block text-[#8de0bd]">store workspace.</span>
           </h1>
@@ -54,13 +55,16 @@ export default function Register() {
       </section>
 
       <section className="flex min-h-screen items-center justify-center bg-[#F8FAFC] px-5 py-12 sm:px-8">
+        <div className="absolute right-5 top-5 sm:right-8 sm:top-8">
+          <ThemeToggle />
+        </div>
         <div className="w-full max-w-md">
           <div className="mb-8 lg:hidden">
             <div className="mb-7 grid h-11 w-11 place-items-center rounded-xl bg-[#142D4E] font-black text-white">P</div>
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#1B9A72]">Store workspace</p>
           </div>
           <p className="text-sm font-semibold text-[#1B9A72]">Get started</p>
-          <h2 className="mt-2 text-3xl font-semibold tracking-tight text-[#172033]">Create your account</h2>
+          <h2 className="mt-2 text-3xl font-semibold tracking-tight text-slate-900">Create your account</h2>
           <p className="mt-2 text-sm leading-6 text-slate-500">Set up your profile to access your store workspace.</p>
 
           <form onSubmit={handleSubmit} className="mt-7 space-y-4">
@@ -110,7 +114,7 @@ export default function Register() {
 
           <p className="mt-6 text-center text-sm text-slate-500">
             Already have an account?{" "}
-            <Link to="/login" className="font-semibold text-[#142D4E] hover:text-[#1B9A72]">Sign in</Link>
+            <Link to="/login" className="font-semibold text-brand hover:text-emerald-700">Sign in</Link>
           </p>
         </div>
       </section>

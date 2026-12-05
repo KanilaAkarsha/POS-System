@@ -99,12 +99,15 @@ export default function Reports() {
           <h2 className="mb-4 text-sm font-semibold text-slate-800">Revenue vs net value by day</h2>
           <ResponsiveContainer width="100%" height={250}>
             <LineChart data={byDay}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="_id" tick={{ fontSize: 10 }} />
-              <YAxis tick={{ fontSize: 10 }} />
-              <Tooltip />
-              <Line type="monotone" dataKey="revenue" stroke="#142D4E" strokeWidth={2.5} dot={false} name="Revenue" />
-              <Line type="monotone" dataKey="netValue" stroke="#1B9A72" strokeWidth={2.5} dot={false} name="Net Value" />
+              <CartesianGrid stroke="var(--color-border)" strokeDasharray="3 3" />
+              <XAxis dataKey="_id" tick={{ fontSize: 10, fill: "var(--color-muted)" }} />
+              <YAxis tick={{ fontSize: 10, fill: "var(--color-muted)" }} />
+              <Tooltip
+                contentStyle={{ backgroundColor: "var(--color-card)", borderColor: "var(--color-border)", borderRadius: 12, color: "var(--color-text)" }}
+                labelStyle={{ color: "var(--color-text)" }}
+              />
+              <Line type="monotone" dataKey="revenue" stroke="var(--chart-primary)" strokeWidth={2.5} dot={false} name="Revenue" />
+              <Line type="monotone" dataKey="netValue" stroke="var(--color-secondary)" strokeWidth={2.5} dot={false} name="Net Value" />
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -113,11 +116,14 @@ export default function Reports() {
           <h2 className="mb-4 text-sm font-semibold text-slate-800">Top products by units sold</h2>
           <ResponsiveContainer width="100%" height={250}>
             <BarChart data={topProducts}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="name" tick={{ fontSize: 10 }} />
-              <YAxis tick={{ fontSize: 10 }} />
-              <Tooltip />
-              <Bar dataKey="quantitySold" fill="#1B9A72" radius={[5, 5, 0, 0]} />
+              <CartesianGrid stroke="var(--color-border)" strokeDasharray="3 3" />
+              <XAxis dataKey="name" tick={{ fontSize: 10, fill: "var(--color-muted)" }} />
+              <YAxis tick={{ fontSize: 10, fill: "var(--color-muted)" }} />
+              <Tooltip
+                contentStyle={{ backgroundColor: "var(--color-card)", borderColor: "var(--color-border)", borderRadius: 12, color: "var(--color-text)" }}
+                labelStyle={{ color: "var(--color-text)" }}
+              />
+              <Bar dataKey="quantitySold" fill="var(--color-secondary)" radius={[5, 5, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
