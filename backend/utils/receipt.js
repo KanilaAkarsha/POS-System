@@ -42,6 +42,32 @@ const centerLine = (doc, text, opts = {}) => {
   doc.text(text, MARGIN, doc.y, { width: CONTENT_W, align: "center" });
 };
 
+const shopTitle = (doc, name) => {
+  const maxSize = 17;
+  const minSize = 10;
+  doc.font("Helvetica-Bold");
+  let size = maxSize;
+  doc.fontSize(size);
+  while (size > minSize && doc.widthOfString(name) > CONTENT_W) {
+    size -= 0.5;
+    doc.fontSize(size);
+  }
+  doc.fillColor("#142d4e");
+  doc.text(name, MARGIN, doc.y, {
+    width: CONTENT_W,
+    align: "center",
+    lineBreak: true,
+  });
+  doc.moveDown(0.25);
+  doc.save();
+  doc.strokeColor("#1b9a72").lineWidth(1.5);
+  doc.moveTo(MARGIN + CONTENT_W * 0.34, doc.y)
+    .lineTo(MARGIN + CONTENT_W * 0.66, doc.y)
+    .stroke();
+  doc.restore();
+  doc.moveDown(0.5);
+};
+
 const bodyLine = (doc, text, opts = {}) => {
   const { bold = false, size = 8 } = opts;
   doc.font(bold ? "Courier-Bold" : "Courier").fontSize(size).fillColor("#000000");
@@ -65,8 +91,7 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
   const billFooter = shopSettings.billFooter || "Thank you for shopping with us!";
 
   // ---- Header ----
-  centerLine(doc, shopName, { bold: true, size: 15 });
-  doc.moveDown(0.3);
+  shopTitle(doc, shopName);
   if (shopAddress) {
     shopAddress.split(/\r?\n/).forEach((line) => centerLine(doc, line, { size: 7.5 }));
     doc.moveDown(0.15);
