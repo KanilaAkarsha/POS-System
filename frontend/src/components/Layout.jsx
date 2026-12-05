@@ -39,10 +39,10 @@ export default function Layout({ children }) {
       key={to}
       to={to}
       className={({ isActive }) =>
-        `app-sidebar-link group flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors${isActive ? " is-active" : ""}`
+        `app-sidebar-link group flex min-h-11 w-auto shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors lg:w-full${isActive ? " is-active" : ""}`
       }
     >
-      <span className="app-sidebar-link-icon grid h-8 w-8 place-items-center rounded-lg text-[10px] font-bold tracking-wide text-current">
+      <span className="app-sidebar-link-icon grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[10px] font-bold tracking-wide text-current">
         {short}
       </span>
       <span>{label}</span>
@@ -64,7 +64,7 @@ export default function Layout({ children }) {
           </div>
         </div>
 
-        <nav aria-label="Main navigation" className="app-mobile-nav flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-1 lg:flex-col lg:gap-1.5 lg:overflow-visible lg:px-4 lg:py-3">
+        <nav aria-label="Main navigation" className="app-mobile-nav flex items-center gap-1 overflow-x-auto px-3 pb-3 lg:flex-1 lg:flex-col lg:items-stretch lg:gap-1.5 lg:overflow-visible lg:px-4 lg:py-3">
           <p className="app-sidebar-label hidden px-3 pb-2 pt-1 text-[10px] font-semibold uppercase tracking-[0.18em] lg:block">
             Workspace
           </p>

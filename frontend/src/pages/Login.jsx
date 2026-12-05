@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 import ThemeToggle from "../components/ThemeToggle.jsx";
 
@@ -101,10 +101,6 @@ export default function Login() {
             </button>
           </form>
 
-          <p className="mt-7 text-center text-sm text-slate-500">
-            New to the shop?{" "}
-            <Link to="/register" className="font-semibold text-brand hover:text-emerald-700">Create an account</Link>
-          </p>
         </div>
       </section>
     </div>

@@ -53,20 +53,20 @@ const renderBarcodeSVG = (code) => {
   try {
     JsBarcode(svg, code, {
       format: isEAN13 ? "EAN13" : "CODE128",
-      width: 1.6,
-      height: 45,
-      fontSize: 12,
-      margin: 4,
+      width: 1.8,
+      height: 34,
+      fontSize: 10,
+      margin: 2,
     });
     return { ok: true, svg: svg.outerHTML };
   } catch (e1) {
     try {
       JsBarcode(svg, code, {
         format: "CODE128",
-        width: 1.6,
-        height: 45,
-        fontSize: 12,
-        margin: 4,
+        width: 1.8,
+        height: 34,
+        fontSize: 10,
+        margin: 2,
       });
       return { ok: true, svg: svg.outerHTML };
     } catch (e2) {
@@ -96,10 +96,8 @@ export const printBarcodeLabels = (products) => {
       return `
       <div class="label">
         <div class="name">${escapeHtml(p.name)}</div>
-        ${p.category ? `<div class="category">${escapeHtml(p.category)}</div>` : ""}
-        ${barcodeMarkup}
-        <div class="sku">SKU: ${escapeHtml(p.sku || "-")}</div>
         <div class="price">Rs. ${Number(p.price).toFixed(2)}</div>
+        ${barcodeMarkup}
       </div>`;
     })
     .join("");
@@ -111,25 +109,30 @@ export const printBarcodeLabels = (products) => {
         <title>Print Barcode Labels</title>
         <style>
           * { box-sizing: border-box; }
-          body { font-family: Arial, sans-serif; margin: 0; padding: 8px; background: #f3f4f6; }
+          body { font-family: Arial, sans-serif; margin: 0; padding: 10px; background: #f8fafc; }
           .label {
             width: 230px;
-            padding: 10px;
-            border: 1px solid #d1d5db;
-            border-radius: 8px;
+            min-height: 118px;
+            padding: 10px 12px 8px;
+            border: 1px solid #dbe3eb;
+            border-radius: 10px;
             background: #ffffff;
             text-align: center;
-            display: inline-block;
-            margin: 5px;
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            vertical-align: top;
+            gap: 2px;
+            margin: 4px;
             page-break-inside: avoid;
           }
-          .name { font-size: 12.5px; font-weight: bold; margin-bottom: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #111827; }
-          .category { font-size: 9px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 3px; }
-          .sku { font-size: 9px; color: #6b7280; margin-top: 2px; }
-          .price { font-size: 15px; font-weight: bold; margin-top: 3px; color: #111827; }
+          .name { max-width: 100%; max-height: 2.5em; overflow: hidden; color: #142d4e; font-size: 12px; font-weight: 700; line-height: 1.25; }
+          .price { color: #142d4e; font-size: 14px; font-weight: 700; }
+          .label svg { display: block; max-width: 100%; height: auto; }
           @media print {
             body { background: #fff; }
-            .label { border: 1px dashed #999; border-radius: 0; }
+            .label { border-color: #cbd5e1; border-radius: 6px; }
           }
         </style>
       </head>
