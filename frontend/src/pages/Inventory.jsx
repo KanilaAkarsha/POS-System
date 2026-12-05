@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import Layout from "../components/Layout.jsx";
 import PageHeader from "../components/PageHeader.jsx";
 import SelectInput from "../components/SelectInput.jsx";
+import InvoiceImport from "../components/InvoiceImport.jsx";
 import api, { resolveAssetUrl } from "../api/axios.js";
 import { generateEAN13, printBarcodeLabels } from "../utils/printing.js";
 
@@ -176,7 +177,7 @@ export default function Inventory() {
       <PageHeader title="Inventory" description="Manage products, pricing and stock levels." eyebrow="Catalog" />
       <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
         {[
-          { label: "Products in results", value: products.length, accent: "text-slate-800", tint: "bg-slate-100" },
+          { label: "Products in results", value: products.length, accent: "text-slate-900", tint: "bg-slate-100" },
           { label: "Need restocking", value: lowStockCount, accent: "text-amber-800", tint: "bg-amber-100" },
           { label: "Units on hand", value: unitsInStock.toLocaleString(), accent: "text-emerald-800", tint: "bg-emerald-100" },
         ].map((stat, index) => (
@@ -191,6 +192,7 @@ export default function Inventory() {
           </div>
         ))}
       </div>
+      <InvoiceImport onImported={load} />
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3 xl:gap-6">
         <form onSubmit={submit} className="h-fit space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
           <h2 className="font-semibold text-sm">{editingId ? "Edit Product" : "Add Product"}</h2>

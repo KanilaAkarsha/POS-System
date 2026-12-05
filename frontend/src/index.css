@@ -3,9 +3,19 @@
 @tailwind utilities;
 
 :root {
+  --color-primary: #142d4e;
+  --color-secondary: #1b9a72;
+  --color-background: #f8fafc;
+  --color-card: #ffffff;
+  --color-text: #172033;
+  --color-muted: #64748b;
+  --color-success: #16a34a;
+  --color-warning: #f59e0b;
+  --color-error: #dc2626;
+  --color-border: #e2e8f0;
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  color: #343c36;
-  background: #f5f4ef;
+  color: var(--color-text);
+  background: var(--color-background);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -20,13 +30,13 @@ body {
   @apply min-h-screen;
   margin: 0;
   background:
-    radial-gradient(ellipse at 90% 0%, rgba(121, 145, 119, 0.055), transparent 36rem),
-    #f5f4ef;
+    radial-gradient(ellipse at 90% 0%, rgba(27, 154, 114, 0.045), transparent 36rem),
+    var(--color-background);
 }
 
 ::selection {
-  color: #39483b;
-  background: #dce3d6;
+  color: var(--color-primary);
+  background: #d8f3e8;
 }
 
 button,
@@ -46,13 +56,13 @@ button:active:not(:disabled) {
 
 input,
 textarea {
-  color: #343c36;
+  color: var(--color-text);
 }
 
 main input,
 main textarea {
-  border-color: #e2e1d8;
-  background-color: #fffefa;
+  border-color: var(--color-border);
+  background-color: var(--color-card);
 }
 
 main input:not([type="number"]):not([type="file"]):not([type="checkbox"]),
@@ -64,8 +74,8 @@ main textarea {
 input:focus,
 textarea:focus {
   outline: none;
-  border-color: #83977f;
-  box-shadow: 0 0 0 3px rgba(131, 151, 127, 0.14);
+  border-color: var(--color-secondary);
+  box-shadow: 0 0 0 3px rgba(27, 154, 114, 0.14);
 }
 
 .select-input {
@@ -80,11 +90,11 @@ textarea:focus {
   align-items: center;
   justify-content: space-between;
   gap: 0.65rem;
-  border: 1px solid #e2e1d8;
+  border: 1px solid var(--color-border);
   border-radius: 0.7rem;
-  background: linear-gradient(180deg, #fffefa, #fdfcf8);
+  background: linear-gradient(180deg, #fff, #f9fbfd);
   padding: 0.55rem 0.75rem;
-  color: #444c45;
+  color: var(--color-text);
   text-align: left;
   font-size: 0.82rem;
   font-weight: 500;
@@ -93,15 +103,15 @@ textarea:focus {
 }
 
 .select-input-trigger:hover:not(:disabled) {
-  border-color: #bac5b5;
-  background: #fffefa;
+  border-color: #8bd1b8;
+  background: var(--color-card);
 }
 
 .select-input-trigger:focus-visible,
 .select-input-trigger.is-open {
   outline: none;
-  border-color: #83977f;
-  box-shadow: 0 0 0 3px rgba(131, 151, 127, 0.14);
+  border-color: var(--color-secondary);
+  box-shadow: 0 0 0 3px rgba(27, 154, 114, 0.14);
 }
 
 .select-input-trigger:disabled {
@@ -119,22 +129,22 @@ textarea:focus {
   width: 1rem;
   height: 1rem;
   flex: 0 0 auto;
-  color: #92968d;
+  color: var(--color-muted);
   transition: transform 150ms ease, color 150ms ease;
 }
 
 .select-input-chevron.is-open {
   transform: rotate(180deg);
-  color: #647d65;
+  color: var(--color-secondary);
 }
 
 .select-input-popover {
   z-index: 100;
   overflow-y: auto;
   overscroll-behavior: contain;
-  border: 1px solid #e3e1d8;
+  border: 1px solid var(--color-border);
   border-radius: 0.85rem;
-  background: #fffefa;
+  background: var(--color-card);
   padding: 0.35rem;
   box-shadow: 0 16px 38px rgba(50, 54, 46, 0.14), 0 3px 8px rgba(50, 54, 46, 0.05);
   animation: select-popover-in 120ms ease-out;
@@ -151,19 +161,19 @@ textarea:focus {
   border-radius: 0.55rem;
   background: transparent;
   padding: 0.55rem 0.65rem;
-  color: #50574f;
+  color: var(--color-text);
   text-align: left;
   font-size: 0.82rem;
 }
 
 .select-input-option:hover,
 .select-input-option.is-active {
-  background: #f1f2eb;
-  color: #4c624b;
+  background: #ecfdf5;
+  color: var(--color-primary);
 }
 
 .select-input-option.is-selected {
-  color: #5e785e;
+  color: var(--color-secondary);
   font-weight: 600;
 }
 
@@ -171,7 +181,7 @@ textarea:focus {
   width: 1rem;
   height: 1rem;
   flex: 0 0 auto;
-  color: #748b70;
+  color: var(--color-secondary);
 }
 
 @keyframes select-popover-in {
@@ -186,7 +196,7 @@ textarea:focus {
 }
 
 main h1 {
-  color: #38433a;
+  color: var(--color-primary);
   letter-spacing: -0.035em;
 }
 
@@ -202,12 +212,12 @@ main .page-heading {
   min-height: 3rem;
   flex: 0 0 4px;
   border-radius: 999px;
-  background: linear-gradient(180deg, #81967c, #c0aa7b);
+  background: linear-gradient(180deg, var(--color-secondary), #7ebfa4);
 }
 
 .page-heading-eyebrow {
   margin: 0 0 0.3rem;
-  color: #71856d;
+  color: var(--color-secondary);
   font-size: 0.65rem;
   font-weight: 700;
   letter-spacing: 0.15em;
@@ -223,34 +233,34 @@ main .page-heading h1 {
 
 .page-heading-description {
   margin: 0.4rem 0 0;
-  color: #777b72;
+  color: var(--color-muted);
   font-size: 0.85rem;
   line-height: 1.5;
 }
 
 main .bg-white {
-  box-shadow: 0 4px 16px rgba(50, 54, 46, 0.04);
+  box-shadow: 0 4px 16px rgba(20, 45, 78, 0.045);
 }
 
 main .border-slate-200 {
-  border-color: #e6e3da;
+  border-color: var(--color-border);
 }
 
 main button.bg-brand {
-  box-shadow: 0 5px 12px rgba(101, 125, 99, 0.14);
+  box-shadow: 0 5px 12px rgba(20, 45, 78, 0.14);
 }
 
 main button.bg-brand:hover:not(:disabled) {
-  box-shadow: 0 7px 16px rgba(101, 125, 99, 0.2);
+  box-shadow: 0 7px 16px rgba(20, 45, 78, 0.2);
 }
 
 main button.bg-gray-100 {
-  color: #555b53;
-  background-color: #f1f0e9;
+  color: var(--color-muted);
+  background-color: #f1f5f9;
 }
 
 main button.bg-gray-100:hover:not(:disabled) {
-  background-color: #e9e8df;
+  background-color: #e2e8f0;
 }
 
 main button:disabled {
@@ -263,9 +273,9 @@ main .fixed.inset-0 {
 
 main .fixed.inset-0 > form,
 main .fixed.inset-0 > div {
-  border: 1px solid #e6e3da;
+  border: 1px solid var(--color-border);
   border-radius: 1.1rem;
-  box-shadow: 0 24px 70px rgba(42, 44, 38, 0.17);
+  box-shadow: 0 24px 70px rgba(20, 45, 78, 0.17);
 }
 
 main .table-scroll,
@@ -279,13 +289,13 @@ main table {
 }
 
 main table thead {
-  background-color: #f7f6f1;
+  background-color: #f1f5f9;
 }
 
 main table th {
   padding-top: 0.8rem;
   padding-bottom: 0.8rem;
-  color: #74776e;
+  color: var(--color-muted);
   font-weight: 600;
   letter-spacing: 0.045em;
   text-transform: uppercase;
@@ -301,7 +311,7 @@ main table tbody tr {
 }
 
 main table tbody tr:hover {
-  background-color: #f8f7f2;
+  background-color: #f8fafc;
 }
 
 main table td,
@@ -321,9 +331,9 @@ main table th {
 
 .auth-input {
   min-height: 46px;
-  border: 1px solid #e2e1d8;
+  border: 1px solid var(--color-border);
   border-radius: 0.75rem;
-  background: #fffefa;
+  background: var(--color-card);
   padding: 0.7rem 0.9rem;
   font-size: 0.875rem;
   transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
@@ -336,16 +346,16 @@ main table th {
 .auth-button {
   min-height: 48px;
   border-radius: 0.75rem;
-  background: #64785f;
+  background: var(--color-primary);
   color: white;
   font-size: 0.9rem;
   font-weight: 650;
-  box-shadow: 0 8px 18px rgba(101, 125, 99, 0.16);
+  box-shadow: 0 8px 18px rgba(20, 45, 78, 0.16);
 }
 
 .auth-button:hover:not(:disabled) {
-  background: #53694f;
-  box-shadow: 0 10px 22px rgba(101, 125, 99, 0.2);
+  background: #0f233e;
+  box-shadow: 0 10px 22px rgba(20, 45, 78, 0.2);
 }
 
 @media (max-width: 639px) {

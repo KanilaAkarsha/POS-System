@@ -25,18 +25,18 @@ export default function Register() {
 
   return (
     <div className="min-h-screen bg-white lg:grid lg:grid-cols-[1.05fr_0.95fr]">
-      <section className="relative hidden min-h-screen overflow-hidden bg-[#303a34] px-12 py-10 text-white lg:flex lg:flex-col lg:justify-between xl:px-20">
+      <section className="relative hidden min-h-screen overflow-hidden bg-[#142D4E] px-12 py-10 text-white lg:flex lg:flex-col lg:justify-between xl:px-20">
         <div className="absolute -right-36 -top-32 h-[34rem] w-[34rem] rounded-full border border-emerald-300/10" />
-        <div className="absolute -bottom-48 -left-24 h-[34rem] w-[34rem] rounded-full bg-[#a8b59a]/10 blur-3xl" />
+        <div className="absolute -bottom-48 -left-24 h-[34rem] w-[34rem] rounded-full bg-[#1B9A72]/15 blur-3xl" />
         <div className="relative flex items-center gap-3">
-          <div className="grid h-11 w-11 place-items-center rounded-xl bg-[#a8b59a] font-black text-[#303a34]">P</div>
+          <div className="grid h-11 w-11 place-items-center rounded-xl bg-[#1B9A72] font-black text-white">P</div>
           <span className="text-sm font-bold tracking-wide">{import.meta.env.VITE_APP_NAME || "Shop POS"}</span>
         </div>
         <div className="relative max-w-xl">
-          <p className="mb-5 text-xs font-semibold uppercase tracking-[0.22em] text-[#c8d2bd]">Start with the essentials</p>
+          <p className="mb-5 text-xs font-semibold uppercase tracking-[0.22em] text-[#8de0bd]">Start with the essentials</p>
           <h1 className="text-5xl font-semibold leading-[1.12] tracking-tight xl:text-6xl">
             Set up your
-            <span className="block text-[#c8d2bd]">store workspace.</span>
+            <span className="block text-[#8de0bd]">store workspace.</span>
           </h1>
           <p className="mt-6 max-w-md text-base leading-7 text-slate-300">
             Bring your daily operations together and give your team a simpler way to work.
@@ -44,7 +44,7 @@ export default function Register() {
           <div className="mt-10 space-y-3">
             {["Keep your inventory organized", "Make checkout quick and clear", "Get a useful view of store activity"].map((item) => (
               <div key={item} className="flex items-center gap-3 text-sm text-slate-200">
-                <span className="grid h-6 w-6 place-items-center rounded-full bg-[#a8b59a]/15 text-xs text-[#c8d2bd]">✓</span>
+                <span className="grid h-6 w-6 place-items-center rounded-full bg-[#1B9A72]/20 text-xs text-[#8de0bd]">✓</span>
                 {item}
               </div>
             ))}
@@ -53,14 +53,14 @@ export default function Register() {
         <p className="relative text-xs text-slate-500">A simple, secure workspace for your team.</p>
       </section>
 
-      <section className="flex min-h-screen items-center justify-center bg-[#f5f4ef] px-5 py-12 sm:px-8">
+      <section className="flex min-h-screen items-center justify-center bg-[#F8FAFC] px-5 py-12 sm:px-8">
         <div className="w-full max-w-md">
           <div className="mb-8 lg:hidden">
-            <div className="mb-7 grid h-11 w-11 place-items-center rounded-xl bg-[#64785f] font-black text-white">P</div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#64785f]">Store workspace</p>
+            <div className="mb-7 grid h-11 w-11 place-items-center rounded-xl bg-[#142D4E] font-black text-white">P</div>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#1B9A72]">Store workspace</p>
           </div>
-          <p className="text-sm font-semibold text-[#64785f]">Get started</p>
-          <h2 className="mt-2 text-3xl font-semibold tracking-tight text-[#18332d]">Create your account</h2>
+          <p className="text-sm font-semibold text-[#1B9A72]">Get started</p>
+          <h2 className="mt-2 text-3xl font-semibold tracking-tight text-[#172033]">Create your account</h2>
           <p className="mt-2 text-sm leading-6 text-slate-500">Set up your profile to access your store workspace.</p>
 
           <form onSubmit={handleSubmit} className="mt-7 space-y-4">
@@ -110,7 +110,7 @@ export default function Register() {
 
           <p className="mt-6 text-center text-sm text-slate-500">
             Already have an account?{" "}
-            <Link to="/login" className="font-semibold text-[#647960] hover:text-[#4f624b]">Sign in</Link>
+            <Link to="/login" className="font-semibold text-[#142D4E] hover:text-[#1B9A72]">Sign in</Link>
           </p>
         </div>
       </section>

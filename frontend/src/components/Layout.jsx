@@ -39,7 +39,7 @@ export default function Layout({ children }) {
       className={({ isActive }) =>
         `group flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
           isActive
-            ? "bg-[#81967c]/20 text-[#d3ddc9]"
+            ? "bg-[#1B9A72]/20 text-[#8de0bd]"
             : "text-slate-400 hover:bg-white/[0.06] hover:text-white"
         }`
       }
@@ -53,9 +53,9 @@ export default function Layout({ children }) {
 
   return (
     <div className="flex min-h-screen flex-col lg:flex-row">
-      <aside className="z-10 flex w-full flex-col border-b border-[#39433d] bg-[#303a34] text-white lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-r">
+      <aside className="z-10 flex w-full flex-col border-b border-[#233d5b] bg-[#142D4E] text-white lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-r">
         <div className="flex items-center gap-3 px-4 py-4 lg:px-6 lg:py-6">
-          <div className="grid h-10 w-10 place-items-center rounded-xl bg-[#a8b59a] text-sm font-black text-[#303a34] shadow-lg shadow-black/10">
+          <div className="grid h-10 w-10 place-items-center rounded-xl bg-[#1B9A72] text-sm font-black text-white shadow-lg shadow-black/10">
             P
           </div>
           <div className="min-w-0">
@@ -83,7 +83,7 @@ export default function Layout({ children }) {
 
         <div className="hidden border-t border-white/10 p-4 lg:block">
           <div className="flex items-center gap-3 rounded-xl bg-white/[0.04] p-3">
-            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#a8b59a]/15 text-xs font-bold text-[#d3ddc9]">
+            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#1B9A72]/20 text-xs font-bold text-[#8de0bd]">
               {initials}
             </div>
             <div className="min-w-0 flex-1">
@@ -103,9 +103,9 @@ export default function Layout({ children }) {
       </aside>
 
       <div className="min-w-0 flex-1">
-        <header className="flex items-center justify-between border-b border-[#e6eeea] bg-white/80 px-4 py-3 backdrop-blur sm:px-6 lg:px-8">
+        <header className="flex items-center justify-between border-b border-[#E2E8F0] bg-white/90 px-4 py-3 backdrop-blur sm:px-6 lg:px-8">
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#64785f]">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#1B9A72]">
               Store workspace
             </p>
             <p className="mt-1 text-sm font-semibold text-slate-700">
@@ -113,7 +113,7 @@ export default function Layout({ children }) {
             </p>
           </div>
           <div className="flex items-center gap-2 text-right lg:hidden">
-            <span className="grid h-8 w-8 place-items-center rounded-full bg-[#e6e9df] text-[11px] font-bold text-[#53664f]">
+            <span className="grid h-8 w-8 place-items-center rounded-full bg-[#d8f3e8] text-[11px] font-bold text-[#167a5b]">
               {initials}
             </span>
             <span className="max-w-32 truncate text-xs font-medium text-slate-600">{displayName}</span>
@@ -121,8 +121,8 @@ export default function Layout({ children }) {
               Log out
             </button>
           </div>
-          <div className="hidden items-center gap-2 rounded-full border border-[#e4e6dc] bg-[#f3f4ed] px-3 py-1.5 text-xs font-medium text-[#596d55] sm:flex">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#87977d]" />
+          <div className="hidden items-center gap-2 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs font-medium text-[#334155] sm:flex">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#1B9A72]" />
             {user?.role === "admin" ? "Administrator" : "Staff account"}
           </div>
         </header>
