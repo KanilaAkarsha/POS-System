@@ -311,7 +311,7 @@ export default function POS() {
               </div>
             )}
           </div>
-          <div className="grid grid-cols-2 gap-3 2xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2 2xl:grid-cols-3">
             {productsLoading ? Array.from({ length: 6 }, (_, index) => (
               <div key={index} className="rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
                 <Skeleton className="mb-3 h-20 w-full rounded-lg" />

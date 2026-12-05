@@ -130,8 +130,8 @@ export default function Customers() {
       </div>
 
       {selected && (
-        <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-10" onClick={() => setSelected(null)}>
-          <div className="bg-white rounded-xl p-5 w-full max-w-md max-h-[80vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-10 p-3 sm:p-6" onClick={() => setSelected(null)}>
+          <div className="bg-white rounded-xl p-4 sm:p-5 w-full max-w-md max-h-[80vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex justify-between items-center mb-3">
               <h2 className="font-semibold">{selected.name}'s Purchase History</h2>
               <button onClick={() => setSelected(null)} className="text-gray-400 text-sm">✕</button>

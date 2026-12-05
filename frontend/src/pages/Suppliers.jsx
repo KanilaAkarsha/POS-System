@@ -107,6 +107,7 @@ export default function Suppliers() {
       {!summaryLoading && summary.length > 0 && (
         <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
           <h2 className="font-semibold text-sm mb-3">Who's Supplying the Shop</h2>
+          <div className="table-scroll">
           <table className="w-full text-sm">
             <thead className="text-xs text-gray-500 text-left">
               <tr>
@@ -129,6 +130,7 @@ export default function Suppliers() {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       )}
 
@@ -180,8 +182,8 @@ export default function Suppliers() {
       </div>
 
       {selected && (
-        <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-10" onClick={() => setSelected(null)}>
-          <div className="bg-white rounded-xl p-5 w-full max-w-lg max-h-[80vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-10 p-3 sm:p-6" onClick={() => setSelected(null)}>
+          <div className="bg-white rounded-xl p-4 sm:p-5 w-full max-w-lg max-h-[80vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex justify-between items-center mb-3">
               <h2 className="font-semibold">{selected.name} — Supply History</h2>
               <button onClick={() => setSelected(null)} className="text-gray-400 text-sm">✕</button>

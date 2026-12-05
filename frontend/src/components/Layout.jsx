@@ -64,7 +64,7 @@ export default function Layout({ children }) {
           </div>
         </div>
 
-        <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-1 lg:flex-col lg:gap-1.5 lg:overflow-visible lg:px-4 lg:py-3">
+        <nav aria-label="Main navigation" className="app-mobile-nav flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-1 lg:flex-col lg:gap-1.5 lg:overflow-visible lg:px-4 lg:py-3">
           <p className="app-sidebar-label hidden px-3 pb-2 pt-1 text-[10px] font-semibold uppercase tracking-[0.18em] lg:block">
             Workspace
           </p>
@@ -101,8 +101,8 @@ export default function Layout({ children }) {
       </aside>
 
       <div className="min-w-0 flex-1">
-        <header className="app-header flex items-center justify-between border-b border-[#E2E8F0] px-4 py-3 backdrop-blur sm:px-6 lg:px-8">
-          <div>
+        <header className="app-header flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-[#E2E8F0] px-4 py-3 backdrop-blur sm:flex-nowrap sm:px-6 lg:px-8">
+          <div className="min-w-0 flex-1">
             <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#1B9A72]">
               Store workspace
             </p>
@@ -110,13 +110,14 @@ export default function Layout({ children }) {
               {currentPage?.label || "Dashboard"}
             </p>
           </div>
-          <div className="flex items-center gap-2 text-right lg:hidden">
-            <span className="grid h-8 w-8 place-items-center rounded-full bg-emerald-100 text-[11px] font-bold text-emerald-800">
+          <div className="flex shrink-0 items-center gap-2 text-right lg:hidden">
+            <span className="hidden h-8 w-8 place-items-center rounded-full bg-emerald-100 text-[11px] font-bold text-emerald-800 sm:grid">
               {initials}
             </span>
-            <span className="max-w-32 truncate text-xs font-medium text-slate-600">{displayName}</span>
-            <button onClick={handleLogout} className="ml-1 text-xs font-medium text-slate-500 hover:text-red-600">
-              Log out
+            <span className="hidden max-w-32 truncate text-xs font-medium text-slate-600 sm:inline">{displayName}</span>
+            <button onClick={handleLogout} aria-label="Log out" title="Log out" className="ml-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-red-600">
+              <span className="sm:hidden">↗</span>
+              <span className="hidden sm:inline">Log out</span>
             </button>
           </div>
           <div className="flex items-center gap-2">

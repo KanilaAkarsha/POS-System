@@ -406,8 +406,8 @@ export default function Inventory() {
       </div>
 
       {restockModal && (
-        <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-10" onClick={() => setRestockModal(null)}>
-          <form onSubmit={submitRestock} className="bg-white rounded-xl p-5 w-full max-w-sm space-y-2" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-10 p-3 sm:p-6" onClick={() => setRestockModal(null)}>
+        <form onSubmit={submitRestock} className="bg-white rounded-xl p-4 sm:p-5 w-full max-w-sm space-y-2" onClick={(e) => e.stopPropagation()}>
             <h2 className="font-semibold">Restock: {restockModal.productName}</h2>
             <p className="text-xs text-gray-500 mb-2">Adding {restockModal.quantity} units. Who supplied this? (optional, but recommended for tracking)</p>
             <SelectInput

@@ -487,6 +487,16 @@ main table th {
   color: #172f49;
 }
 
+.app-mobile-nav {
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.app-mobile-nav::-webkit-scrollbar {
+  display: none;
+}
+
 .app-sidebar-brand {
   color: #142d4e;
 }
@@ -744,5 +754,9 @@ main table th {
   .page-heading-description {
     max-width: 34rem;
     font-size: 0.8rem;
+  }
+
+  main .fixed.inset-0 {
+    padding: 0.75rem;
   }
 }

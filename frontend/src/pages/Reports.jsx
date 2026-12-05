@@ -104,12 +104,12 @@ export default function Reports() {
 
       {loadError && <p role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{loadError}</p>}
       {loading && (
-        <div className="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-5 xl:gap-4">
+        <div className="mb-6 grid grid-cols-1 gap-3 min-[400px]:grid-cols-2 xl:grid-cols-5 xl:gap-4">
           {Array.from({ length: 5 }, (_, index) => <div key={index} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5"><Skeleton className="h-3 w-24" /><Skeleton className="h-7 w-32" /></div>)}
         </div>
       )}
       {!loading && summary && (
-        <div className="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-5 xl:gap-4">
+        <div className="mb-6 grid grid-cols-1 gap-3 min-[400px]:grid-cols-2 xl:grid-cols-5 xl:gap-4">
           <Card label="Total Revenue" value={`Rs. ${summary.totalRevenue.toFixed(2)}`} />
           <Card label="Total Cost" value={`Rs. ${summary.totalCost.toFixed(2)}`} />
           <Card label="Net Value Earned" value={`Rs. ${summary.netValue.toFixed(2)}`} accent="text-green-700" />
