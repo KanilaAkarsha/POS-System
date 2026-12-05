@@ -25,6 +25,7 @@ export default function Inventory() {
   const [imageUploading, setImageUploading] = useState(false);
   const [imageError, setImageError] = useState("");
   const [suppliers, setSuppliers] = useState([]);
+  const [shopName, setShopName] = useState(import.meta.env.VITE_APP_NAME || "Shop POS");
   const [restockModal, setRestockModal] = useState(null); // { productId, productName, quantity }
   const [restockForm, setRestockForm] = useState({ supplierId: "", unitCost: "", notes: "" });
 
@@ -42,6 +43,11 @@ export default function Inventory() {
 
   useEffect(() => {
     api.get("/suppliers").then((r) => setSuppliers(r.data)).catch(() => {});
+    api.get("/shop-settings")
+      .then(({ data }) => {
+        if (data.companyName) setShopName(data.companyName);
+      })
+      .catch((settingsError) => console.error("Could not load shop name for barcode labels:", settingsError));
   }, []);
 
   const load = async () => {
@@ -138,7 +144,7 @@ export default function Inventory() {
 
   const printLabel = (p) => {
     if (!p.barcode) return alert("This product has no barcode yet — add one (or Generate) and save first.");
-    printBarcodeLabels(p);
+    printBarcodeLabels(p, shopName);
   };
 
   const adjustStock = async (id, delta, extra = {}) => {
@@ -309,7 +315,7 @@ export default function Inventory() {
               onClick={() => {
                 const withBarcodes = visibleProducts.filter((p) => p.barcode);
                 if (withBarcodes.length === 0) return alert("No products with barcodes to print.");
-                printBarcodeLabels(withBarcodes);
+                printBarcodeLabels(withBarcodes, shopName);
               }}
               className="text-sm bg-gray-100 hover:bg-gray-200 px-3 rounded-lg whitespace-nowrap"
             >

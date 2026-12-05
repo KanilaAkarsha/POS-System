@@ -22,6 +22,7 @@ export default function ProductDetails() {
   const { id } = useParams();
   const [product, setProduct] = useState(null);
   const [intakes, setIntakes] = useState([]);
+  const [shopName, setShopName] = useState(import.meta.env.VITE_APP_NAME || "Shop POS");
   const [loading, setLoading] = useState(true);
   const [intakesLoading, setIntakesLoading] = useState(true);
   const [error, setError] = useState("");
@@ -57,6 +58,12 @@ export default function ProductDetails() {
       .finally(() => {
         if (active) setIntakesLoading(false);
       });
+
+    api.get("/shop-settings")
+      .then(({ data }) => {
+        if (active && data.companyName) setShopName(data.companyName);
+      })
+      .catch((settingsError) => console.error("Could not load shop name for barcode labels:", settingsError));
 
     return () => {
       active = false;
@@ -94,7 +101,7 @@ export default function ProductDetails() {
             {product.barcode && (
               <button
                 type="button"
-                onClick={() => printBarcodeLabels(product)}
+                onClick={() => printBarcodeLabels(product, shopName)}
                 className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
               >
                 Print barcode

@@ -79,7 +79,7 @@ const renderBarcodeSVG = (code) => {
 // for one or more products. Barcodes are pre-rendered to SVG markup in the
 // parent window (using the bundled jsbarcode package) before the popup is
 // written, so the popup itself never needs to load anything externally.
-export const printBarcodeLabels = (products) => {
+export const printBarcodeLabels = (products, shopName = import.meta.env.VITE_APP_NAME || "Shop POS") => {
   const list = Array.isArray(products) ? products : [products];
   const win = window.open("", "_blank", "width=420,height=600");
   if (!win) {
@@ -95,6 +95,7 @@ export const printBarcodeLabels = (products) => {
         : `<div style="font-size:10px;color:#dc2626;padding:8px 0;">${escapeHtml(result.error)}</div>`;
       return `
       <div class="label">
+        <div class="shop-name">${escapeHtml(shopName)}</div>
         <div class="name">${escapeHtml(p.name)}</div>
         <div class="price">Rs. ${Number(p.price).toFixed(2)}</div>
         ${barcodeMarkup}
@@ -112,7 +113,7 @@ export const printBarcodeLabels = (products) => {
           body { font-family: Arial, sans-serif; margin: 0; padding: 10px; background: #f8fafc; }
           .label {
             width: 230px;
-            min-height: 118px;
+            min-height: 132px;
             padding: 10px 12px 8px;
             border: 1px solid #dbe3eb;
             border-radius: 10px;
@@ -127,6 +128,7 @@ export const printBarcodeLabels = (products) => {
             margin: 4px;
             page-break-inside: avoid;
           }
+          .shop-name { max-width: 100%; color: #64748b; font-size: 9px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
           .name { max-width: 100%; max-height: 2.5em; overflow: hidden; color: #142d4e; font-size: 12px; font-weight: 700; line-height: 1.25; }
           .price { color: #142d4e; font-size: 14px; font-weight: 700; }
           .label svg { display: block; max-width: 100%; height: auto; }
