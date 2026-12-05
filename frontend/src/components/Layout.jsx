@@ -38,14 +38,10 @@ export default function Layout({ children }) {
       key={to}
       to={to}
       className={({ isActive }) =>
-        `group flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
-          isActive
-            ? "bg-[#1B9A72]/20 text-[#8de0bd]"
-            : "text-slate-400 hover:bg-white/[0.06] hover:text-white"
-        }`
+        `app-sidebar-link group flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors${isActive ? " is-active" : ""}`
       }
     >
-      <span className="grid h-8 w-8 place-items-center rounded-lg bg-white/[0.06] text-[10px] font-bold tracking-wide text-current group-hover:bg-white/10">
+      <span className="app-sidebar-link-icon grid h-8 w-8 place-items-center rounded-lg text-[10px] font-bold tracking-wide text-current">
         {short}
       </span>
       <span>{label}</span>
@@ -54,7 +50,7 @@ export default function Layout({ children }) {
 
   return (
     <div className="flex min-h-screen flex-col lg:flex-row">
-      <aside className="z-10 flex w-full flex-col border-b border-[#233d5b] bg-[#142D4E] text-white lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-r">
+      <aside className="app-sidebar z-10 flex w-full flex-col border-b lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-r">
         <div className="flex items-center gap-3 px-4 py-4 lg:px-6 lg:py-6">
           <div className="grid h-10 w-10 place-items-center rounded-xl bg-[#1B9A72] text-sm font-black text-white shadow-lg shadow-black/10">
             P
@@ -68,13 +64,13 @@ export default function Layout({ children }) {
         </div>
 
         <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-1 lg:flex-col lg:gap-1.5 lg:overflow-visible lg:px-4 lg:py-3">
-          <p className="hidden px-3 pb-2 pt-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500 lg:block">
+          <p className="app-sidebar-label hidden px-3 pb-2 pt-1 text-[10px] font-semibold uppercase tracking-[0.18em] lg:block">
             Workspace
           </p>
           {links.map(renderLink)}
           {user?.role === "admin" && (
             <>
-              <p className="hidden px-3 pb-2 pt-6 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500 lg:block">
+              <p className="app-sidebar-label hidden px-3 pb-2 pt-6 text-[10px] font-semibold uppercase tracking-[0.18em] lg:block">
                 Manage
               </p>
               {adminLinks.map(renderLink)}
@@ -82,20 +78,20 @@ export default function Layout({ children }) {
           )}
         </nav>
 
-        <div className="hidden border-t border-white/10 p-4 lg:block">
-          <div className="flex items-center gap-3 rounded-xl bg-white/[0.04] p-3">
-            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#1B9A72]/20 text-xs font-bold text-[#8de0bd]">
+        <div className="app-sidebar-profile-wrap hidden border-t p-4 lg:block">
+          <div className="app-sidebar-profile flex items-center gap-3 rounded-xl p-3">
+            <div className="app-sidebar-avatar grid h-9 w-9 shrink-0 place-items-center rounded-full text-xs font-bold">
               {initials}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-white">{displayName}</p>
-              <p className="mt-0.5 text-[11px] capitalize text-slate-400">{user?.role || "staff"}</p>
+              <p className="app-sidebar-user truncate text-sm font-medium">{displayName}</p>
+              <p className="app-sidebar-role mt-0.5 text-[11px] capitalize">{user?.role || "staff"}</p>
             </div>
             <button
               onClick={handleLogout}
               aria-label="Log out"
               title="Log out"
-              className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white"
+              className="app-sidebar-logout rounded-lg p-2"
             >
               ↗
             </button>

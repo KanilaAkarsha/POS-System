@@ -451,6 +451,67 @@ main table th {
   border-color: var(--color-border);
 }
 
+.app-sidebar {
+  border-color: #dce5ed;
+  background: #edf3f7;
+  color: #172f49;
+}
+
+.app-sidebar-label {
+  color: #718196;
+}
+
+.app-sidebar-link {
+  color: #52657a;
+}
+
+.app-sidebar-link:hover {
+  background: #e2ebf1;
+  color: #142d4e;
+}
+
+.app-sidebar-link.is-active {
+  background: #dcefe8;
+  color: #126b50;
+  box-shadow: inset 3px 0 #1b9a72;
+}
+
+.app-sidebar-link-icon {
+  background: rgba(20, 45, 78, 0.06);
+}
+
+.app-sidebar-link:hover .app-sidebar-link-icon,
+.app-sidebar-link.is-active .app-sidebar-link-icon {
+  background: rgba(27, 154, 114, 0.12);
+}
+
+.app-sidebar-profile-wrap {
+  border-color: #dce5ed;
+}
+
+.app-sidebar-profile {
+  background: rgba(255, 255, 255, 0.65);
+}
+
+.app-sidebar-avatar {
+  background: #dcefe8;
+  color: #126b50;
+}
+
+.app-sidebar-user {
+  color: #172f49;
+}
+
+.app-sidebar-role,
+.app-sidebar-logout {
+  color: #718196;
+}
+
+.app-sidebar-logout:hover {
+  background: #fce8e7;
+  color: #c62828;
+}
+
 .theme-toggle {
   display: inline-flex;
   min-height: 2.25rem;
@@ -535,6 +596,59 @@ main table th {
 :root[data-theme="dark"] .app-header {
   background-color: color-mix(in srgb, var(--color-card) 92%, transparent);
   border-color: var(--color-border);
+}
+
+:root[data-theme="dark"] .app-sidebar {
+  border-color: #2b3c53;
+  background: #15243a;
+  color: #e6edf7;
+}
+
+:root[data-theme="dark"] .app-sidebar-label,
+:root[data-theme="dark"] .app-sidebar-role,
+:root[data-theme="dark"] .app-sidebar-logout {
+  color: #a4b2c5;
+}
+
+:root[data-theme="dark"] .app-sidebar-link {
+  color: #bfcbda;
+}
+
+:root[data-theme="dark"] .app-sidebar-link:hover {
+  background: #1d3048;
+  color: #f4f7fb;
+}
+
+:root[data-theme="dark"] .app-sidebar-link.is-active {
+  background: #1a4937;
+  color: #a9e8ca;
+  box-shadow: inset 3px 0 #45c596;
+}
+
+:root[data-theme="dark"] .app-sidebar-link-icon {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+:root[data-theme="dark"] .app-sidebar-profile-wrap {
+  border-color: #2b3c53;
+}
+
+:root[data-theme="dark"] .app-sidebar-profile {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+:root[data-theme="dark"] .app-sidebar-avatar {
+  background: #1a4937;
+  color: #a9e8ca;
+}
+
+:root[data-theme="dark"] .app-sidebar-user {
+  color: #f4f7fb;
+}
+
+:root[data-theme="dark"] .app-sidebar-logout:hover {
+  background: #51252d;
+  color: #fecaca;
 }
 
 :root[data-theme="dark"] .auth-page > section:nth-child(2) {
