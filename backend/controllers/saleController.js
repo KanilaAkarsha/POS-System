@@ -30,7 +30,7 @@ export const createSale = async (req, res) => {
     session.startTransaction();
     const {
       items,
-      discount = 0,
+      couponCode = "",
       paymentMethod,
       amountPaid,
       payments: rawPayments,
@@ -42,6 +42,8 @@ export const createSale = async (req, res) => {
     if (!items || items.length === 0) {
       throw new Error("No items in sale");
     }
+    const shopSettings = await ShopSettings.findOne({ key: "store" }).session(session);
+    const enabledPaymentMethods = shopSettings?.paymentMethods?.length ? shopSettings.paymentMethods : ["cash", "card", "other"];
 
     // Normalize into a payments array. Accept either the new split `payments`
     // array or the legacy single paymentMethod/amountPaid pair.
@@ -53,6 +55,7 @@ export const createSale = async (req, res) => {
       .filter((p) => Number(p.amount) > 0)
       .map((p) => ({ method: p.method, amount: Number(p.amount) }));
     if (payments.length === 0) throw new Error("At least one payment is required");
+    if (payments.some((payment) => !enabledPaymentMethods.includes(payment.method))) throw new Error("A selected payment method is disabled in store settings");
 
     const totalPaid = payments.reduce((sum, p) => sum + p.amount, 0);
     const resolvedPaymentMethod = payments.length > 1 ? "split" : payments[0].method;
@@ -103,8 +106,24 @@ export const createSale = async (req, res) => {
       });
     }
 
+    let couponDiscount = 0;
+    const normalizedCoupon = String(couponCode || "").trim().toUpperCase();
+    if (normalizedCoupon) {
+      if (!shopSettings?.allowDiscounts) throw new Error("Discounts are disabled for this store");
+      if (!shopSettings?.couponCode || normalizedCoupon !== shopSettings.couponCode.toUpperCase()) throw new Error("Coupon code is invalid");
+      couponDiscount = shopSettings.couponDiscountType === "amount"
+        ? Math.min(subtotal, Number(shopSettings.couponDiscountValue || 0))
+        : Math.min(subtotal, subtotal * Number(shopSettings.couponDiscountValue || 0) / 100);
+    }
+    const defaultDiscount = !normalizedCoupon && shopSettings?.allowDiscounts
+      ? Math.min(subtotal, subtotal * Number(shopSettings.defaultDiscount || 0) / 100)
+      : 0;
     const pointsDiscount = redeemPoints * POINT_VALUE;
-    const total = Math.max(0, subtotal - discount - pointsDiscount);
+    const discountTotal = Math.min(subtotal, couponDiscount + defaultDiscount + pointsDiscount);
+    const taxRate = Number(shopSettings?.taxRate || 0);
+    const taxableSubtotal = Math.max(0, subtotal - discountTotal);
+    const taxAmount = Math.round(taxableSubtotal * taxRate) / 100;
+    const total = taxableSubtotal + taxAmount;
     if (totalPaid < total) throw new Error("Amount paid is less than total");
 
     const pointsEarned = customer ? Math.floor(total / POINTS_EARN_RATE) : 0;
@@ -115,7 +134,12 @@ export const createSale = async (req, res) => {
           receiptNo: genReceiptNo(),
           items: saleItems,
           subtotal,
-          discount: discount + pointsDiscount,
+          discount: discountTotal,
+          couponCode: normalizedCoupon,
+          taxRate,
+          taxAmount,
+          currencyCode: shopSettings?.currencyCode || "LKR",
+          currencySymbol: shopSettings?.currencySymbol || "Rs.",
           total,
           paymentMethod: resolvedPaymentMethod,
           payments,

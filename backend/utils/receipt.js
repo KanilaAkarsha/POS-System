@@ -75,11 +75,13 @@ const bodyLine = (doc, text, opts = {}) => {
 };
 
 export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
-  const doc = new PDFDocument({ size: [WIDTH, 780], margin: 0, autoFirstPage: true });
+  const currencySymbol = sale.currencySymbol || shopSettings.currencySymbol || "Rs.";
+  const template = shopSettings.receiptTemplate || "modern";
+  const doc = new PDFDocument({ size: [WIDTH, template === "compact" ? 680 : template === "detailed" ? 900 : 780], margin: 0, autoFirstPage: true });
   res.setHeader("Content-Type", "application/pdf");
   res.setHeader("Content-Disposition", `inline; filename=receipt-${sale.receiptNo}.pdf`);
   doc.pipe(res);
-  doc.y = 14;
+  doc.y = template === "compact" ? 8 : 14;
 
   const shopName = shopSettings.companyName || process.env.SHOP_NAME || "My Shop POS";
   const shopAddress = shopSettings.address || process.env.SHOP_ADDRESS || "";
@@ -92,6 +94,10 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
 
   // ---- Header ----
   shopTitle(doc, shopName);
+  if (template === "detailed") {
+    centerLine(doc, "SALES RECEIPT", { bold: true, size: 9 });
+    doc.moveDown(0.2);
+  }
   if (shopAddress) {
     shopAddress.split(/\r?\n/).forEach((line) => centerLine(doc, line, { size: 7.5 }));
     doc.moveDown(0.15);
@@ -113,7 +119,14 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
     doc.moveDown(0.15);
   }
   doc.moveDown(0.2);
-  centerLine(doc, new Date(sale.createdAt).toLocaleString());
+  const receiptDate = new Date(sale.createdAt);
+  const dateText = shopSettings.dateFormat === "DD/MM/YYYY"
+    ? receiptDate.toLocaleDateString("en-GB")
+    : shopSettings.dateFormat === "YYYY-MM-DD"
+      ? receiptDate.toISOString().slice(0, 10)
+      : receiptDate.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  const timeText = receiptDate.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hour12: shopSettings.timeFormat !== "24" });
+  centerLine(doc, `${dateText} ${timeText}`);
   doc.moveDown(0.3);
   centerLine(doc, `Cashier: ${sale.cashier?.name || "N/A"}`);
   doc.moveDown(0.3);
@@ -150,8 +163,8 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
     if (item.lineDiscount > 0) {
       const note =
         item.discountType === "percent"
-          ? `  (-${item.discountValue}% = Rs.${item.lineDiscount.toFixed(2)})`
-          : `  (-Rs.${item.lineDiscount.toFixed(2)} off)`;
+          ? `  (-${item.discountValue}% = ${currencySymbol}${item.lineDiscount.toFixed(2)})`
+          : `  (-${currencySymbol}${item.lineDiscount.toFixed(2)} off)`;
       bodyLine(doc, note, { size: 7 });
     }
     doc.moveDown(0.3);
@@ -169,31 +182,39 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
   const totalItemDiscount = sale.items.reduce((sum, item) => sum + (item.lineDiscount || 0), 0);
   const totalDiscount = totalItemDiscount + (sale.discount || 0);
 
-  bodyLine(doc, kv("Gross Amount", grossAmount.toFixed(2)));
+  bodyLine(doc, kv("Gross Amount", `${currencySymbol}${grossAmount.toFixed(2)}`));
   doc.moveDown(0.3);
   if (totalDiscount > 0) {
-    bodyLine(doc, kv("Total Discount", totalDiscount.toFixed(2)));
+    bodyLine(doc, kv("Total Discount", `${currencySymbol}${totalDiscount.toFixed(2)}`));
+    doc.moveDown(0.3);
+  }
+  if (sale.couponCode) {
+    bodyLine(doc, kv("Coupon", sale.couponCode));
+    doc.moveDown(0.3);
+  }
+  if (sale.taxAmount > 0) {
+    bodyLine(doc, kv(`Tax (${sale.taxRate || 0}%)`, `${currencySymbol}${sale.taxAmount.toFixed(2)}`));
     doc.moveDown(0.3);
   }
   doc.moveDown(0.3);
   const totalY = doc.y;
   doc.font("Courier-Bold").fontSize(13).fillColor("#000000");
   doc.text("TOTAL", MARGIN, totalY, { width: CONTENT_W * 0.4 });
-  doc.text(`LKR ${sale.total.toFixed(2)}`, MARGIN, totalY, { width: CONTENT_W, align: "right" });
+  doc.text(`${currencySymbol} ${sale.total.toFixed(2)}`, MARGIN, totalY, { width: CONTENT_W, align: "right" });
   doc.moveDown(0.6);
 
   // ---- Payments ----
   if (sale.payments && sale.payments.length > 1) {
     sale.payments.forEach((p) => {
-      bodyLine(doc, kv(p.method.toUpperCase(), p.amount.toFixed(2)));
+      bodyLine(doc, kv(p.method.toUpperCase(), `${currencySymbol}${p.amount.toFixed(2)}`));
       doc.moveDown(0.3);
     });
   } else {
-    bodyLine(doc, kv(sale.paymentMethod.toUpperCase(), sale.amountPaid.toFixed(2)));
+    bodyLine(doc, kv(sale.paymentMethod.toUpperCase(), `${currencySymbol}${sale.amountPaid.toFixed(2)}`));
     doc.moveDown(0.3);
   }
   if (sale.change > 0) {
-    bodyLine(doc, kv("Change", sale.change.toFixed(2)));
+    bodyLine(doc, kv("Change", `${currencySymbol}${sale.change.toFixed(2)}`));
     doc.moveDown(0.3);
   }
   bodyLine(doc, `Total Items: ${sale.items.length}   Total Units: ${totalUnits}`);

@@ -12,7 +12,7 @@ export const getProducts = async (req, res) => {
     if (category) filter.category = category;
     if (search) filter.$text = { $search: search };
 
-    let products = await Product.find(filter).sort({ name: 1 });
+    let products = await Product.find(filter).sort({ name: 1 }).lean();
     if (lowStock === "true") {
       products = products.filter((p) => p.stock <= p.lowStockThreshold);
     }

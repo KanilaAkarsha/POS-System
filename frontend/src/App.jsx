@@ -12,6 +12,7 @@ import Suppliers from "./pages/Suppliers.jsx";
 import ProductDetails from "./pages/ProductDetails.jsx";
 import { PageSkeleton } from "./components/Skeleton.jsx";
 import ShopSettings from "./pages/ShopSettings.jsx";
+import Receipt from "./pages/Receipt.jsx";
 
 function Protected({ children, adminOnly = false }) {
   const { user, loading } = useAuth();
@@ -28,6 +29,7 @@ export default function App() {
       <Route path="/register" element={<Register />} />
       <Route path="/pos" element={<Protected><POS /></Protected>} />
       <Route path="/sales" element={<Protected><Sales /></Protected>} />
+      <Route path="/receipt/:id" element={<Protected><Receipt /></Protected>} />
       <Route path="/customers" element={<Protected><Customers /></Protected>} />
       <Route path="/inventory" element={<Protected adminOnly><Inventory /></Protected>} />
       <Route path="/inventory/:id" element={<Protected adminOnly><ProductDetails /></Protected>} />

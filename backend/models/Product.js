@@ -19,5 +19,6 @@ const productSchema = new mongoose.Schema(
 );
 
 productSchema.index({ name: "text", sku: "text", barcode: "text" });
+productSchema.index({ active: 1, name: 1 });
 
 export default mongoose.model("Product", productSchema);

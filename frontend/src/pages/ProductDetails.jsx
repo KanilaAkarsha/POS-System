@@ -5,9 +5,7 @@ import PageHeader from "../components/PageHeader.jsx";
 import api, { resolveAssetUrl } from "../api/axios.js";
 import { printBarcodeLabels } from "../utils/printing.js";
 import { Skeleton, SkeletonTableRows } from "../components/Skeleton.jsx";
-
-const money = (value) => `Rs. ${Number(value || 0).toFixed(2)}`;
-const dateTime = (value) => value ? new Date(value).toLocaleString() : "—";
+import { formatMoney, formatShopDate, formatShopTime, useShopSettings } from "../context/ShopSettingsContext.jsx";
 
 function Detail({ label, value }) {
   return (
@@ -19,6 +17,9 @@ function Detail({ label, value }) {
 }
 
 export default function ProductDetails() {
+  const { settings } = useShopSettings();
+  const money = (value) => formatMoney(value, settings);
+  const dateTime = (value) => value ? `${formatShopDate(value, settings)} ${formatShopTime(value, settings)}` : "—";
   const { id } = useParams();
   const [product, setProduct] = useState(null);
   const [intakes, setIntakes] = useState([]);

@@ -124,6 +124,19 @@ export const getTopProducts = async (req, res) => {
   res.json(data);
 };
 
+// GET /api/reports/sales-by-category
+export const getSalesByCategory = async (_req, res) => {
+  const data = await Sale.aggregate([
+    { $match: { status: "completed" } },
+    { $unwind: "$items" },
+    { $lookup: { from: "products", localField: "items.product", foreignField: "_id", as: "product" } },
+    { $unwind: { path: "$product", preserveNullAndEmptyArrays: true } },
+    { $group: { _id: { $ifNull: ["$product.category", "Other"] }, revenue: { $sum: "$items.subtotal" }, quantity: { $sum: "$items.quantity" } } },
+    { $sort: { revenue: -1 } },
+  ]);
+  res.json(data);
+};
+
 // GET /api/reports/low-stock
 export const getLowStock = async (req, res) => {
   const products = await Product.find({ active: true });

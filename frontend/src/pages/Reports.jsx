@@ -1,36 +1,48 @@
 import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import Layout from "../components/Layout.jsx";
 import PageHeader from "../components/PageHeader.jsx";
 import api from "../api/axios.js";
 import { downloadCSV } from "../utils/printing.js";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from "recharts";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import { Skeleton } from "../components/Skeleton.jsx";
+import { formatMoney, formatShopTime, useShopSettings } from "../context/ShopSettingsContext.jsx";
 
 export default function Reports() {
+  const { settings: shopSettings } = useShopSettings();
+  const money = (value) => formatMoney(value, shopSettings);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [summary, setSummary] = useState(null);
   const [byDay, setByDay] = useState([]);
   const [byMonth, setByMonth] = useState([]);
-  const [topProducts, setTopProducts] = useState([]);
   const [lowStock, setLowStock] = useState([]);
+  const [byCategory, setByCategory] = useState([]);
+  const [topProducts, setTopProducts] = useState([]);
+  const [recentSales, setRecentSales] = useState([]);
+  const [reportMode, setReportMode] = useState("daily");
+  const [range, setRange] = useState("today");
 
   const loadAll = async () => {
     setLoading(true);
     setLoadError("");
     try {
-      const [summaryResponse, dayResponse, monthResponse, productsResponse, stockResponse] = await Promise.all([
+      const [summaryResponse, dayResponse, monthResponse, stockResponse, categoryResponse, productsResponse, salesResponse] = await Promise.all([
         api.get("/reports/summary"),
         api.get("/reports/sales-by-day"),
         api.get("/reports/sales-by-month"),
-        api.get("/reports/top-products", { params: { limit: 5 } }),
         api.get("/reports/low-stock"),
+        api.get("/reports/sales-by-category"),
+        api.get("/reports/top-products", { params: { limit: 5 } }),
+        api.get("/sales"),
       ]);
       setSummary(summaryResponse.data);
       setByDay(dayResponse.data);
       setByMonth(monthResponse.data);
-      setTopProducts(productsResponse.data);
       setLowStock(stockResponse.data);
+      setByCategory(categoryResponse.data);
+      setTopProducts(productsResponse.data);
+      setRecentSales(salesResponse.data.slice(0, 3));
     } catch (requestError) {
       setLoadError(requestError.response?.data?.message || "Could not load reports.");
     } finally {
@@ -39,6 +51,17 @@ export default function Reports() {
   };
 
   useEffect(() => { loadAll(); }, []);
+
+  const now = new Date();
+  const todayKey = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
+  const monthKey = todayKey.slice(0, 7);
+  const trendData = (reportMode === "daily" ? byDay : byMonth).filter((row) => {
+    if (range === "today") return reportMode === "daily" ? row._id === todayKey : row._id === monthKey;
+    if (range === "month") return row._id.startsWith(monthKey);
+    return true;
+  });
+  const periodRevenue = trendData.reduce((sum, row) => sum + row.revenue, 0);
+  const periodTransactions = trendData.reduce((sum, row) => sum + row.sales, 0);
 
   const Card = ({ label, value, accent }) => (
     <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
@@ -86,9 +109,9 @@ export default function Reports() {
                 <tr key={r._id} className="border-t">
                   <td className="py-1.5 pr-3">{r._id}</td>
                   <td className="py-1.5 pr-3">{r.sales}</td>
-                  <td className="py-1.5 pr-3">Rs. {r.revenue.toFixed(2)}</td>
-                  <td className="py-1.5 pr-3 text-gray-500">Rs. {r.cost.toFixed(2)}</td>
-                  <td className="py-1.5 pr-3 font-medium text-green-700">Rs. {r.netValue.toFixed(2)}</td>
+                  <td className="py-1.5 pr-3">{money(r.revenue)}</td>
+                  <td className="py-1.5 pr-3 text-gray-500">{money(r.cost)}</td>
+                  <td className="py-1.5 pr-3 font-medium text-green-700">{money(r.netValue)}</td>
                 </tr>
               ))}
             </tbody>
@@ -100,29 +123,32 @@ export default function Reports() {
 
   return (
     <Layout>
-      <PageHeader title="Reports & analytics" description="A clear view of sales performance, margins and stock health." eyebrow="Insights" />
+      <PageHeader title="Reports" description="View sales reports and business insights." eyebrow="Insights" />
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex gap-2"><button type="button" onClick={()=>setReportMode("daily")} className={`rounded-xl px-4 py-2.5 text-sm font-semibold ${reportMode==="daily"?"bg-brand text-white":"bg-white text-slate-700"}`}>Z Report <span className="block text-[10px] font-normal">End of Day</span></button><button type="button" onClick={()=>setReportMode("monthly")} className={`rounded-xl px-4 py-2.5 text-sm font-semibold ${reportMode==="monthly"?"bg-brand text-white":"bg-white text-slate-700"}`}>Y Report <span className="block text-[10px] font-normal">Periodic</span></button></div>
+        <select aria-label="Report period" value={range} onChange={(e)=>setRange(e.target.value)} className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm"><option value="today">Today</option><option value="month">This month</option><option value="all">All time</option></select>
+      </div>
 
       {loadError && <p role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{loadError}</p>}
       {loading && (
-        <div className="mb-6 grid grid-cols-1 gap-3 min-[400px]:grid-cols-2 xl:grid-cols-5 xl:gap-4">
-          {Array.from({ length: 5 }, (_, index) => <div key={index} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5"><Skeleton className="h-3 w-24" /><Skeleton className="h-7 w-32" /></div>)}
+        <div className="mb-6 grid grid-cols-1 gap-3 min-[400px]:grid-cols-2 xl:grid-cols-4 xl:gap-4">
+          {Array.from({ length: 4 }, (_, index) => <div key={index} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5"><Skeleton className="h-3 w-24" /><Skeleton className="h-7 w-32" /></div>)}
         </div>
       )}
       {!loading && summary && (
-        <div className="mb-6 grid grid-cols-1 gap-3 min-[400px]:grid-cols-2 xl:grid-cols-5 xl:gap-4">
-          <Card label="Total Revenue" value={`Rs. ${summary.totalRevenue.toFixed(2)}`} />
-          <Card label="Total Cost" value={`Rs. ${summary.totalCost.toFixed(2)}`} />
-          <Card label="Net Value Earned" value={`Rs. ${summary.netValue.toFixed(2)}`} accent="text-green-700" />
-          <Card label="Total Sales" value={summary.totalSales} />
-          <Card label="Avg Sale Value" value={`Rs. ${summary.avgSaleValue?.toFixed(2) || 0}`} />
+        <div className="mb-6 grid grid-cols-1 gap-3 min-[400px]:grid-cols-2 xl:grid-cols-4 xl:gap-4">
+          <Card label="Total Sales" value={money(periodRevenue)} />
+          <Card label="Total Transactions" value={periodTransactions} />
+          <Card label="Average Bill" value={money(periodTransactions ? periodRevenue / periodTransactions : 0)} />
+          <Card label="Total Items" value={summary.totalItemsSold} accent="text-brand" />
         </div>
       )}
 
-      <div className="mb-6 grid grid-cols-1 gap-5 xl:grid-cols-2 xl:gap-6">
+      <div className="mb-6 grid grid-cols-1 gap-5 xl:grid-cols-[1.35fr_.9fr] xl:gap-4">
         {loading ? <div className="rounded-2xl border border-slate-200 bg-white p-5"><Skeleton className="mb-5 h-5 w-56" /><Skeleton className="h-[250px] w-full" /></div> : <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-          <h2 className="mb-4 text-sm font-semibold text-slate-800">Revenue vs net value by day</h2>
+          <h2 className="mb-4 text-sm font-semibold text-slate-800">{reportMode==="daily"?"Sales Overview":"Monthly Sales Overview"}</h2>
           <ResponsiveContainer width="100%" height={250}>
-            <LineChart data={byDay}>
+            <LineChart data={trendData}>
               <CartesianGrid stroke="var(--color-border)" strokeDasharray="3 3" />
               <XAxis dataKey="_id" tick={{ fontSize: 10, fill: "var(--color-muted)" }} />
               <YAxis tick={{ fontSize: 10, fill: "var(--color-muted)" }} />
@@ -137,23 +163,23 @@ export default function Reports() {
         </div>}
 
         {loading ? <div className="rounded-2xl border border-slate-200 bg-white p-5"><Skeleton className="mb-5 h-5 w-48" /><Skeleton className="h-[250px] w-full" /></div> : <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-          <h2 className="mb-4 text-sm font-semibold text-slate-800">Top products by units sold</h2>
-          <ResponsiveContainer width="100%" height={250}>
-            <BarChart data={topProducts}>
-              <CartesianGrid stroke="var(--color-border)" strokeDasharray="3 3" />
-              <XAxis dataKey="name" tick={{ fontSize: 10, fill: "var(--color-muted)" }} />
-              <YAxis tick={{ fontSize: 10, fill: "var(--color-muted)" }} />
-              <Tooltip
-                contentStyle={{ backgroundColor: "var(--color-card)", borderColor: "var(--color-border)", borderRadius: 12, color: "var(--color-text)" }}
-                labelStyle={{ color: "var(--color-text)" }}
-              />
-              <Bar dataKey="quantitySold" fill="var(--color-secondary)" radius={[5, 5, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
+          <h2 className="mb-4 text-sm font-semibold text-slate-800">Sales by Category</h2>
+          {byCategory.length ? <div className="grid min-h-[250px] items-center gap-4 sm:grid-cols-[1fr_1fr]">
+            <div className="relative h-[230px]">
+              <ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={byCategory} dataKey="revenue" nameKey="_id" innerRadius="58%" outerRadius="82%" paddingAngle={2}>{byCategory.map((item,index)=><Cell key={item._id} fill={["#3979ed","#82a9f5","#b2c8fb","#d4e0fd","#596ca5"][index%5]} />)}</Pie><Tooltip formatter={(value)=>money(value)} /></PieChart></ResponsiveContainer>
+              <div className="pointer-events-none absolute inset-0 grid place-content-center text-center"><strong className="text-2xl text-slate-900">{Math.round((byCategory[0].revenue/Math.max(1,byCategory.reduce((sum,item)=>sum+item.revenue,0)))*100)}%</strong><span className="text-xs text-slate-500">{byCategory[0]._id}</span></div>
+            </div>
+            <div className="space-y-3">{byCategory.slice(0,5).map((item,index)=><div key={item._id} className="flex items-center justify-between gap-2 text-xs"><span className="flex min-w-0 items-center gap-2"><i className="h-2.5 w-2.5 shrink-0 rounded-full" style={{background:["#3979ed","#82a9f5","#b2c8fb","#d4e0fd","#596ca5"][index%5]}}/><span className="truncate text-slate-600">{item._id}</span></span><strong className="text-slate-700">{Math.round(item.revenue/Math.max(1,byCategory.reduce((sum,row)=>sum+row.revenue,0))*100)}%</strong></div>)}</div>
+          </div> : <div className="grid h-[250px] place-items-center text-sm text-slate-500">No category sales in this period yet.</div>}
         </div>}
       </div>
 
-      {loading ? <div className="mb-6 grid gap-6"><div className="rounded-2xl border border-slate-200 bg-white p-5"><Skeleton className="mb-4 h-5 w-40" /><Skeleton className="h-36 w-full" /></div><div className="rounded-2xl border border-slate-200 bg-white p-5"><Skeleton className="mb-4 h-5 w-44" /><Skeleton className="h-36 w-full" /></div></div> : <div className="grid grid-cols-1 gap-6 mb-6">
+      {!loading && <div className="mb-6 grid gap-4 xl:grid-cols-2">
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-bold text-slate-900">Top Selling Products</h2><Link to="/inventory" className="text-xs font-semibold text-brand">View All →</Link></div><div className="divide-y divide-slate-100">{topProducts.slice(0,3).map((product)=><div key={product._id} className="flex items-center justify-between py-2.5 text-sm"><span className="font-medium text-slate-800">{product.name}</span><span className="text-xs text-slate-500">{product.quantitySold} sold</span></div>)}{!topProducts.length&&<p className="text-sm text-slate-500">No sales recorded yet.</p>}</div></section>
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-bold text-slate-900">Recent Sales</h2><Link to="/sales" className="text-xs font-semibold text-brand">View All →</Link></div><div className="divide-y divide-slate-100">{recentSales.map((sale)=><div key={sale._id} className="grid grid-cols-[1fr_auto_auto] gap-3 py-2.5 text-xs"><span className="font-medium text-slate-800">{sale.receiptNo}</span><span className="text-slate-500">{formatShopTime(sale.createdAt,shopSettings)}</span><strong>{money(sale.total)}</strong></div>)}{!recentSales.length&&<p className="text-sm text-slate-500">No sales recorded yet.</p>}</div></section>
+      </div>}
+
+      {loading ? <div className="mb-6 grid gap-4 xl:grid-cols-2"><div className="rounded-2xl border border-slate-200 bg-white p-5"><Skeleton className="mb-4 h-5 w-40" /><Skeleton className="h-36 w-full" /></div><div className="rounded-2xl border border-slate-200 bg-white p-5"><Skeleton className="mb-4 h-5 w-44" /><Skeleton className="h-36 w-full" /></div></div> : <div className="mb-6 grid grid-cols-1 gap-4 xl:grid-cols-2">
         <DetailsTable title="Daily Details" data={byDay} periodLabel="Date" filename="daily-report" />
         <DetailsTable title="Monthly Details" data={byMonth} periodLabel="Month" filename="monthly-report" />
       </div>}

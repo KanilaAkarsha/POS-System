@@ -3,10 +3,12 @@ import Layout from "../components/Layout.jsx";
 import PageHeader from "../components/PageHeader.jsx";
 import api from "../api/axios.js";
 import { SkeletonTableRows } from "../components/Skeleton.jsx";
+import { formatMoney, formatShopDate, useShopSettings } from "../context/ShopSettingsContext.jsx";
 
 const emptyForm = { name: "", phone: "", email: "", address: "", notes: "" };
 
 export default function Suppliers() {
+  const { settings } = useShopSettings();
   const [suppliers, setSuppliers] = useState([]);
   const [search, setSearch] = useState("");
   const [form, setForm] = useState(emptyForm);
@@ -124,8 +126,8 @@ export default function Suppliers() {
                   <td className="py-1.5 font-medium">{s.supplierName}</td>
                   <td className="py-1.5">{s.intakeCount}</td>
                   <td className="py-1.5">{s.totalQuantity}</td>
-                  <td className="py-1.5">Rs. {s.totalCost.toFixed(2)}</td>
-                  <td className="py-1.5 text-gray-500">{new Date(s.lastSuppliedAt).toLocaleDateString()}</td>
+                  <td className="py-1.5">{formatMoney(s.totalCost, settings)}</td>
+                  <td className="py-1.5 text-gray-500">{formatShopDate(s.lastSuppliedAt, settings)}</td>
                 </tr>
               ))}
             </tbody>
@@ -195,11 +197,11 @@ export default function Suppliers() {
                 <div key={i._id} className="border rounded-lg p-2 text-sm">
                   <div className="flex justify-between">
                     <p className="font-medium">{i.productName}</p>
-                    <p className="text-xs text-gray-400">{new Date(i.createdAt).toLocaleDateString()}</p>
+                    <p className="text-xs text-gray-400">{formatShopDate(i.createdAt, settings)}</p>
                   </div>
                   <div className="flex justify-between text-xs text-gray-500 mt-1">
-                    <span>Qty: {i.quantity} @ Rs.{i.unitCost.toFixed(2)}</span>
-                    <span className="font-medium text-gray-800">Rs. {i.totalCost.toFixed(2)}</span>
+                    <span>Qty: {i.quantity} @ {formatMoney(i.unitCost, settings)}</span>
+                    <span className="font-medium text-gray-800">{formatMoney(i.totalCost, settings)}</span>
                   </div>
                   <p className="text-xs text-gray-400 mt-1">Received by {i.receivedBy?.name}{i.notes ? ` · ${i.notes}` : ""}</p>
                 </div>

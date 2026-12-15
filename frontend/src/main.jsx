@@ -4,6 +4,7 @@ import { HashRouter } from "react-router-dom";
 import App from "./App.jsx";
 import { AuthProvider } from "./context/AuthContext.jsx";
 import { ThemeProvider } from "./context/ThemeContext.jsx";
+import { ShopSettingsProvider } from "./context/ShopSettingsContext.jsx";
 import "./index.css";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
@@ -11,7 +12,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
     <HashRouter>
       <ThemeProvider>
         <AuthProvider>
-          <App />
+          <ShopSettingsProvider><App /></ShopSettingsProvider>
         </AuthProvider>
       </ThemeProvider>
     </HashRouter>

@@ -1,13 +1,17 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import Layout from "../components/Layout.jsx";
 import PageHeader from "../components/PageHeader.jsx";
 import api from "../api/axios.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { printPdfBlob } from "../utils/printing.js";
 import { SkeletonTableRows } from "../components/Skeleton.jsx";
+import { formatMoney, formatShopDate, formatShopTime, useShopSettings } from "../context/ShopSettingsContext.jsx";
 
 export default function Sales() {
+  const navigate = useNavigate();
   const { user } = useAuth();
+  const { settings } = useShopSettings();
   const [sales, setSales] = useState([]);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -32,10 +36,8 @@ export default function Sales() {
 
   useEffect(() => { load(); }, []);
 
-  const viewReceipt = async (id) => {
-    const res = await api.get(`/sales/${id}/receipt`, { responseType: "blob" });
-    const url = window.URL.createObjectURL(new Blob([res.data], { type: "application/pdf" }));
-    window.open(url, "_blank");
+  const viewReceipt = (id) => {
+    navigate(`/receipt/${id}`);
   };
 
   const printReceipt = async (id) => {
@@ -69,11 +71,11 @@ export default function Sales() {
             {sales.map((s) => (
               <tr key={s._id} className="border-t">
                 <td className="p-3">{s.receiptNo}</td>
-                <td className="p-3 text-gray-500">{new Date(s.createdAt).toLocaleString()}</td>
+                <td className="p-3 text-gray-500">{formatShopDate(s.createdAt, settings)} {formatShopTime(s.createdAt, settings)}</td>
                 <td className="p-3">{s.cashier?.name}</td>
                 <td className="p-3 text-gray-500">{s.customerName}</td>
                 <td className="p-3">{s.items.reduce((n, i) => n + i.quantity, 0)}</td>
-                <td className="p-3 font-medium">Rs. {s.total.toFixed(2)}</td>
+                <td className="p-3 font-medium">{formatMoney(s.total, settings)}</td>
                 <td className="p-3">
                   <span className={`text-xs px-2 py-0.5 rounded-full ${s.status === "refunded" ? "bg-red-100 text-red-600" : "bg-green-100 text-green-600"}`}>{s.status}</span>
                 </td>

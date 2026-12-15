@@ -1,21 +1,26 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
-import ThemeToggle from "../components/ThemeToggle.jsx";
 
 export default function Login() {
-  const { login } = useAuth();
+  const { login, loginWithPin } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({ email: "", password: "" });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [remember, setRemember] = useState(true);
+  const [pinMode, setPinMode] = useState(false);
+  const [employeeId, setEmployeeId] = useState("");
+  const [pin, setPin] = useState("");
+  const [showRecovery, setShowRecovery] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
     setLoading(true);
     try {
-      await login(form.email, form.password);
+      if (pinMode) await loginWithPin(employeeId, pin, remember);
+      else await login(form.email, form.password, remember);
       navigate("/pos");
     } catch (err) {
       setError(err.response?.data?.message || "Login failed");
@@ -25,81 +30,56 @@ export default function Login() {
   };
 
   return (
-    <div className="auth-page min-h-screen bg-white lg:grid lg:grid-cols-[1.05fr_0.95fr]">
-      <section className="relative hidden min-h-screen overflow-hidden bg-[#142D4E] px-12 py-10 text-white lg:flex lg:flex-col lg:justify-between xl:px-20">
-        <div className="absolute -right-36 -top-32 h-[34rem] w-[34rem] rounded-full border border-emerald-300/10" />
-        <div className="absolute -right-16 -top-12 h-[25rem] w-[25rem] rounded-full border border-emerald-300/10" />
-        <div className="absolute -bottom-48 -left-24 h-[34rem] w-[34rem] rounded-full bg-[#1B9A72]/15 blur-3xl" />
-        <div className="relative flex items-center gap-3">
-          <div className="grid h-11 w-11 place-items-center rounded-xl bg-[#1B9A72] font-black text-white">P</div>
-          <span className="text-sm font-bold tracking-wide">{import.meta.env.VITE_APP_NAME || "Shop POS"}</span>
+    <div className="auth-page min-h-screen bg-white lg:grid lg:grid-cols-2">
+      <section className="auth-hero relative hidden min-h-screen overflow-hidden px-10 py-8 lg:flex lg:flex-col lg:justify-between xl:px-16">
+        <div className="relative flex items-center gap-3 text-[#101a42]">
+          <svg viewBox="0 0 32 32" className="h-9 w-9 text-[#3979ed]" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 5h4l3.2 15.2a2 2 0 0 0 2 1.6h12.5a2 2 0 0 0 1.9-1.4L30 10H9"/><circle cx="13" cy="27" r="1.6"/><circle cx="25" cy="27" r="1.6"/></svg>
+          <div><span className="text-lg font-bold">Nexa POS</span><p className="text-xs text-slate-500">Smart Retail Management</p></div>
         </div>
         <div className="relative max-w-xl">
-          <p className="mb-5 text-xs font-semibold uppercase tracking-[0.22em] text-[#8de0bd]">A better way to run your store</p>
-          <h1 className="text-5xl font-semibold leading-[1.12] tracking-tight text-white xl:text-6xl">
-            Your whole shop,
-            <span className="block text-[#8de0bd]">in sync.</span>
+          <p className="mb-3 text-sm font-medium text-slate-600">Modern POS system for your business</p>
+          <h1 className="text-4xl font-semibold leading-[1.12] tracking-tight text-[#101a42] xl:text-5xl">
+            Smarter Sales.
+            <span className="block">Better Business.</span>
           </h1>
-          <p className="mt-6 max-w-md text-base leading-7 text-slate-300">
-            Sales, stock, customers and insights come together in one clear workspace.
-          </p>
-          <div className="mt-12 grid max-w-lg grid-cols-3 gap-3">
-            {["Checkout", "Inventory", "Insights"].map((item, index) => (
-              <div key={item} className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
-                <span className="mb-5 grid h-8 w-8 place-items-center rounded-lg bg-[#1B9A72]/20 text-xs font-bold text-[#8de0bd]">
-                  0{index + 1}
-                </span>
-                <span className="text-xs font-medium text-slate-200">{item}</span>
-              </div>
-            ))}
+          <div className="auth-retail-illustration mt-7 flex items-end justify-center gap-5 rounded-3xl px-4 pt-8">
+            <div className="printer">▤</div><div className="pos-screen"><span>▦</span><div className="mt-4 grid grid-cols-3 gap-2">{[1,2,3,4,5,6].map(x=><i key={x}/>)}</div></div><div className="scanner">▥</div>
           </div>
+          <div className="mt-5 flex justify-between text-[11px] font-medium text-[#27345b]"><span>ϟ &nbsp;Fast Checkout</span><span>♧ &nbsp;Secure & Reliable</span><span>▥ &nbsp;Powerful Reports</span></div>
         </div>
-        <p className="relative text-xs text-slate-500">A simple, secure workspace for your team.</p>
+        <p className="relative text-xs text-slate-500">Nexa POS &nbsp; v1.0.0 &nbsp; | &nbsp; Powered by Nexa Store</p>
       </section>
 
-      <section className="flex min-h-screen items-center justify-center bg-[#F8FAFC] px-5 py-12 sm:px-8">
-        <div className="absolute right-5 top-5 sm:right-8 sm:top-8">
-          <ThemeToggle />
-        </div>
-        <div className="w-full max-w-md">
+      <section className="flex min-h-screen items-center justify-center bg-white px-5 py-12 sm:px-8">
+        <div className="auth-card w-full max-w-md rounded-2xl border border-slate-100 bg-white px-7 py-8 sm:px-9">
           <div className="mb-9 lg:hidden">
-            <div className="mb-7 grid h-11 w-11 place-items-center rounded-xl bg-[#142D4E] font-black text-white">P</div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#1B9A72]">Store workspace</p>
+            <div className="mb-7 text-3xl font-bold text-[#3979ed]">Nexa POS</div>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3979ed]">Smart Retail Management</p>
           </div>
-          <p className="text-sm font-semibold text-[#1B9A72]">Welcome back</p>
-          <h2 className="mt-2 text-3xl font-semibold tracking-tight text-slate-900">Sign in to your account</h2>
-          <p className="mt-2 text-sm leading-6 text-slate-500">Enter your details to continue to your store.</p>
+          <div className="mb-3 text-center text-3xl text-[#3979ed]">▣</div>
+          <p className="text-center text-2xl font-semibold tracking-tight text-slate-900">Welcome Back!</p>
+          <p className="mt-1 text-center text-sm leading-6 text-slate-500">Please sign in to continue</p>
 
           <form onSubmit={handleSubmit} className="mt-8 space-y-5">
             {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
-            <label className="block space-y-2 text-sm font-medium text-slate-700">
-              Email address
-              <input
-                type="email"
-                placeholder="you@store.com"
-                autoComplete="email"
-                required
-                className="auth-input block w-full"
-                value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
-              />
-            </label>
-            <label className="block space-y-2 text-sm font-medium text-slate-700">
-              Password
-              <input
-                type="password"
-                placeholder="Enter your password"
-                autoComplete="current-password"
-                required
-                className="auth-input block w-full"
-                value={form.password}
-                onChange={(e) => setForm({ ...form, password: e.target.value })}
-              />
-            </label>
+            {pinMode ? <>
+              <label className="block space-y-2 text-sm font-medium text-slate-700">Employee email<input type="email" autoComplete="username" required className="auth-input block w-full" value={employeeId} onChange={(e)=>setEmployeeId(e.target.value)} placeholder="you@store.com" /></label>
+              <label className="block space-y-2 text-sm font-medium text-slate-700">Staff PIN<input type="password" inputMode="numeric" pattern="[0-9]{4,6}" maxLength={6} autoComplete="one-time-code" required className="auth-input block w-full tracking-[0.5em]" value={pin} onChange={(e)=>setPin(e.target.value.replace(/\D/g,""))} placeholder="••••" /></label>
+            </> : <>
+              <label className="block space-y-2 text-sm font-medium text-slate-700">Email address<input type="email" placeholder="you@store.com" autoComplete="email" required className="auth-input block w-full" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
+              <label className="block space-y-2 text-sm font-medium text-slate-700">Password<input type="password" placeholder="Enter your password" autoComplete="current-password" required className="auth-input block w-full" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></label>
+            </>}
+            <div className="flex items-center justify-between text-xs">
+              <label className="flex cursor-pointer items-center gap-2 text-slate-600"><input type="checkbox" checked={remember} onChange={(e)=>setRemember(e.target.checked)} className="h-4 w-4 rounded border-slate-300 text-brand focus:ring-brand"/>Remember Me</label>
+              <button type="button" onClick={()=>setShowRecovery(true)} className="font-medium text-brand">Forgot Password?</button>
+            </div>
             <button disabled={loading} className="auth-button w-full disabled:cursor-not-allowed disabled:opacity-60">
-              {loading ? "Signing in..." : "Sign in"}
+              {loading ? "Signing in..." : pinMode ? "Sign in with PIN" : "Login"}
             </button>
+            <div className="flex items-center gap-3 text-xs text-slate-400"><span className="h-px flex-1 bg-slate-200"/>OR<span className="h-px flex-1 bg-slate-200"/></div>
+            <button type="button" onClick={()=>{setPinMode((active)=>!active);setError("");}} className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700">▦ &nbsp;{pinMode?"Sign in with password":"Open with PIN"}</button>
           </form>
+          {showRecovery&&<div className="fixed inset-0 z-30 grid place-items-center bg-slate-900/35 p-4" onClick={()=>setShowRecovery(false)}><div role="dialog" aria-modal="true" aria-labelledby="recovery-title" className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl" onClick={(e)=>e.stopPropagation()}><h2 id="recovery-title" className="text-lg font-bold text-slate-900">Password help</h2><p className="mt-2 text-sm leading-6 text-slate-600">Ask your store administrator to reset your password. They can create a new password from Team Members.</p><button type="button" onClick={()=>setShowRecovery(false)} className="mt-5 w-full rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white">Got it</button></div></div>}
 
         </div>
       </section>
