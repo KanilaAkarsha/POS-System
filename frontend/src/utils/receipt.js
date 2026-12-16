@@ -1,12 +1,9 @@
 import api from "../api/axios.js";
 import { getBrowserTimeZone } from "./dateTime.js";
 
-export async function fetchReceiptPdf(id, { template, signal } = {}) {
-  const params = { timeZone: getBrowserTimeZone() };
-  if (template) params.template = template;
-
+async function requestPdf(request) {
   try {
-    const response = await api.get(`/sales/${id}/receipt`, { params, responseType: "blob", signal });
+    const response = await request();
     return new Blob([response.data], { type: "application/pdf" });
   } catch (error) {
     const data = error.response?.data;
@@ -20,4 +17,21 @@ export async function fetchReceiptPdf(id, { template, signal } = {}) {
     }
     throw new Error(message || "Could not generate the receipt PDF. Please try again.");
   }
+}
+
+export function fetchReceiptPdf(id, { template, signal } = {}) {
+  const params = { timeZone: getBrowserTimeZone() };
+  if (template) params.template = template;
+  return requestPdf(() => api.get(`/sales/${id}/receipt`, { params, responseType: "blob", signal }));
+}
+
+export function fetchReceiptPreviewPdf(settings = {}, { signal } = {}) {
+  return requestPdf(() => api.post("/shop-settings/receipt-preview", {
+    currencyCode: settings.currencyCode,
+    currencySymbol: settings.currencySymbol,
+    dateFormat: settings.dateFormat,
+    timeFormat: settings.timeFormat,
+    receiptTemplate: settings.receiptTemplate,
+    timeZone: getBrowserTimeZone(),
+  }, { responseType: "blob", signal }));
 }

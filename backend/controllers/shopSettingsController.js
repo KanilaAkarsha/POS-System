@@ -1,4 +1,7 @@
 import ShopSettings from "../models/ShopSettings.js";
+import { generateReceiptPDF } from "../utils/receipt.js";
+import { isValidReceiptTimeZone } from "../utils/receiptDateTime.js";
+import { resolveReceiptTemplate } from "../utils/receiptTemplate.js";
 import { validateShopSettingsUpdate } from "../utils/shopSettingsValidation.js";
 
 export const getShopSettings = async (req, res) => {
@@ -46,5 +49,62 @@ export const updateShopSettings = async (req, res) => {
     res.status(isValidationError ? 400 : 500).json({
       message: isValidationError ? error.message : "Could not save store details. Please try again.",
     });
+  }
+};
+
+export const getReceiptPreviewPDF = async (req, res) => {
+  try {
+    const body = req.body;
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return res.status(400).json({ message: "Receipt preview settings must be provided as an object." });
+    }
+
+    const timeZone = body.timeZone;
+    if (timeZone !== undefined && (typeof timeZone !== "string" || !isValidReceiptTimeZone(timeZone))) {
+      return res.status(400).json({ message: "Receipt preview time zone is invalid." });
+    }
+
+    const previewFields = ["currencyCode", "currencySymbol", "dateFormat", "timeFormat", "receiptTemplate"];
+    const draft = Object.fromEntries(previewFields
+      .filter((field) => Object.hasOwn(body, field))
+      .map((field) => [field, body[field]]));
+    const validation = Object.keys(draft).length
+      ? validateShopSettingsUpdate(draft)
+      : { valid: true, values: {} };
+    if (!validation.valid) return res.status(400).json({ message: validation.message });
+
+    const savedSettings = await ShopSettings.findOne({ key: "store" });
+    const shopSettings = {
+      ...(savedSettings?.toObject?.() || savedSettings || {}),
+      ...validation.values,
+      timeZone,
+    };
+    const receiptTemplate = resolveReceiptTemplate(shopSettings.receiptTemplate);
+    if (!receiptTemplate) return res.status(400).json({ message: "Unsupported receipt template." });
+
+    const amount = 100;
+    const sampleSale = {
+      receiptNo: "SAMPLE",
+      createdAt: new Date(),
+      items: [{ name: "Sample Product", price: amount, quantity: 1, subtotal: amount, lineDiscount: 0 }],
+      subtotal: amount,
+      discount: 0,
+      couponCode: "",
+      taxRate: 0,
+      taxAmount: 0,
+      total: amount,
+      paymentMethod: "cash",
+      amountPaid: amount,
+      change: 0,
+      status: "completed",
+      cashier: { name: "Sample Cashier" },
+      customerName: "Walk-in",
+      currencySymbol: shopSettings.currencySymbol || "Rs.",
+    };
+
+    generateReceiptPDF(sampleSale, res, { ...shopSettings, receiptTemplate });
+  } catch {
+    if (res.headersSent) return res.end();
+    res.status(500).json({ message: "Could not generate the receipt preview. Please try again." });
   }
 };

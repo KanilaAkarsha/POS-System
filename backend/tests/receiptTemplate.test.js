@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
 import express from "express";
+import jwt from "jsonwebtoken";
+import { inflateSync } from "node:zlib";
 import { once } from "node:events";
 import { test } from "node:test";
 import { getReceiptPDF } from "../controllers/saleController.js";
 import Sale from "../models/Sale.js";
 import ShopSettings from "../models/ShopSettings.js";
+import User from "../models/User.js";
+import shopSettingsRoutes from "../routes/shopSettingsRoutes.js";
 import { formatReceiptDateTime, isValidReceiptTimeZone } from "../utils/receiptDateTime.js";
 import { resolveReceiptTemplate } from "../utils/receiptTemplate.js";
 
@@ -15,6 +19,80 @@ const startReceiptServer = async (t) => {
   await once(server, "listening");
   t.after(() => new Promise((resolve) => server.close(resolve)));
   return `http://127.0.0.1:${server.address().port}/sales/test-sale/receipt`;
+};
+
+const startReceiptPreviewServer = async (t) => {
+  const app = express();
+  app.use(express.json());
+  app.use("/shop-settings", shopSettingsRoutes);
+  const server = app.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  return `http://127.0.0.1:${server.address().port}/shop-settings/receipt-preview`;
+};
+
+const withReceiptPreviewStore = async (callback) => {
+  const originalFindOne = ShopSettings.findOne;
+  const originalFindOneAndUpdate = ShopSettings.findOneAndUpdate;
+  const originalUserFindById = User.findById;
+  const originalSecret = process.env.JWT_SECRET;
+  const secret = "receipt-preview-tests-secret-that-is-long-enough";
+  const savedSettings = {
+    companyName: "Preview Shop",
+    address: "1 Main Street",
+    currencyCode: "LKR",
+    currencySymbol: "Rs.",
+    dateFormat: "MMM D, YYYY",
+    timeFormat: "12",
+    receiptTemplate: "modern",
+    billFooter: "Thank you",
+  };
+  let writeCount = 0;
+  process.env.JWT_SECRET = secret;
+  ShopSettings.findOne = async () => ({ ...savedSettings });
+  ShopSettings.findOneAndUpdate = async () => {
+    writeCount += 1;
+    throw new Error("Receipt previews must not persist settings");
+  };
+  User.findById = (id) => ({
+    select: async () => ({ _id: id, role: id === "cashier" ? "cashier" : "admin", active: true }),
+  });
+
+  try {
+    await callback({
+      savedSettings,
+      getWriteCount: () => writeCount,
+      token: (id = "admin") => jwt.sign({ id }, secret),
+    });
+  } finally {
+    ShopSettings.findOne = originalFindOne;
+    ShopSettings.findOneAndUpdate = originalFindOneAndUpdate;
+    User.findById = originalUserFindById;
+    if (originalSecret === undefined) delete process.env.JWT_SECRET;
+    else process.env.JWT_SECRET = originalSecret;
+  }
+};
+
+const postReceiptPreview = (url, token, settings) => fetch(url, {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${token}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify(settings),
+});
+
+const extractPdfText = (pdf) => {
+  const source = pdf.toString("latin1");
+  const textStreams = [];
+  for (const match of source.matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)) {
+    try {
+      textStreams.push(inflateSync(Buffer.from(match[1], "latin1")).toString("latin1"));
+    } catch {
+      // Ignore non-compressed streams; PDFKit's page text streams are compressed.
+    }
+  }
+  return textStreams.join(" ").replace(/<([\da-f]{2,})>/gi, (_match, hex) => Buffer.from(hex, "hex").toString("latin1"));
 };
 
 const withReceiptStore = async (sale, callback) => {
@@ -98,6 +176,70 @@ test("receipt endpoint generates each template and rejects an invalid time zone"
     const invalidResponse = await fetch(`${url}?timeZone=Not%2FA_Timezone`);
     assert.equal(invalidResponse.status, 400);
     assert.match((await invalidResponse.json()).message, /time zone/i);
+  });
+});
+
+test("receipt preview requires an admin and generates each draft template without saving preferences", async (t) => {
+  const url = await startReceiptPreviewServer(t);
+  await withReceiptPreviewStore(async ({ savedSettings, getWriteCount, token }) => {
+    const unauthenticated = await fetch(url, { method: "POST", body: "{}" });
+    assert.equal(unauthenticated.status, 401);
+    const cashierResponse = await postReceiptPreview(url, token("cashier"), { receiptTemplate: "compact" });
+    assert.equal(cashierResponse.status, 403);
+
+    const pdfs = [];
+    for (const receiptTemplate of ["modern", "compact", "detailed"]) {
+      const response = await postReceiptPreview(url, token(), {
+        currencyCode: "USD",
+        currencySymbol: "USD",
+        dateFormat: "YYYY-MM-DD",
+        timeFormat: "24",
+        receiptTemplate,
+        timeZone: "Asia/Colombo",
+      });
+      const pdf = Buffer.from(await response.arrayBuffer());
+      assert.equal(response.status, 200);
+      assert.match(response.headers.get("content-type"), /application\/pdf/);
+      assert.match(response.headers.get("content-disposition"), /receipt-SAMPLE\.pdf/);
+      assert.equal(pdf.subarray(0, 4).toString(), "%PDF");
+      assert.ok(pdf.length > 500);
+      const text = extractPdfText(pdf);
+      assert.match(text, /USD 100\.00/);
+      assert.match(text, /\d{4}-\d{2}-\d{2} \d{2}:\d{2}/);
+      pdfs.push(pdf);
+    }
+
+    assert.notDeepEqual(pdfs[0], pdfs[1]);
+    assert.notDeepEqual(pdfs[1], pdfs[2]);
+    assert.deepEqual(savedSettings, {
+      companyName: "Preview Shop",
+      address: "1 Main Street",
+      currencyCode: "LKR",
+      currencySymbol: "Rs.",
+      dateFormat: "MMM D, YYYY",
+      timeFormat: "12",
+      receiptTemplate: "modern",
+      billFooter: "Thank you",
+    });
+    assert.equal(getWriteCount(), 0);
+  });
+});
+
+test("receipt preview rejects invalid draft preferences and time zones without writes", async (t) => {
+  const url = await startReceiptPreviewServer(t);
+  await withReceiptPreviewStore(async ({ getWriteCount, token }) => {
+    for (const settings of [
+      { receiptTemplate: "landscape" },
+      { currencySymbol: "<script>" },
+      { dateFormat: "invalid" },
+      { receiptTemplate: "modern", timeZone: "Not/A_Timezone" },
+      { receiptTemplate: "modern", timeZone: 42 },
+    ]) {
+      const response = await postReceiptPreview(url, token(), settings);
+      assert.equal(response.status, 400);
+      assert.ok((await response.json()).message);
+    }
+    assert.equal(getWriteCount(), 0);
   });
 });
 

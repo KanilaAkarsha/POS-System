@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import PageHeader from "../components/PageHeader.jsx";
+import ReceiptPdfPreview from "../components/ReceiptPdfPreview.jsx";
 import api from "../api/axios.js";
 import { PageSkeleton } from "../components/Skeleton.jsx";
 import { useShopSettings } from "../context/ShopSettingsContext.jsx";
 import Icon from "../components/Icon.jsx";
+import { fetchReceiptPreviewPdf } from "../utils/receipt.js";
 import { buildSettingsSectionPayload, mergeSettingsSectionResponse } from "../utils/shopSettings.js";
 
 const emptySettings = {
@@ -45,6 +47,24 @@ export default function ShopSettings() {
   const [paymentMethodError, setPaymentMethodError] = useState("");
   const [activeTab, setActiveTab] = useState("Store Settings");
   const tabs = ["Store Settings", "Payment Methods", "Users & Roles", "Taxes & Fees", "System"];
+  const previewPreferences = useMemo(() => ({
+    currencyCode: settings.currencyCode,
+    currencySymbol: settings.currencySymbol,
+    dateFormat: settings.dateFormat,
+    timeFormat: settings.timeFormat,
+    receiptTemplate: settings.receiptTemplate,
+  }), [settings.currencyCode, settings.currencySymbol, settings.dateFormat, settings.timeFormat, settings.receiptTemplate]);
+  const [debouncedPreviewPreferences, setDebouncedPreviewPreferences] = useState(previewPreferences);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedPreviewPreferences(previewPreferences), 250);
+    return () => window.clearTimeout(timer);
+  }, [previewPreferences]);
+
+  const loadReceiptPreview = useCallback(
+    (signal) => fetchReceiptPreviewPdf(debouncedPreviewPreferences, { signal }),
+    [debouncedPreviewPreferences]
+  );
 
   const loadSettings = useCallback(async () => {
     setLoading(true);
@@ -228,9 +248,10 @@ export default function ShopSettings() {
         <label className="mt-5 flex items-center gap-2 text-sm"><input disabled={saving} type="checkbox" checked={settings.allowDiscounts} onChange={(event) => updateSetting("allowDiscounts", event.target.checked)} />Allow discounts and coupon codes</label>
         <button disabled={saving} className="mt-5 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white">{saving ? "Saving…" : "Save Tax & Discount"}</button>
       </form>}
-      {activeTab === "System" && <form onSubmit={save} className="max-w-3xl rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+      {activeTab === "System" && <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.05fr)_minmax(320px,.95fr)]">
+        <form onSubmit={save} className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
         <h2 className="text-lg font-bold text-slate-900">Regional & Receipt Preferences</h2>
-        <p className="mt-1 text-sm text-slate-500">Set the currency and date/time formats used in the POS and receipts. The interface is currently English-only; printing opens your browser’s print dialog.</p>
+        <p className="mt-1 text-sm text-slate-500">Set the currency and date/time formats used in the POS and receipts. The receipt preview updates as you edit; saving preferences remains separate.</p>
         {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
         {success && <p role="status" className="mt-3 text-sm text-emerald-700">{success}</p>}
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -245,7 +266,20 @@ export default function ShopSettings() {
           <label className="flex items-start gap-2 text-sm"><input disabled={saving || !settings.printReceipt} type="checkbox" checked={settings.autoPrint} onChange={(event) => updateSetting("autoPrint", event.target.checked)} /><span><span className="font-medium text-slate-800">Automatically open the receipt</span><span className="mt-0.5 block text-xs text-slate-500">Open the browser print dialog after each completed sale.</span></span></label>
         </div>
         <button disabled={saving} className="mt-5 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white">{saving ? "Saving…" : "Save Preferences"}</button>
-      </form>}
+        </form>
+        <aside className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <h2 className="text-base font-bold text-slate-900">Live receipt preview</h2>
+          <p className="mt-1 text-sm text-slate-500">Sample sale shown with your current draft preferences.</p>
+          <div className="mt-4">
+            <ReceiptPdfPreview
+              loadPdf={loadReceiptPreview}
+              previewKey={JSON.stringify(debouncedPreviewPreferences)}
+              title="Receipt preferences sample PDF preview"
+              loadingMessage="Updating receipt preview…"
+            />
+          </div>
+        </aside>
+      </div>}
     </>
   );
 }
