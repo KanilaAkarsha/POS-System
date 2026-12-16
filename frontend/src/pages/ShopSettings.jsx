@@ -39,6 +39,8 @@ export default function ShopSettings() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [newPaymentMethod, setNewPaymentMethod] = useState("");
+  const [paymentMethodError, setPaymentMethodError] = useState("");
   const [activeTab, setActiveTab] = useState("Store Settings");
   const tabs = ["Store Settings", "Payment Methods", "Users & Roles", "Taxes & Fees", "System"];
 
@@ -71,12 +73,38 @@ export default function ShopSettings() {
       const { data } = await api.put("/shop-settings", settings);
       setSettings({ ...emptySettings, ...data });
       setSharedSettings((current) => ({ ...current, ...data }));
-      setSuccess("Store details saved. They will appear on bills and receipts.");
+      setSuccess(activeTab === "Payment Methods" ? "Payment methods saved." : "Store details saved. They will appear on bills and receipts.");
     } catch (requestError) {
       setError(requestError.response?.data?.message || "Could not save store details.");
     } finally {
       setSaving(false);
     }
+  };
+
+  const addPaymentMethod = () => {
+    const method = newPaymentMethod.trim();
+    if (!method) return setPaymentMethodError("Enter a payment method name.");
+    if (method.length > 40) return setPaymentMethodError("Payment method names must be 40 characters or fewer.");
+    if (method.toLowerCase() === "split") return setPaymentMethodError("Split is reserved for the checkout payment option.");
+    if (settings.paymentMethods.some((existing) => existing.toLowerCase() === method.toLowerCase())) {
+      return setPaymentMethodError("That payment method already exists.");
+    }
+    setSettings((current) => ({ ...current, paymentMethods: [...current.paymentMethods, method] }));
+    setNewPaymentMethod("");
+    setPaymentMethodError("");
+    setError("");
+    setSuccess("");
+  };
+
+  const removePaymentMethod = (method) => {
+    if (settings.paymentMethods.length <= 1) {
+      setPaymentMethodError("At least one payment method must remain enabled.");
+      return;
+    }
+    setSettings((current) => ({ ...current, paymentMethods: current.paymentMethods.filter((item) => item !== method) }));
+    setPaymentMethodError("");
+    setError("");
+    setSuccess("");
   };
 
   if (loading) {
@@ -148,9 +176,12 @@ export default function ShopSettings() {
         </aside>
       </div>}
       {activeTab === "Payment Methods" && <form onSubmit={save} className="max-w-3xl rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
-        <h2 className="text-lg font-bold text-slate-900">Payment Methods</h2><p className="mt-1 text-sm text-slate-500">Choose which tenders cashiers can accept during checkout.</p>
+        <h2 className="text-lg font-bold text-slate-900">Payment Methods</h2><p className="mt-1 text-sm text-slate-500">Add or remove the tenders cashiers can accept during checkout.</p>
         {error&&<p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}{success&&<p role="status" className="mt-3 text-sm text-emerald-700">{success}</p>}
-        <div className="mt-5 grid gap-3 sm:grid-cols-3">{[{id:"cash",title:"Cash",detail:"Cash received from customer"},{id:"card",title:"Credit Card",detail:"Card terminal payment"},{id:"other",title:"Other",detail:"Alternative payment"}].map((method)=><label key={method.id} className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-4"><input type="checkbox" checked={settings.paymentMethods.includes(method.id)} onChange={(e)=>setSettings({...settings,paymentMethods:e.target.checked?[...settings.paymentMethods,method.id]:settings.paymentMethods.filter((item)=>item!==method.id)})}/><span><strong className="block text-sm">{method.title}</strong><span className="mt-1 block text-xs text-slate-500">{method.detail}</span></span></label>)}</div>
+        <div className="mt-5 space-y-2">{settings.paymentMethods.map((method)=><div key={method} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 px-4 py-3"><span className="min-w-0 truncate text-sm font-semibold text-slate-800">{method === "cash" ? "Cash" : method === "card" ? "Credit Card" : method === "other" ? "Other" : method}</span><button type="button" disabled={settings.paymentMethods.length <= 1} onClick={()=>removePaymentMethod(method)} aria-label={`Remove ${method} payment method`} title={settings.paymentMethods.length <= 1 ? "At least one payment method must remain" : `Remove ${method}`} className="shrink-0 rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50">Remove</button></div>)}</div>
+        {settings.paymentMethods.length <= 1 && <p className="mt-2 text-xs text-slate-500">Keep at least one payment method enabled.</p>}
+        <div className="mt-5 flex flex-col gap-2 sm:flex-row"><input aria-label="New payment method name" maxLength={40} value={newPaymentMethod} onChange={(event)=>{setNewPaymentMethod(event.target.value);setPaymentMethodError("");}} onKeyDown={(event)=>{if(event.key==="Enter"){event.preventDefault();addPaymentMethod();}}} placeholder="e.g. Mobile wallet" className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2.5 text-sm"/><button type="button" onClick={addPaymentMethod} className="rounded-xl border border-brand px-4 py-2.5 text-sm font-semibold text-brand">Add method</button></div>
+        {paymentMethodError&&<p role="alert" className="mt-2 text-sm text-red-600">{paymentMethodError}</p>}
         <button disabled={saving} className="mt-5 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white">{saving?"Saving…":"Save Payment Methods"}</button>
       </form>}
       {activeTab === "Users & Roles" && <section className="max-w-3xl rounded-2xl border border-slate-200 bg-white p-5 sm:p-6"><h2 className="text-lg font-bold text-slate-900">Users & Roles</h2><p className="mt-1 text-sm text-slate-500">Invite team members, assign roles, create staff PINs, and reset passwords.</p><Link to="/users" className="mt-5 inline-flex rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white">Manage Team Members</Link></section>}

@@ -1,5 +1,5 @@
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import api from "../api/axios.js";
 import { BrandLockup, BrandMark } from "./Brand.jsx";
 import Icon from "./Icon.jsx";
@@ -25,6 +25,7 @@ export default function Layout({ children }) {
   const { settings } = useShopSettings();
   const navigate = useNavigate();
   const location = useLocation();
+  const navRef = useRef(null);
   const [shift, setShift] = useState(null);
   const [shiftDialog, setShiftDialog] = useState(false);
   const [cashCount, setCashCount] = useState("");
@@ -34,6 +35,20 @@ export default function Layout({ children }) {
   useEffect(() => {
     api.get("/shifts/current").then(({ data }) => setShift(data)).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    const nav = navRef.current;
+    const activeLink = nav?.querySelector('[aria-current="page"]');
+    if (!nav || !activeLink) return;
+
+    const navRect = nav.getBoundingClientRect();
+    const linkRect = activeLink.getBoundingClientRect();
+    if (linkRect.left < navRect.left) {
+      nav.scrollTo({ left: nav.scrollLeft + linkRect.left - navRect.left, behavior: "smooth" });
+    } else if (linkRect.right > navRect.right) {
+      nav.scrollTo({ left: nav.scrollLeft + linkRect.right - navRect.right, behavior: "smooth" });
+    }
+  }, [location.pathname]);
 
   const submitShift = async (event) => {
     event.preventDefault();
@@ -85,10 +100,10 @@ export default function Layout({ children }) {
 
   return (
     <div className="flex min-h-screen flex-col lg:flex-row">
-      <aside className="app-sidebar z-10 flex w-full flex-col border-b lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-r">
-        <BrandLockup subtitle="Store management" className="px-4 py-4 lg:px-6 lg:py-6" />
+      <aside className="app-sidebar z-10 flex w-full flex-col border-b lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 lg:overflow-y-auto lg:border-b-0 lg:border-r">
+        <BrandLockup subtitle="Store management" className="shrink-0 px-4 py-4 lg:px-6 lg:py-6" />
 
-        <nav aria-label="Main navigation" className="app-mobile-nav flex items-center gap-1 overflow-x-auto px-3 pb-3 lg:min-h-0 lg:flex-1 lg:flex-col lg:items-stretch lg:gap-1.5 lg:overflow-y-auto lg:px-4 lg:py-3">
+        <nav ref={navRef} aria-label="Main navigation" className="app-mobile-nav flex items-center gap-1 overflow-x-auto px-3 pb-3 lg:flex-none lg:flex-col lg:items-stretch lg:gap-1.5 lg:overflow-visible lg:px-4 lg:py-3">
           <p className="app-sidebar-label hidden px-3 pb-2 pt-1 text-[10px] font-semibold uppercase tracking-[0.18em] lg:block">
             Workspace
           </p>
@@ -103,7 +118,7 @@ export default function Layout({ children }) {
           )}
         </nav>
 
-        <div className="app-sidebar-profile-wrap hidden border-t p-4 lg:block">
+        <div className="app-sidebar-profile-wrap hidden shrink-0 border-t p-4 lg:block">
           <div className="mb-3 rounded-xl border border-slate-200 bg-white p-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-700">Cash register</span>
@@ -128,7 +143,7 @@ export default function Layout({ children }) {
               title="Log out"
               className="app-sidebar-logout rounded-lg p-2"
             >
-              ↗
+              <Icon name="logout" className="h-4 w-4" />
             </button>
           </div>
         </div>
@@ -146,7 +161,7 @@ export default function Layout({ children }) {
             <span className="app-header-datetime hidden items-center gap-2 text-xs xl:flex">{formatShopDate(new Date(), settings)}<span aria-hidden="true" className="app-header-date-separator">·</span>{formatShopTime(new Date(), settings)}</span>
             <span className="app-header-avatar grid h-8 w-8 shrink-0 place-items-center rounded-full text-[11px] font-bold">{initials}</span>
             <span className="app-header-user hidden max-w-36 truncate text-xs font-medium sm:inline">{displayName}</span>
-            <button onClick={handleLogout} aria-label="Log out" title="Log out" className="app-header-logout rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-500 hover:bg-slate-100 hover:text-red-600">Log out</button>
+            <button onClick={handleLogout} aria-label="Log out" title="Log out" className="app-header-logout rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-500 hover:bg-slate-100 hover:text-red-600"><Icon name="logout" className="h-4 w-4 sm:hidden" /><span className="hidden sm:inline">Log out</span></button>
           </div>
         </header>
         <main className="min-w-0 p-4 sm:p-6 lg:p-8">{children}</main>

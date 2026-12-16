@@ -4,6 +4,7 @@ import Product from "../models/Product.js";
 import Customer from "../models/Customer.js";
 import ShopSettings from "../models/ShopSettings.js";
 import { generateReceiptPDF } from "../utils/receipt.js";
+import { validateSalePaymentMethods } from "../utils/paymentMethods.js";
 
 // 1 loyalty point earned per Rs. 100 spent; 1 point redeemable for Rs. 1 off
 const POINTS_EARN_RATE = 100;
@@ -55,7 +56,8 @@ export const createSale = async (req, res) => {
       .filter((p) => Number(p.amount) > 0)
       .map((p) => ({ method: p.method, amount: Number(p.amount) }));
     if (payments.length === 0) throw new Error("At least one payment is required");
-    if (payments.some((payment) => !enabledPaymentMethods.includes(payment.method))) throw new Error("A selected payment method is disabled in store settings");
+    const paymentMethodError = validateSalePaymentMethods(payments, enabledPaymentMethods);
+    if (paymentMethodError) throw new Error(paymentMethodError);
 
     const totalPaid = payments.reduce((sum, p) => sum + p.amount, 0);
     const resolvedPaymentMethod = payments.length > 1 ? "split" : payments[0].method;

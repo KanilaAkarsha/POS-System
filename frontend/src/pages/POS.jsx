@@ -7,6 +7,8 @@ import api, { resolveAssetUrl } from "../api/axios.js";
 import { printPdfBlob } from "../utils/printing.js";
 import { Skeleton } from "../components/Skeleton.jsx";
 
+const paymentMethodLabel = (method) => method === "cash" ? "Cash" : method === "card" ? "Credit Card" : method === "other" ? "Other" : method;
+
 export default function POS() {
   const navigate = useNavigate();
   const [products, setProducts] = useState([]);
@@ -329,17 +331,17 @@ export default function POS() {
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(310px,.8fr)]">
           <section className="space-y-3">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {[...(shopConfig.paymentMethods || ["cash","card","other"]).map((id)=>({id,label:id==="card"?"Credit Card":id[0].toUpperCase()+id.slice(1),icon:id==="cash"?"＄":id==="card"?"▣":"⋯"})),...((shopConfig.paymentMethods||[]).length>1?[{id:"split",label:"Split Payment",icon:"⇄"}]:[])].map((item) => {
+              {[...(shopConfig.paymentMethods || ["cash","card","other"]).map((id)=>({id,label:paymentMethodLabel(id),icon:id==="cash"?"＄":id==="card"?"▣":"⋯"})),...((shopConfig.paymentMethods||[]).length>1?[{id:"split",label:"Split Payment",icon:"⇄"}]:[])].map((item) => {
                 const active = item.id === "split" ? payments.length > 1 : payments.length === 1 && payments[0].method === item.id;
                 return <button key={item.id} type="button" onClick={() => item.id === "split" ? setPayments([{method:shopConfig.paymentMethods?.[0]||"cash",amount:(total/2).toFixed(2)},{method:shopConfig.paymentMethods?.[1]||shopConfig.paymentMethods?.[0]||"cash",amount:(total/2).toFixed(2)}]) : setPayments([{method:item.id,amount:total.toFixed(2)}])} className={`rounded-xl border px-3 py-3 text-sm font-semibold ${active ? "border-brand bg-brand text-white" : "border-slate-200 bg-white text-slate-700"}`}><span className="mr-2">{item.icon}</span>{item.label}</button>;
               })}
             </div>
             <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-              <h2 className="text-lg font-bold text-slate-900">{payments.length > 1 ? "Split Payment" : payments[0]?.method === "card" ? "Card Payment" : payments[0]?.method === "other" ? "Other Payment" : "Cash Payment"}</h2>
+              <h2 className="text-lg font-bold text-slate-900">{payments.length > 1 ? "Split Payment" : `${paymentMethodLabel(payments[0]?.method)} Payment`}</h2>
               <p className="mt-1 text-sm text-slate-500">{payments[0]?.method === "card" ? "Enter the amount charged to the card." : "Enter the amount received from the customer."}</p>
               <div className="mt-4 space-y-3">
                 {payments.map((payment, index) => <div key={index} className="flex items-center gap-3">
-                  {payments.length > 1 && <SelectInput value={payment.method} onChange={(method) => updatePaymentLine(index,{method})} aria-label={`Payment method ${index+1}`} className="w-36" options={(shopConfig.paymentMethods||["cash","card","other"]).map((method)=>({value:method,label:method[0].toUpperCase()+method.slice(1)}))} />}
+                  {payments.length > 1 && <SelectInput value={payment.method} onChange={(method) => updatePaymentLine(index,{method})} aria-label={`Payment method ${index+1}`} className="w-36" options={(shopConfig.paymentMethods||["cash","card","other"]).map((method)=>({value:method,label:paymentMethodLabel(method)}))} />}
                   <label className="flex min-w-0 flex-1 items-center rounded-xl border border-slate-200 px-4 py-2 text-2xl font-semibold text-slate-900"><span className="mr-2 text-base text-slate-400">{shopConfig.currencySymbol||"Rs."}</span><input aria-label={`Amount for payment ${index+1}`} type="number" min="0" step="0.01" value={payment.amount} onChange={(e)=>updatePaymentLine(index,{amount:e.target.value})} className="w-full border-0 bg-transparent p-0 text-2xl focus:ring-0" /></label>
                   {payments.length > 1 && <button type="button" onClick={()=>removePaymentLine(index)} className="text-sm text-red-600">Remove</button>}
                 </div>)}

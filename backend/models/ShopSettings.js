@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { DEFAULT_PAYMENT_METHODS, validatePaymentMethodList } from "../utils/paymentMethods.js";
 
 const shopSettingsSchema = new mongoose.Schema(
   {
@@ -14,7 +15,14 @@ const shopSettingsSchema = new mongoose.Schema(
     taxRate: { type: Number, default: 0, min: 0, max: 100 },
     defaultDiscount: { type: Number, default: 0, min: 0, max: 100 },
     allowDiscounts: { type: Boolean, default: true },
-    paymentMethods: { type: [String], enum: ["cash", "card", "other"], default: ["cash", "card", "other"] },
+    paymentMethods: {
+      type: [{ type: String, trim: true, minlength: 1, maxlength: 40 }],
+      default: DEFAULT_PAYMENT_METHODS,
+      validate: {
+        validator: (methods) => validatePaymentMethodList(methods).valid,
+        message: "Payment methods must be unique, non-empty names and cannot include Split.",
+      },
+    },
     couponCode: { type: String, default: "", trim: true, uppercase: true },
     couponDiscountType: { type: String, enum: ["percent", "amount"], default: "percent" },
     couponDiscountValue: { type: Number, default: 0, min: 0 },

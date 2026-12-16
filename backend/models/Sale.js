@@ -17,7 +17,7 @@ const saleItemSchema = new mongoose.Schema(
 
 const paymentLineSchema = new mongoose.Schema(
   {
-    method: { type: String, enum: ["cash", "card", "other"], required: true },
+    method: { type: String, required: true, trim: true },
     amount: { type: Number, required: true, min: 0 },
   },
   { _id: false }
@@ -35,7 +35,7 @@ const saleSchema = new mongoose.Schema(
     currencyCode: { type: String, default: "LKR" },
     currencySymbol: { type: String, default: "Rs." },
     total: { type: Number, required: true },
-    paymentMethod: { type: String, enum: ["cash", "card", "other", "split"], default: "cash" },
+    paymentMethod: { type: String, default: "cash", trim: true },
     payments: [paymentLineSchema],
     amountPaid: { type: Number, required: true },
     change: { type: Number, default: 0 },

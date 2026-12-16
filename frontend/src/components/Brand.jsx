@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-const flaticonMark = "https://cdn-icons-png.flaticon.com/512/12689/12689764.png";
+const flaticonMark = "/ka-pos-icon.png";
 
 export function BrandMark({ className = "h-10 w-10" }) {
   const [iconFailed, setIconFailed] = useState(false);

@@ -847,27 +847,27 @@ main table th {
 .app-header-date-separator { color: var(--color-border); }
 .app-header-avatar { background: color-mix(in srgb, var(--color-primary) 13%, var(--color-card)); color: var(--color-primary-dark); }
 .app-header-logout:hover { background: var(--slate-100); color: var(--color-error); }
-.page-heading-mark { width: 40px; min-height: 40px; flex-basis: 40px; border-radius: 12px; background: #e9efff; }
-.page-heading-mark { display: grid; place-items: center; color: #3979ed; }
+.page-heading-mark { width: 40px; min-height: 40px; flex-basis: 40px; border-radius: 12px; background: color-mix(in srgb, var(--color-primary) 12%, var(--color-card)); }
+.page-heading-mark { display: grid; place-items: center; color: var(--color-primary); }
 .page-heading-eyebrow { display: none; }
-main .page-heading h1 { color: #101a42; font-size: clamp(1.45rem, 2.2vw, 1.8rem); }
-.page-heading-eyebrow { color: #3979ed; }
-.page-heading-description { color: #66708a; }
+main .page-heading h1 { color: var(--color-text); font-size: clamp(1.45rem, 2.2vw, 1.8rem); }
+.page-heading-eyebrow { color: var(--color-primary); }
+.page-heading-description { color: var(--color-muted); }
 main .bg-white { box-shadow: 0 1px 4px rgba(25, 39, 79, .045); }
-.auth-hero { background: radial-gradient(ellipse at 75% 25%, #eef2ff, transparent 55%), linear-gradient(135deg,#fff 10%,#f7f8ff 100%); }
-.auth-hero h1 { color: #101a42 !important; }
-.auth-hero p { color: #66708a; }
-.auth-hero > div:first-child { color: #101a42; }
+.auth-hero { background: radial-gradient(ellipse at 75% 25%, color-mix(in srgb, var(--color-primary) 12%, transparent), transparent 55%), var(--color-background); }
+.auth-hero h1 { color: var(--color-text) !important; }
+.auth-hero p { color: var(--color-muted); }
+.auth-hero > div:first-child { color: var(--color-text); }
 .auth-card { box-shadow: 0 16px 50px rgba(23,40,89,.055); }
 .auth-button:hover:not(:disabled) { background: #2864d3; }
-main input, main textarea, main select { border-color: #e5e8f1; }
+main input, main textarea, main select { border-color: var(--color-border); }
 main table { border-collapse: collapse; }
-main table thead { background: #f5f6fb; color: #747d96; }
-main table tbody tr { border-color: #edf0f5; }
-main table tbody tr:hover { background: #fafbfe; }
+main table thead { background: var(--slate-100); color: var(--color-muted); }
+main table tbody tr { border-color: var(--color-border); }
+main table tbody tr:hover { background: var(--slate-50); }
 main table th { padding-top: .8rem; padding-bottom: .8rem; font-weight: 600; }
 main table td { padding-top: .75rem; padding-bottom: .75rem; }
-.receipt-paper { border: 1px solid #eef0f4; }
+.receipt-paper { border: 1px solid var(--color-border); }
 
 @media (max-width: 639px) {
   main .page-heading {

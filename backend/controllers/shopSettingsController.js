@@ -1,4 +1,5 @@
 import ShopSettings from "../models/ShopSettings.js";
+import { validatePaymentMethodList } from "../utils/paymentMethods.js";
 
 export const getShopSettings = async (req, res) => {
   try {
@@ -29,16 +30,17 @@ export const updateShopSettings = async (req, res) => {
   ];
   const values = {};
   for (const field of fields) {
-    if (typeof req.body[field] === "string") values[field] = req.body[field].trim();
+    if (field === "paymentMethods" && Object.hasOwn(req.body, field)) {
+      const validation = validatePaymentMethodList(req.body[field]);
+      if (!validation.valid) return res.status(400).json({ message: validation.message });
+      values[field] = validation.methods;
+    }
+    else if (typeof req.body[field] === "string") values[field] = req.body[field].trim();
     else if (["taxRate", "defaultDiscount", "couponDiscountValue"].includes(field) && Number.isFinite(Number(req.body[field]))) values[field] = Number(req.body[field]);
     else if (["allowDiscounts", "printReceipt", "autoPrint"].includes(field) && typeof req.body[field] === "boolean") values[field] = req.body[field];
-    else if (field === "paymentMethods" && Array.isArray(req.body[field])) values[field] = req.body[field].filter((method) => ["cash", "card", "other"].includes(method));
   }
   if (!values.companyName) {
     return res.status(400).json({ message: "Company name is required." });
-  }
-  if (Array.isArray(values.paymentMethods) && values.paymentMethods.length === 0) {
-    return res.status(400).json({ message: "Enable at least one payment method." });
   }
 
   try {

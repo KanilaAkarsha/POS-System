@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import Layout from "../components/Layout.jsx";
 import PageHeader from "../components/PageHeader.jsx";
+import Icon from "../components/Icon.jsx";
 import api from "../api/axios.js";
 import { formatMoney, formatShopDate, useShopSettings } from "../context/ShopSettingsContext.jsx";
 
@@ -108,7 +109,7 @@ export default function Customers() {
           <div className="space-y-2">
             {loading&&Array.from({length:5},(_,index)=><div key={index} className="h-[76px] animate-pulse rounded-2xl border border-slate-200 bg-white" />)}
             {!loading&&visibleCustomers.map((c)=><button key={c._id} onClick={()=>viewHistory(c)} className={`flex w-full items-center gap-3 rounded-2xl border bg-white p-3 text-left transition hover:border-brand/40 sm:p-4 ${selected?._id===c._id?"border-brand bg-blue-50":"border-slate-200"}`}>
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-blue-50 text-xl text-brand">♟</span><span className="min-w-0 flex-1"><strong className="block truncate text-sm text-slate-900">{c.name}</strong><span className="mt-1 block text-xs text-slate-500">{c.phone}</span></span><span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-brand">{c.totalSpent>=1000?"★ VIP":c.totalSpent?"Regular":"New"}</span><span className="text-xl text-slate-400">›</span>
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-blue-50 text-brand"><Icon name="customers" className="h-5 w-5" /></span><span className="min-w-0 flex-1"><strong className="block truncate text-sm text-slate-900">{c.name}</strong><span className="mt-1 block text-xs text-slate-500">{c.phone}</span></span><span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-brand">{c.totalSpent>=1000?"★ VIP":c.totalSpent?"Regular":"New"}</span><span className="text-xl text-slate-400">›</span>
             </button>)}
             {loadError&&<p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-700">{loadError}</p>}
             {!loading&&!loadError&&!visibleCustomers.length&&<p className="rounded-2xl border bg-white p-6 text-sm text-slate-500">No customers found.</p>}
@@ -117,7 +118,7 @@ export default function Customers() {
         <aside className="h-fit rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
           {!selected?<div className="py-10 text-center text-sm text-slate-500">Select a customer to view their details.</div>:<>
             <div className="flex items-center justify-between"><h2 className="text-lg font-bold text-slate-900">Customer Details</h2><button onClick={()=>edit(selected)} className="rounded-xl bg-slate-50 px-3 py-2 text-sm font-semibold text-brand">✎ Edit</button></div>
-            <div className="my-4 flex items-center gap-3 border-b border-slate-100 pb-4"><span className="grid h-20 w-20 place-items-center rounded-full bg-blue-50 text-4xl text-brand">♟</span><div><h3 className="text-lg font-bold">{selected.name}</h3><p className="text-sm text-slate-500">Customer ID: #{selected._id.slice(-6).toUpperCase()}</p><span className="mt-2 inline-flex rounded-full bg-blue-50 px-2 py-1 text-xs font-semibold text-brand">{selected.totalSpent>=1000?"★ VIP":"Regular"}</span></div></div>
+            <div className="my-4 flex items-center gap-3 border-b border-slate-100 pb-4"><span className="grid h-20 w-20 shrink-0 place-items-center rounded-full bg-blue-50 text-brand"><Icon name="customers" className="h-9 w-9" /></span><div className="min-w-0"><h3 className="text-lg font-bold">{selected.name}</h3><p className="text-sm text-slate-500">Customer ID: #{selected._id.slice(-6).toUpperCase()}</p><span className="mt-2 inline-flex rounded-full bg-blue-50 px-2 py-1 text-xs font-semibold text-brand">{selected.totalSpent>=1000?"★ VIP":"Regular"}</span></div></div>
             <div className="space-y-2 border-b border-slate-100 pb-4 text-sm text-slate-600"><p>☎ &nbsp;{selected.phone}</p><p>✉ &nbsp;{selected.email||"No email on file"}</p></div>
             <div className="my-4 grid grid-cols-3 divide-x rounded-xl bg-blue-50 py-3 text-center"><div><p className="text-xs text-slate-500">Purchases</p><strong>{history.length}</strong></div><div><p className="text-xs text-slate-500">Total Spent</p><strong className="text-xs sm:text-sm">{money(selected.totalSpent)}</strong></div><div><p className="text-xs text-slate-500">Points</p><strong>{selected.loyaltyPoints||0}</strong></div></div>
             <div className="mb-2 flex items-center justify-between"><h3 className="font-bold text-slate-900">Purchase History</h3><button onClick={()=>viewHistory(selected)} className="text-xs font-semibold text-brand">Refresh →</button></div>
