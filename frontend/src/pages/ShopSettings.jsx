@@ -230,7 +230,7 @@ export default function ShopSettings() {
       </form>}
       {activeTab === "System" && <form onSubmit={save} className="max-w-3xl rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
         <h2 className="text-lg font-bold text-slate-900">Regional & Receipt Preferences</h2>
-        <p className="mt-1 text-sm text-slate-500">Set the currency and date/time formats used in the POS and receipts. The interface is currently English-only; printing uses your browser’s print dialog.</p>
+        <p className="mt-1 text-sm text-slate-500">Set the currency and date/time formats used in the POS and receipts. The interface is currently English-only; printing opens your browser’s print dialog.</p>
         {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
         {success && <p role="status" className="mt-3 text-sm text-emerald-700">{success}</p>}
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -239,6 +239,10 @@ export default function ShopSettings() {
           <label className="space-y-1 text-sm font-medium">Date Format<select disabled={saving} value={settings.dateFormat} onChange={(event) => updateSetting("dateFormat", event.target.value)} className="w-full rounded-xl border px-3 py-2.5"><option value="MMM D, YYYY">Dec 15, 2026</option><option value="DD/MM/YYYY">15/12/2026</option><option value="YYYY-MM-DD">2026-12-15</option></select></label>
           <label className="space-y-1 text-sm font-medium">Time Format<select disabled={saving} value={settings.timeFormat} onChange={(event) => updateSetting("timeFormat", event.target.value)} className="w-full rounded-xl border px-3 py-2.5"><option value="12">12 Hours</option><option value="24">24 Hours</option></select></label>
           <label className="space-y-1 text-sm font-medium sm:col-span-2">Receipt Template<select disabled={saving} value={settings.receiptTemplate} onChange={(event) => updateSetting("receiptTemplate", event.target.value)} className="w-full rounded-xl border px-3 py-2.5"><option value="modern">Modern</option><option value="compact">Compact</option><option value="detailed">Detailed</option></select></label>
+        </div>
+        <div className="mt-5 space-y-3 border-t border-slate-100 pt-4">
+          <label className="flex items-start gap-2 text-sm"><input disabled={saving} type="checkbox" checked={settings.printReceipt} onChange={(event) => updateSetting("printReceipt", event.target.checked)} /><span><span className="font-medium text-slate-800">Enable receipt printing</span><span className="mt-0.5 block text-xs text-slate-500">Show receipt printing after a sale.</span></span></label>
+          <label className="flex items-start gap-2 text-sm"><input disabled={saving || !settings.printReceipt} type="checkbox" checked={settings.autoPrint} onChange={(event) => updateSetting("autoPrint", event.target.checked)} /><span><span className="font-medium text-slate-800">Automatically open the receipt</span><span className="mt-0.5 block text-xs text-slate-500">Open the browser print dialog after each completed sale.</span></span></label>
         </div>
         <button disabled={saving} className="mt-5 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white">{saving ? "Saving…" : "Save Preferences"}</button>
       </form>}

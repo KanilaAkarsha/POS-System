@@ -6,7 +6,7 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import Product from "../models/Product.js";
-import { uploadImage } from "../controllers/productController.js";
+import { deleteImage, uploadImage } from "../controllers/productController.js";
 import { uploadProductImageFile } from "../middleware/upload.js";
 
 const uploadDir = path.join(process.cwd(), "uploads", "products");
@@ -14,6 +14,7 @@ const uploadDir = path.join(process.cwd(), "uploads", "products");
 const startUploadServer = async (t) => {
   const app = express();
   app.post("/products/:id/image", uploadProductImageFile, uploadImage);
+  app.delete("/products/:id/image", deleteImage);
   app.use((err, req, res, next) => {
     res.status(500).json({ message: "Server error" });
   });
@@ -27,7 +28,7 @@ const startUploadServer = async (t) => {
 const postImage = async (baseUrl, productId, filename, content = "image data") => {
   const form = new FormData();
   form.append("image", new Blob([content], { type: "image/png" }), filename);
-  return fetch(`${baseUrl}/products/${productId}/image`, { method: "POST", body: form });
+  return fetch(`${baseUrl}/products/${encodeURIComponent(productId)}/image`, { method: "POST", body: form });
 };
 
 const withProduct = async (product, callback) => {
@@ -136,5 +137,90 @@ test("failed product saves keep the old image and remove the replacement", async
     });
   } finally {
     await fs.rm(oldPath, { force: true });
+  }
+});
+
+test("upload filenames cannot escape the product image directory through a product ID", async (t) => {
+  const baseUrl = await startUploadServer(t);
+  const productId = `../outside-${randomUUID()}`;
+  let uploadedPath;
+  const product = {
+    _id: productId,
+    name: "Test product",
+    imageUrl: null,
+    async save() { return this; },
+  };
+
+  try {
+    await withProduct(product, async () => {
+      const response = await postImage(baseUrl, productId, "product.png");
+      const body = await response.json();
+      uploadedPath = body.imageUrl
+        ? path.resolve(process.cwd(), body.imageUrl.replace(/^\//, ""))
+        : null;
+
+      assert.equal(response.status, 200);
+      assert.match(body.imageUrl, /^\/uploads\/products\//);
+      const filename = body.imageUrl.slice("/uploads/products/".length);
+      assert.equal(path.basename(filename), filename);
+      assert.equal(path.dirname(uploadedPath), uploadDir);
+    });
+  } finally {
+    if (uploadedPath) await fs.rm(uploadedPath, { force: true });
+  }
+});
+
+test("replacing an image does not remove a file referenced by a traversal URL", async (t) => {
+  const baseUrl = await startUploadServer(t);
+  const productId = `test-${randomUUID()}`;
+  const sentinelPath = path.join(process.cwd(), `image-cleanup-sentinel-${randomUUID()}.txt`);
+  let uploadedPath;
+  await fs.writeFile(sentinelPath, "keep this unrelated file");
+  const product = {
+    _id: productId,
+    name: "Test product",
+    imageUrl: `/uploads/products/../../${path.basename(sentinelPath)}`,
+    async save() { return this; },
+  };
+
+  try {
+    await withProduct(product, async () => {
+      const response = await postImage(baseUrl, productId, "replacement.png");
+      const body = await response.json();
+      uploadedPath = path.resolve(process.cwd(), body.imageUrl.replace(/^\//, ""));
+
+      assert.equal(response.status, 200);
+      assert.equal((await fs.readFile(sentinelPath, "utf8")), "keep this unrelated file");
+      assert.equal(path.dirname(uploadedPath), uploadDir);
+    });
+  } finally {
+    if (uploadedPath) await fs.rm(uploadedPath, { force: true });
+    await fs.rm(sentinelPath, { force: true });
+  }
+});
+
+test("deleting an image leaves files outside the product image directory untouched", async (t) => {
+  const baseUrl = await startUploadServer(t);
+  const productId = `test-${randomUUID()}`;
+  const sentinelPath = path.join(process.cwd(), `image-delete-sentinel-${randomUUID()}.txt`);
+  await fs.writeFile(sentinelPath, "keep this unrelated file");
+  const product = {
+    _id: productId,
+    name: "Test product",
+    imageUrl: `/uploads/products/../../${path.basename(sentinelPath)}`,
+    async save() { return this; },
+  };
+
+  try {
+    await withProduct(product, async () => {
+      const response = await fetch(`${baseUrl}/products/${productId}/image`, { method: "DELETE" });
+      const body = await response.json();
+
+      assert.equal(response.status, 200);
+      assert.equal(body.imageUrl, null);
+      assert.equal((await fs.readFile(sentinelPath, "utf8")), "keep this unrelated file");
+    });
+  } finally {
+    await fs.rm(sentinelPath, { force: true });
   }
 });

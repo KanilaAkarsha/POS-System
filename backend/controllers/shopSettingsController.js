@@ -3,6 +3,9 @@ import { validateShopSettingsUpdate } from "../utils/shopSettingsValidation.js";
 
 export const getShopSettings = async (req, res) => {
   try {
+    const existingSettings = await ShopSettings.findOne({ key: "store" });
+    if (existingSettings) return res.json(existingSettings);
+
     const settings = await ShopSettings.findOneAndUpdate(
       { key: "store" },
       { $setOnInsert: { key: "store" } },
@@ -10,7 +13,15 @@ export const getShopSettings = async (req, res) => {
     );
     res.json(settings);
   } catch (error) {
-    res.status(500).json({ message: error.message || "Could not load store details." });
+    if (error.code === 11000) {
+      try {
+        const settings = await ShopSettings.findOne({ key: "store" });
+        if (settings) return res.json(settings);
+      } catch {
+        // Return the same generic response for all settings read failures.
+      }
+    }
+    res.status(500).json({ message: "Could not load store details. Please try again." });
   }
 };
 

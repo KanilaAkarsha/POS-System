@@ -2,28 +2,48 @@ function asDate(value) {
   return value instanceof Date ? value : new Date(value);
 }
 
-export function formatShopDate(value, settings = {}) {
+export function formatShopDate(value, settings = {}, timeZone) {
   const date = asDate(value);
   if (Number.isNaN(date.getTime())) return "—";
 
-  if (settings.dateFormat === "DD/MM/YYYY") {
-    return `${String(date.getDate()).padStart(2, "0")}/${String(date.getMonth() + 1).padStart(2, "0")}/${date.getFullYear()}`;
-  }
-  if (settings.dateFormat === "YYYY-MM-DD") {
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-  }
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  return formatDateParts(date, settings.dateFormat, timeZone);
 }
 
-export function formatShopTime(value, settings = {}) {
+export function formatShopTime(value, settings = {}, timeZone) {
   const date = asDate(value);
   if (Number.isNaN(date.getTime())) return "—";
 
-  const minutes = String(date.getMinutes()).padStart(2, "0");
-  if (settings.timeFormat === "24") {
-    return `${String(date.getHours()).padStart(2, "0")}:${minutes}`;
-  }
+  return new Intl.DateTimeFormat("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: settings.timeFormat === "24" ? "h23" : "h12",
+    ...(timeZone ? { timeZone } : {}),
+  }).format(date);
+}
 
-  const hour = date.getHours();
-  return `${String(hour % 12 || 12).padStart(2, "0")}:${minutes} ${hour < 12 ? "AM" : "PM"}`;
+export function getBrowserTimeZone() {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+}
+
+function formatDateParts(date, dateFormat, timeZone) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      ...(timeZone ? { timeZone } : {}),
+    })
+      .formatToParts(date)
+      .filter((part) => part.type !== "literal")
+      .map(({ type, value }) => [type, value])
+  );
+
+  if (dateFormat === "DD/MM/YYYY") return `${parts.day}/${parts.month}/${parts.year}`;
+  if (dateFormat === "YYYY-MM-DD") return `${parts.year}-${parts.month}-${parts.day}`;
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    ...(timeZone ? { timeZone } : {}),
+  }).format(date);
 }

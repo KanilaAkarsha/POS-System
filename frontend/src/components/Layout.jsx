@@ -7,6 +7,7 @@ import Icon from "./Icon.jsx";
 import { PageSkeleton } from "./Skeleton.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { formatShopDate, formatShopTime, useShopSettings } from "../context/ShopSettingsContext.jsx";
+import { startMinuteClock } from "../utils/liveClock.js";
 
 const links = [
   { to: "/pos", label: "Sales", short: "POS" },
@@ -40,8 +41,7 @@ export default function Layout() {
   }, []);
 
   useEffect(() => {
-    const intervalId = window.setInterval(() => setCurrentTime(new Date()), 30_000);
-    return () => window.clearInterval(intervalId);
+    return startMinuteClock(setCurrentTime);
   }, []);
 
   useEffect(() => {

@@ -6,6 +6,7 @@ export { formatShopDate, formatShopTime } from "../utils/dateTime.js";
 const defaults = {
   currencyCode: "LKR", currencySymbol: "Rs.", dateFormat: "MMM D, YYYY", timeFormat: "12",
   taxRate: 0, defaultDiscount: 0, allowDiscounts: true, paymentMethods: ["cash", "card", "other"],
+  printReceipt: true, autoPrint: false, receiptTemplate: "modern",
 };
 const ShopSettingsContext = createContext({ settings: defaults, setSettings: () => {} });
 

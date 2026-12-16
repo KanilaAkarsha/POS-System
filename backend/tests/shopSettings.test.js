@@ -43,14 +43,16 @@ const startSettingsServer = async (t) => {
   return `http://127.0.0.1:${server.address().port}/shop-settings`;
 };
 
-const withSettingsStore = async (callback) => {
+const withSettingsStore = async (callback, initial = initialSettings) => {
   const originalFindOne = ShopSettings.findOne;
   const originalFindOneAndUpdate = ShopSettings.findOneAndUpdate;
-  let settings = structuredClone(initialSettings);
+  let settings = structuredClone(initial);
   let saveError = null;
+  let upsertCount = 0;
 
   ShopSettings.findOne = async () => settings && structuredClone(settings);
   ShopSettings.findOneAndUpdate = async (filter, update) => {
+    upsertCount += 1;
     if (saveError) throw saveError;
     settings = { ...(settings || update.$setOnInsert), ...update.$set };
     return structuredClone(settings);
@@ -60,6 +62,7 @@ const withSettingsStore = async (callback) => {
     await callback({
       getSettings: () => structuredClone(settings),
       failSave: (error) => { saveError = error; },
+      getUpsertCount: () => upsertCount,
     });
   } finally {
     ShopSettings.findOne = originalFindOne;
@@ -86,6 +89,8 @@ test("shop settings sections update and reload without overwriting other setting
       dateFormat: "YYYY-MM-DD",
       timeFormat: "24",
       receiptTemplate: "compact",
+      printReceipt: false,
+      autoPrint: true,
     },
   ];
 
@@ -112,18 +117,43 @@ test("shop settings sections update and reload without overwriting other setting
     assert.equal(body.currencyCode, "USD");
     assert.equal(body.timeFormat, "24");
     assert.equal(body.receiptTemplate, "compact");
+    assert.equal(body.printReceipt, false);
+    assert.equal(body.autoPrint, true);
     assert.equal(body.address, initialSettings.address);
     assert.equal(body.taxId, initialSettings.taxId);
-    assert.equal(body.autoPrint, initialSettings.autoPrint);
     assert.deepEqual(getSettings(), body);
   });
+});
+
+test("settings reads avoid writes for existing settings and create defaults only when missing", async (t) => {
+  const url = await startSettingsServer(t);
+
+  await withSettingsStore(async ({ getUpsertCount }) => {
+    const response = await fetch(url);
+    assert.equal(response.status, 200);
+    assert.equal(getUpsertCount(), 0);
+  });
+
+  await withSettingsStore(async ({ getUpsertCount }) => {
+    const response = await fetch(url);
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.key, "store");
+    assert.equal(getUpsertCount(), 1);
+  }, null);
 });
 
 test("invalid settings updates return validation errors without changing saved settings", async (t) => {
   const url = await startSettingsServer(t);
 
   await withSettingsStore(async ({ getSettings }) => {
-    for (const update of [{ taxRate: "" }, { email: "not-an-email" }, { timeFormat: "24-hour" }]) {
+    for (const update of [
+      { taxRate: "" },
+      { email: "not-an-email" },
+      { timeFormat: "24-hour" },
+      { currencySymbol: "" },
+      { currencySymbol: "<script>" },
+    ]) {
       const response = await fetch(url, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },

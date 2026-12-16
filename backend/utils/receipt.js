@@ -1,4 +1,5 @@
 import PDFDocument from "pdfkit";
+import { formatReceiptDateTime } from "./receiptDateTime.js";
 
 const WIDTH = 227; // ~80mm thermal receipt
 const MARGIN = 10;
@@ -42,8 +43,7 @@ const centerLine = (doc, text, opts = {}) => {
   doc.text(text, MARGIN, doc.y, { width: CONTENT_W, align: "center" });
 };
 
-const shopTitle = (doc, name) => {
-  const maxSize = 17;
+const shopTitle = (doc, name, maxSize = 17) => {
   const minSize = 10;
   doc.font("Helvetica-Bold");
   let size = maxSize;
@@ -77,11 +77,13 @@ const bodyLine = (doc, text, opts = {}) => {
 export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
   const currencySymbol = sale.currencySymbol || shopSettings.currencySymbol || "Rs.";
   const template = shopSettings.receiptTemplate || "modern";
-  const doc = new PDFDocument({ size: [WIDTH, template === "compact" ? 680 : template === "detailed" ? 900 : 780], margin: 0, autoFirstPage: true });
+  const compact = template === "compact";
+  const detailed = template === "detailed";
+  const doc = new PDFDocument({ size: [WIDTH, compact ? 680 : detailed ? 900 : 780], margin: 0, autoFirstPage: true });
   res.setHeader("Content-Type", "application/pdf");
   res.setHeader("Content-Disposition", `inline; filename=receipt-${sale.receiptNo}.pdf`);
   doc.pipe(res);
-  doc.y = template === "compact" ? 8 : 14;
+  doc.y = compact ? 8 : 14;
 
   const shopName = shopSettings.companyName || process.env.SHOP_NAME || "KA POS";
   const shopAddress = shopSettings.address || process.env.SHOP_ADDRESS || "";
@@ -93,12 +95,12 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
   const billFooter = shopSettings.billFooter || "Thank you for shopping with us!";
 
   // ---- Header ----
-  shopTitle(doc, shopName);
-  if (template === "detailed") {
+  shopTitle(doc, shopName, compact ? 14 : 17);
+  if (detailed) {
     centerLine(doc, "SALES RECEIPT", { bold: true, size: 9 });
     doc.moveDown(0.2);
   }
-  if (shopAddress) {
+  if (shopAddress && !compact) {
     shopAddress.split(/\r?\n/).forEach((line) => centerLine(doc, line, { size: 7.5 }));
     doc.moveDown(0.15);
   }
@@ -106,27 +108,21 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
     centerLine(doc, `Tel: ${shopPhone}`, { size: 7.5 });
     doc.moveDown(0.15);
   }
-  if (shopEmail) {
+  if (shopEmail && detailed) {
     centerLine(doc, shopEmail, { size: 7.5 });
     doc.moveDown(0.15);
   }
-  if (shopTaxId) {
+  if (shopTaxId && detailed) {
     centerLine(doc, `Tax ID: ${shopTaxId}`, { size: 7.5 });
     doc.moveDown(0.15);
   }
-  if (additionalDetails) {
+  if (additionalDetails && detailed) {
     additionalDetails.split(/\r?\n/).forEach((line) => centerLine(doc, line, { size: 7.5 }));
     doc.moveDown(0.15);
   }
   doc.moveDown(0.2);
-  const receiptDate = new Date(sale.createdAt);
-  const dateText = shopSettings.dateFormat === "DD/MM/YYYY"
-    ? receiptDate.toLocaleDateString("en-GB")
-    : shopSettings.dateFormat === "YYYY-MM-DD"
-      ? receiptDate.toISOString().slice(0, 10)
-      : receiptDate.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-  const timeText = receiptDate.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hour12: shopSettings.timeFormat !== "24" });
-  centerLine(doc, `${dateText} ${timeText}`);
+  const { dateText, timeText } = formatReceiptDateTime(sale.createdAt, shopSettings, shopSettings.timeZone);
+  centerLine(doc, `${dateText} ${timeText}`, { size: compact ? 7 : 8 });
   doc.moveDown(0.3);
   centerLine(doc, `Cashier: ${sale.cashier?.name || "N/A"}`);
   doc.moveDown(0.3);
@@ -159,7 +155,7 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
       padLeft(item.price.toFixed(2), COL_PRICE) +
       GAP +
       padLeft(item.subtotal.toFixed(2), COL_TOTAL);
-    bodyLine(doc, row);
+    bodyLine(doc, row, { size: compact ? 7 : 8 });
     if (item.lineDiscount > 0) {
       const note =
         item.discountType === "percent"
@@ -167,7 +163,7 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
           : `  (-${currencySymbol}${item.lineDiscount.toFixed(2)} off)`;
       bodyLine(doc, note, { size: 7 });
     }
-    doc.moveDown(0.3);
+    doc.moveDown(compact ? 0.1 : 0.3);
   });
 
   dashedLine(doc);
@@ -249,7 +245,7 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
     centerLine(doc, "*** REFUNDED ***", { bold: true, size: 9 });
   }
 
-  if (shopWebsite) {
+  if (shopWebsite && detailed) {
     doc.moveDown(0.6);
     centerLine(doc, `${shopName} - ${shopWebsite}`, { size: 7 });
   }

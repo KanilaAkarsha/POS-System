@@ -67,6 +67,9 @@ export function validateShopSettingsUpdate(body, existingSettings = {}) {
     if (field === "currencyCode" && !/^[A-Z]{3}$/.test(value.toUpperCase())) {
       return { valid: false, message: "Currency code must be three letters, such as LKR or USD." };
     }
+    if (field === "currencySymbol" && (!value || !/^[\p{L}\p{N}\p{Sc} .,'’\-]+$/u.test(value))) {
+      return { valid: false, message: "Currency symbol must contain only printable currency text." };
+    }
     values[field] = field === "currencyCode" ? value.toUpperCase() : value;
   }
 

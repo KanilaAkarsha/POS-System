@@ -10,7 +10,7 @@ const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, uploadDir),
   filename: (req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();
-    const unique = `${req.params.id}-${randomUUID()}${ext}`;
+    const unique = `${randomUUID()}${ext}`;
     cb(null, unique);
   },
 });

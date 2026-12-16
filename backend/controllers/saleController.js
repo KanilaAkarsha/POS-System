@@ -6,6 +6,7 @@ import ShopSettings from "../models/ShopSettings.js";
 import { generateReceiptPDF } from "../utils/receipt.js";
 import { validateSalePaymentMethods } from "../utils/paymentMethods.js";
 import { resolveReceiptTemplate } from "../utils/receiptTemplate.js";
+import { isValidReceiptTimeZone } from "../utils/receiptDateTime.js";
 
 // 1 loyalty point earned per Rs. 100 spent; 1 point redeemable for Rs. 1 off
 const POINTS_EARN_RATE = 100;
@@ -199,6 +200,10 @@ export const getSale = async (req, res) => {
 };
 
 export const getReceiptPDF = async (req, res) => {
+  const timeZone = req.query.timeZone;
+  if (!isValidReceiptTimeZone(timeZone)) {
+    return res.status(400).json({ message: "Unsupported receipt time zone." });
+  }
   const sale = await Sale.findById(req.params.id)
     .populate("cashier", "name")
     .populate("customer", "name loyaltyPoints");
@@ -206,7 +211,7 @@ export const getReceiptPDF = async (req, res) => {
   const shopSettings = await ShopSettings.findOne({ key: "store" });
   const template = resolveReceiptTemplate(req.query.template, shopSettings?.receiptTemplate || "modern");
   if (!template) return res.status(400).json({ message: "Unsupported receipt template." });
-  generateReceiptPDF(sale, res, { ...shopSettings?.toObject?.(), receiptTemplate: template });
+  generateReceiptPDF(sale, res, { ...shopSettings?.toObject?.(), receiptTemplate: template, timeZone });
 };
 
 // POST /api/sales/:id/refund (admin)

@@ -6,7 +6,9 @@ export const SETTINGS_SECTION_FIELDS = Object.freeze({
   "Taxes & Fees": Object.freeze([
     "taxRate", "defaultDiscount", "allowDiscounts", "couponCode", "couponDiscountType", "couponDiscountValue",
   ]),
-  System: Object.freeze(["currencyCode", "currencySymbol", "dateFormat", "timeFormat", "receiptTemplate"]),
+  System: Object.freeze([
+    "currencyCode", "currencySymbol", "dateFormat", "timeFormat", "receiptTemplate", "printReceipt", "autoPrint",
+  ]),
 });
 
 export function buildSettingsSectionPayload(section, settings) {

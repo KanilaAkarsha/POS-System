@@ -4,6 +4,7 @@ import PageHeader from "../components/PageHeader.jsx";
 import api from "../api/axios.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { printPdfBlob } from "../utils/printing.js";
+import { fetchReceiptPdf } from "../utils/receipt.js";
 import { SkeletonTableRows } from "../components/Skeleton.jsx";
 import { formatMoney, formatShopDate, formatShopTime, useShopSettings } from "../context/ShopSettingsContext.jsx";
 
@@ -40,8 +41,11 @@ export default function Sales() {
   };
 
   const printReceipt = async (id) => {
-    const res = await api.get(`/sales/${id}/receipt`, { responseType: "blob" });
-    printPdfBlob(new Blob([res.data], { type: "application/pdf" }));
+    try {
+      printPdfBlob(await fetchReceiptPdf(id));
+    } catch (printError) {
+      setError(printError.message || "Could not generate the receipt PDF.");
+    }
   };
 
   const refund = async (id) => {

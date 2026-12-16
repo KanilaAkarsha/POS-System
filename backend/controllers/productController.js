@@ -5,6 +5,28 @@ import { validateStockAdjustment } from "../utils/stockAdjustment.js";
 import fs from "fs";
 import path from "path";
 
+const productImageDirectory = path.resolve(process.cwd(), "uploads", "products");
+
+const resolveProductImagePath = (imageUrl) => {
+  const prefix = "/uploads/products/";
+  if (typeof imageUrl !== "string" || !imageUrl.startsWith(prefix)) return null;
+
+  const filename = imageUrl.slice(prefix.length);
+  if (!filename || filename.includes("/") || filename.includes("\\") || !/^[A-Za-z0-9._-]+$/.test(filename)) return null;
+
+  const filePath = path.resolve(productImageDirectory, filename);
+  return path.dirname(filePath) === productImageDirectory ? filePath : null;
+};
+
+const removeProductImage = async (filePath) => {
+  if (!filePath) return;
+  try {
+    await fs.promises.unlink(filePath);
+  } catch (error) {
+    if (error.code !== "ENOENT") console.error("Could not remove product image file:", error);
+  }
+};
+
 // GET /api/products?search=&category=&lowStock=true
 export const getProducts = async (req, res) => {
   try {
@@ -139,31 +161,21 @@ export const adjustStock = async (req, res) => {
 export const uploadImage = async (req, res) => {
   if (!req.file) return res.status(400).json({ message: "No image file provided" });
 
-  const removeFile = async (filePath) => {
-    try {
-      await fs.promises.unlink(filePath);
-    } catch (error) {
-      if (error.code !== "ENOENT") console.error("Could not remove product image file:", error);
-    }
-  };
-
   try {
     const product = await Product.findById(req.params.id);
     if (!product) {
-      await removeFile(req.file.path);
+      await removeProductImage(req.file.path);
       return res.status(404).json({ message: "Product not found" });
     }
 
-    const oldImagePath = product.imageUrl
-      ? path.join(process.cwd(), product.imageUrl.replace(/^\//, ""))
-      : null;
+    const oldImagePath = resolveProductImagePath(product.imageUrl);
     product.imageUrl = `/uploads/products/${req.file.filename}`;
     await product.save();
 
-    if (oldImagePath) await removeFile(oldImagePath);
+    if (oldImagePath) await removeProductImage(oldImagePath);
     res.json(product);
   } catch (error) {
-    await removeFile(req.file.path);
+    await removeProductImage(req.file.path);
     res.status(500).json({ message: "Could not save product image. Please try again." });
   }
 };
@@ -174,10 +186,10 @@ export const deleteImage = async (req, res) => {
   if (!product) return res.status(404).json({ message: "Product not found" });
 
   if (product.imageUrl) {
-    const filePath = path.join(process.cwd(), product.imageUrl.replace(/^\//, ""));
-    fs.unlink(filePath, () => {});
+    const filePath = resolveProductImagePath(product.imageUrl);
     product.imageUrl = null;
     await product.save();
+    await removeProductImage(filePath);
   }
   res.json(product);
 };

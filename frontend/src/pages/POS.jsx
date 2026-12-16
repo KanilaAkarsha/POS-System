@@ -5,13 +5,16 @@ import PageHeader from "../components/PageHeader.jsx";
 import SelectInput from "../components/SelectInput.jsx";
 import api, { resolveAssetUrl } from "../api/axios.js";
 import { printPdfBlob } from "../utils/printing.js";
+import { fetchReceiptPdf } from "../utils/receipt.js";
 import { Skeleton } from "../components/Skeleton.jsx";
+import { useShopSettings } from "../context/ShopSettingsContext.jsx";
 
 const paymentMethodLabel = (method) => method === "cash" ? "Cash" : method === "card" ? "Credit Card" : method === "other" ? "Other" : method;
 const paymentMethodIcon = (method) => method === "cash" ? "cash" : method === "card" ? "card" : "other";
 
 export default function POS() {
   const navigate = useNavigate();
+  const { settings: shopConfig } = useShopSettings();
   const [products, setProducts] = useState([]);
   const [productsLoading, setProductsLoading] = useState(true);
   const [productsError, setProductsError] = useState("");
@@ -25,9 +28,9 @@ export default function POS() {
   const [payments, setPayments] = useState([{ method: "cash", amount: "" }]);
   const [customerName, setCustomerName] = useState("");
   const [message, setMessage] = useState("");
+  const [receiptError, setReceiptError] = useState("");
   const [lastSale, setLastSale] = useState(null);
   const [paymentStep, setPaymentStep] = useState(false);
-  const [shopConfig, setShopConfig] = useState({ taxRate: 0, defaultDiscount: 0, allowDiscounts: true, paymentMethods: ["cash", "card", "other"], couponCode: "", couponDiscountType: "percent", couponDiscountValue: 0 });
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState("");
   const [couponMessage, setCouponMessage] = useState("");
@@ -65,11 +68,10 @@ export default function POS() {
   }, [search]);
 
   useEffect(() => {
-    api.get("/shop-settings").then(({data})=>{
-      setShopConfig((current)=>({...current,...data}));
-      if (data.paymentMethods?.length) setPayments((current)=>current.map((line)=>data.paymentMethods.includes(line.method)?line:{...line,method:data.paymentMethods[0]}));
-    }).catch(()=>{});
-  }, []);
+    const methods = shopConfig.paymentMethods || [];
+    if (!methods.length) return;
+    setPayments((current) => current.map((line) => methods.includes(line.method) ? line : { ...line, method: methods[0] }));
+  }, [shopConfig.paymentMethods]);
 
   useEffect(() => () => window.clearTimeout(barcodeTimer.current), []);
 
@@ -303,13 +305,13 @@ export default function POS() {
         redeemPoints: pointsDiscountValue,
       });
       setLastSale(res.data);
+      setReceiptError("");
       setPaymentStep(false);
       if (shopConfig.autoPrint && shopConfig.printReceipt) {
         try {
-          const receiptResponse = await api.get(`/sales/${res.data._id}/receipt`, { responseType: "blob" });
-          printPdfBlob(new Blob([receiptResponse.data], { type: "application/pdf" }));
+          printPdfBlob(await fetchReceiptPdf(res.data._id));
         } catch (printError) {
-          console.error("Sale completed, but automatic receipt printing failed:", printError);
+          setReceiptError(printError.message || "Automatic receipt printing failed.");
         }
       }
       setCart([]);
@@ -580,8 +582,12 @@ export default function POS() {
           <div className="flex gap-2 mt-2">
             {shopConfig.printReceipt && <button
               onClick={async () => {
-                const res = await api.get(`/sales/${lastSale._id}/receipt`, { responseType: "blob" });
-                printPdfBlob(new Blob([res.data], { type: "application/pdf" }));
+                setReceiptError("");
+                try {
+                  printPdfBlob(await fetchReceiptPdf(lastSale._id));
+                } catch (error) {
+                  setReceiptError(error.message || "Could not generate the receipt PDF.");
+                }
               }}
               className="text-xs bg-brand text-white px-3 py-1.5 rounded-lg"
             >
@@ -595,6 +601,7 @@ export default function POS() {
             </button>
             <button onClick={() => setLastSale(null)} className="text-xs text-gray-500 px-3 py-1.5">Dismiss</button>
           </div>
+          {receiptError && <p role="alert" className="mt-2 text-xs text-red-600">{receiptError}</p>}
         </div>
       )}
     </>
