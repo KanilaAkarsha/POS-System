@@ -1,6 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import Layout from "../components/Layout.jsx";
 import Icon from "../components/Icon.jsx";
 import PageHeader from "../components/PageHeader.jsx";
 import SelectInput from "../components/SelectInput.jsx";
@@ -39,22 +38,30 @@ export default function POS() {
   const [customerError, setCustomerError] = useState("");
   const [redeemPoints, setRedeemPoints] = useState(0);
 
-  const loadProducts = async () => {
+  const loadProducts = async (signal) => {
     setProductsLoading(true);
     setProductsError("");
     try {
-      const res = await api.get("/products", { params: search ? { search } : {} });
+      const res = await api.get("/products", { params: search ? { search } : {}, signal });
       setProducts(res.data);
     } catch (error) {
-      setProductsError(error.response?.data?.message || "Could not load products.");
+      if (!signal?.aborted) setProductsError(error.response?.data?.message || "Could not load products.");
     } finally {
-      setProductsLoading(false);
+      if (!signal?.aborted) setProductsLoading(false);
     }
   };
 
   useEffect(() => {
-    const timer = setTimeout(loadProducts, 250);
-    return () => clearTimeout(timer);
+    const controller = new AbortController();
+    if (!search) {
+      loadProducts(controller.signal);
+      return () => controller.abort();
+    }
+    const timer = setTimeout(() => loadProducts(controller.signal), 250);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [search]);
 
   useEffect(() => {
@@ -327,7 +334,7 @@ export default function POS() {
 
   if (paymentStep) {
     return (
-      <Layout>
+      <>
         <button type="button" onClick={() => setPaymentStep(false)} className="mb-5 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700"><Icon name="arrowLeft" className="h-4 w-4" />Back to Sale</button>
         <PageHeader title="Payment" description="Choose a payment method to complete the sale." eyebrow="Checkout" />
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(310px,.8fr)]">
@@ -349,7 +356,7 @@ export default function POS() {
                 </div>)}
                 {payments.length === 1 && payments[0].method === "cash" && <div className="flex flex-wrap gap-2">{["Exact",10,20,50].map((amount)=>{const value=amount==="Exact"?total:total+Number(amount);return <button key={amount} type="button" onClick={()=>updatePaymentLine(0,{amount:value.toFixed(2)})} className="rounded-lg bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700">{amount==="Exact"?"Exact":`+${amount}`}</button>;})}</div>}
                 {payments.length > 1 && payments.length < 3 && <button type="button" onClick={addPaymentLine} className="inline-flex items-center gap-1 text-sm font-semibold text-brand"><Icon name="plus" className="h-4 w-4" />Add payment method</button>}
-                {payments[0]?.method === "card" && <div className="rounded-xl bg-blue-50 p-4 text-sm text-blue-800">Card terminal payment: confirm the card transaction, then complete this sale.</div>}
+                {payments[0]?.method === "card" && <div className="rounded-xl bg-blue-50 p-4 text-sm text-blue-800">Confirm the payment on your card terminal before completing this sale. KA POS does not connect to card readers.</div>}
               </div>
             </div>
             {shopConfig.allowDiscounts&&<div className="mt-4 border-t border-slate-100 pt-4"><label className="mb-2 block text-sm font-semibold text-slate-700">Apply Coupon</label><div className="flex gap-2"><input value={couponInput} onChange={(e)=>setCouponInput(e.target.value)} placeholder="Coupon code..." className="min-w-0 flex-1 rounded-xl border px-3 py-2 text-sm"/><button type="button" onClick={applyCoupon} className="rounded-xl border border-brand px-4 py-2 text-sm font-semibold text-brand">Apply</button></div>{couponMessage&&<p role="status" className={`mt-2 text-xs ${appliedCoupon?"text-emerald-700":"text-red-600"}`}>{couponMessage}</p>}</div>}
@@ -362,20 +369,20 @@ export default function POS() {
             <div className="mt-3 space-y-2 border-t border-slate-200 pt-3 text-sm"><div className="flex justify-between"><span>Subtotal</span><span>{money(rawSubtotal)}</span></div>{totalDiscount+configuredDiscount+pointsDiscountValue>0&&<div className="flex justify-between text-emerald-700"><span>Discount</span><span>- {money(totalDiscount+configuredDiscount+pointsDiscountValue)}</span></div>}{shopConfig.taxRate>0&&<div className="flex justify-between text-slate-500"><span>Tax ({shopConfig.taxRate}%)</span><span>{money(taxAmount)}</span></div>}<div className="flex justify-between border-t border-slate-100 pt-3 text-lg font-bold"><span>Total</span><span>{money(total)}</span></div><div className="flex justify-between text-xs text-slate-500"><span>Paid</span><span>{money(totalPaid)}</span></div>{change>0&&<div className="flex justify-between text-xs text-slate-500"><span>Change due</span><span>{money(change)}</span></div>}</div>
           </aside>
         </div>
-      </Layout>
+      </>
     );
   }
 
   return (
-    <Layout>
+    <>
       <PageHeader title="Sales" description="Find products and build the current sale." eyebrow="Checkout" />
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3 xl:gap-4">
         {/* Product grid */}
         <div className="xl:col-span-2">
-          <div className="mb-4 rounded-2xl border border-emerald-100 bg-white p-4 shadow-sm sm:p-5">
+          <div className="mb-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
             <div className="mb-3 flex items-center justify-between">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-800">Quick add</p>
-              <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-800">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand">Quick add</p>
+              <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-medium text-brand">
                 {visibleProducts.length} products
               </span>
             </div>
@@ -400,6 +407,7 @@ export default function POS() {
               <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
                 {["All", ...categories].map((category) => {
                   const active = selectedCategory === category;
+                  const count = category === "All" ? products.length : products.filter((product) => (product.category?.trim() || "Uncategorized") === category).length;
                   return (
                     <button
                       key={category}
@@ -407,11 +415,11 @@ export default function POS() {
                       onClick={() => setSelectedCategory(category)}
                       className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium ${
                         active
-                          ? "border-emerald-700 bg-emerald-700 text-white shadow-sm shadow-emerald-900/15"
-                          : "border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
+                          ? "border-brand bg-brand text-white shadow-sm shadow-blue-900/15"
+                          : "border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:bg-blue-50 hover:text-brand"
                       }`}
                     >
-                      {category}
+                      {category} <span className={active ? "text-blue-100" : "text-slate-400"}>({count})</span>
                     </button>
                   );
                 })}
@@ -431,22 +439,22 @@ export default function POS() {
                 key={p._id}
                 onClick={() => addToCart(p)}
                 disabled={p.stock < 1}
-                className="group rounded-xl border border-slate-200 bg-white p-3 text-left shadow-sm hover:-translate-y-0.5 hover:border-brand/50 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 sm:p-3"
+                className="group rounded-xl border border-slate-200 bg-white p-3 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-brand/50 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 sm:p-3"
               >
                 {p.imageUrl ? (
-                  <img src={resolveAssetUrl(p.imageUrl)} alt={p.name} className="w-full h-24 object-contain rounded-lg mb-2" />
+                  <img src={resolveAssetUrl(p.imageUrl)} alt={p.name} className="mb-2 h-28 w-full rounded-lg bg-slate-50 object-contain" />
                 ) : (
-                  <div className="w-full h-24 rounded-lg mb-2 bg-[#f5f7fc] flex items-center justify-center text-gray-300 text-xs">No image</div>
+                  <div className="mb-2 flex h-28 w-full items-center justify-center rounded-lg bg-slate-50 text-slate-300"><Icon name="image" className="h-8 w-8" /></div>
                 )}
-                <p className="font-medium text-sm">{p.name}</p>
-                <p className="text-xs text-gray-500">{p.sku}</p>
-                <p className="text-brand font-semibold mt-1">{money(p.price)}</p>
+                <p className="line-clamp-1 text-sm font-medium text-slate-900">{p.name}</p>
+                <p className="mt-0.5 line-clamp-1 text-xs text-slate-500">{p.sku}</p>
+                <p className="mt-1 font-semibold text-slate-900">{money(p.price)}</p>
                 {p.discountValue > 0 && (
                   <p className="text-xs text-orange-600 font-medium">
                     {p.discountType === "percent" ? `${p.discountValue}% off` : `${shopConfig.currencySymbol||"Rs."} ${p.discountValue} off/unit`}
                   </p>
                 )}
-                <p className="text-xs text-gray-400">Stock: {p.stock}</p>
+                <p className={`mt-2 inline-flex rounded-full px-2 py-1 text-[11px] font-medium ${p.stock <= p.lowStockThreshold ? "bg-amber-50 text-amber-700" : "bg-emerald-50 text-emerald-800"}`}>In stock: {p.stock}</p>
               </button>
             ))}
             {!productsLoading && productsError && (
@@ -467,7 +475,7 @@ export default function POS() {
           <div className="mb-3 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <h2 className="font-semibold text-slate-800">Current sale</h2>
-              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">{cartQuantity}</span>
+              <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-brand">{cartQuantity}</span>
             </div>
             <div className="flex items-center gap-3">
               {cart.length > 0 && (
@@ -486,23 +494,13 @@ export default function POS() {
             {cart.map((item) => {
               const { lineDiscount, net } = lineTotal(item);
               return (
-                <div key={item.productId} className="border-b pb-2 text-sm">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="font-medium">{item.name}</p>
-                      <p className="text-xs text-gray-500">{money(item.price)} each</p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="number"
-                        min="1"
-                        max={item.stock}
-                        value={item.quantity}
-                        onChange={(e) => updateQty(item.productId, Number(e.target.value))}
-                        className="w-14 border rounded px-1 py-1 text-xs"
-                      />
-                      <button type="button" onClick={() => removeItem(item.productId)} aria-label={`Remove ${item.name} from sale`} className="text-red-500"><Icon name="close" className="h-4 w-4" /></button>
-                    </div>
+                <div key={item.productId} className="border-b border-slate-100 py-2 text-sm">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0"><p className="break-words font-medium text-slate-900">{item.name}</p><p className="text-xs text-slate-500">{money(item.price)} each</p></div>
+                    <button type="button" onClick={() => removeItem(item.productId)} aria-label={`Remove ${item.name} from sale`} className="shrink-0 rounded-lg p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"><Icon name="trash" className="h-4 w-4" /></button>
+                  </div>
+                  <div className="mt-2 flex items-center justify-between gap-2">
+                    <div className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50"><button type="button" onClick={() => updateQty(item.productId, item.quantity - 1)} aria-label={`Decrease ${item.name} quantity`} className="rounded-l-lg p-1.5 text-slate-600 hover:bg-slate-100"><Icon name="minus" className="h-3.5 w-3.5" /></button><span className="min-w-8 text-center text-xs font-semibold">{item.quantity}</span><button type="button" onClick={() => updateQty(item.productId, item.quantity + 1)} disabled={item.quantity >= item.stock} aria-label={`Increase ${item.name} quantity`} className="rounded-r-lg p-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-40"><Icon name="plus" className="h-3.5 w-3.5" /></button></div><strong className="text-sm text-slate-900">{money(net)}</strong>
                   </div>
                   {item.discountValue > 0 && (
                     <div className="flex items-center justify-between mt-1.5 text-xs">
@@ -599,6 +597,6 @@ export default function POS() {
           </div>
         </div>
       )}
-    </Layout>
+    </>
   );
 }

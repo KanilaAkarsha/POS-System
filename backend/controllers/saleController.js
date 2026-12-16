@@ -5,6 +5,7 @@ import Customer from "../models/Customer.js";
 import ShopSettings from "../models/ShopSettings.js";
 import { generateReceiptPDF } from "../utils/receipt.js";
 import { validateSalePaymentMethods } from "../utils/paymentMethods.js";
+import { resolveReceiptTemplate } from "../utils/receiptTemplate.js";
 
 // 1 loyalty point earned per Rs. 100 spent; 1 point redeemable for Rs. 1 off
 const POINTS_EARN_RATE = 100;
@@ -203,7 +204,9 @@ export const getReceiptPDF = async (req, res) => {
     .populate("customer", "name loyaltyPoints");
   if (!sale) return res.status(404).json({ message: "Sale not found" });
   const shopSettings = await ShopSettings.findOne({ key: "store" });
-  generateReceiptPDF(sale, res, shopSettings);
+  const template = resolveReceiptTemplate(req.query.template, shopSettings?.receiptTemplate || "modern");
+  if (!template) return res.status(400).json({ message: "Unsupported receipt template." });
+  generateReceiptPDF(sale, res, { ...shopSettings?.toObject?.(), receiptTemplate: template });
 };
 
 // POST /api/sales/:id/refund (admin)

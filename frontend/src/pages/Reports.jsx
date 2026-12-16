@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import Layout from "../components/Layout.jsx";
 import Icon from "../components/Icon.jsx";
 import PageHeader from "../components/PageHeader.jsx";
 import api from "../api/axios.js";
@@ -8,6 +7,7 @@ import { downloadCSV } from "../utils/printing.js";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import { Skeleton } from "../components/Skeleton.jsx";
 import { formatMoney, formatShopTime, useShopSettings } from "../context/ShopSettingsContext.jsx";
+import { getReportDateRange } from "../utils/reportPeriods.js";
 
 export default function Reports() {
   const { settings: shopSettings } = useShopSettings();
@@ -21,48 +21,60 @@ export default function Reports() {
   const [byCategory, setByCategory] = useState([]);
   const [topProducts, setTopProducts] = useState([]);
   const [recentSales, setRecentSales] = useState([]);
+  const [shiftInfo, setShiftInfo] = useState(null);
   const [reportMode, setReportMode] = useState("daily");
   const [range, setRange] = useState("today");
 
-  const loadAll = async () => {
+  const loadAll = async (mode, selectedRange, isActive = () => true) => {
     setLoading(true);
     setLoadError("");
     try {
-      const [summaryResponse, dayResponse, monthResponse, stockResponse, categoryResponse, productsResponse, salesResponse] = await Promise.all([
-        api.get("/reports/summary"),
-        api.get("/reports/sales-by-day"),
-        api.get("/reports/sales-by-month"),
-        api.get("/reports/low-stock"),
-        api.get("/reports/sales-by-category"),
-        api.get("/reports/top-products", { params: { limit: 5 } }),
-        api.get("/sales"),
-      ]);
-      setSummary(summaryResponse.data);
-      setByDay(dayResponse.data);
-      setByMonth(monthResponse.data);
+      const stockResponse = await api.get("/reports/low-stock");
+      if (!isActive()) return;
       setLowStock(stockResponse.data);
-      setByCategory(categoryResponse.data);
-      setTopProducts(productsResponse.data);
-      setRecentSales(salesResponse.data.slice(0, 3));
+      if (mode === "shift") {
+        const { data } = await api.get("/reports/current-shift", { params: getReportDateRange("all") });
+        if (!isActive()) return;
+        setShiftInfo(data.shift);
+        setSummary(data.summary);
+        setByDay(data.byDay);
+        setByMonth(data.byMonth);
+        setByCategory(data.byCategory);
+        setTopProducts(data.topProducts);
+        setRecentSales(data.recentSales);
+      } else {
+        setShiftInfo(null);
+        const params = getReportDateRange(selectedRange);
+        const [summaryResponse, dayResponse, monthResponse, categoryResponse, productsResponse, salesResponse] = await Promise.all([
+          api.get("/reports/summary", { params }),
+          api.get("/reports/sales-by-day", { params }),
+          api.get("/reports/sales-by-month", { params }),
+          api.get("/reports/sales-by-category", { params }),
+          api.get("/reports/top-products", { params: { ...params, limit: 5 } }),
+          api.get("/sales", { params }),
+        ]);
+        if (!isActive()) return;
+        setSummary(summaryResponse.data);
+        setByDay(dayResponse.data);
+        setByMonth(monthResponse.data);
+        setByCategory(categoryResponse.data);
+        setTopProducts(productsResponse.data);
+        setRecentSales(salesResponse.data.filter((sale) => sale.status === "completed").slice(0, 3));
+      }
     } catch (requestError) {
-      setLoadError(requestError.response?.data?.message || "Could not load reports.");
+      if (isActive()) setLoadError(requestError.response?.data?.message || "Could not load reports.");
     } finally {
-      setLoading(false);
+      if (isActive()) setLoading(false);
     }
   };
 
-  useEffect(() => { loadAll(); }, []);
+  useEffect(() => {
+    let active = true;
+    loadAll(reportMode, range, () => active);
+    return () => { active = false; };
+  }, [reportMode, range]);
 
-  const now = new Date();
-  const todayKey = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
-  const monthKey = todayKey.slice(0, 7);
-  const trendData = (reportMode === "daily" ? byDay : byMonth).filter((row) => {
-    if (range === "today") return reportMode === "daily" ? row._id === todayKey : row._id === monthKey;
-    if (range === "month") return row._id.startsWith(monthKey);
-    return true;
-  });
-  const periodRevenue = trendData.reduce((sum, row) => sum + row.revenue, 0);
-  const periodTransactions = trendData.reduce((sum, row) => sum + row.sales, 0);
+  const trendData = reportMode === "monthly" ? byMonth : byDay;
 
   const Card = ({ label, value, accent }) => (
     <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
@@ -123,12 +135,16 @@ export default function Reports() {
   );
 
   return (
-    <Layout>
+    <>
       <PageHeader title="Reports" description="View sales reports and business insights." eyebrow="Insights" />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-2"><button type="button" onClick={()=>setReportMode("daily")} className={`rounded-xl px-4 py-2.5 text-sm font-semibold ${reportMode==="daily"?"bg-brand text-white":"bg-white text-slate-700"}`}>Z Report <span className="block text-[10px] font-normal">End of Day</span></button><button type="button" onClick={()=>setReportMode("monthly")} className={`rounded-xl px-4 py-2.5 text-sm font-semibold ${reportMode==="monthly"?"bg-brand text-white":"bg-white text-slate-700"}`}>Y Report <span className="block text-[10px] font-normal">Periodic</span></button></div>
-        <select aria-label="Report period" value={range} onChange={(e)=>setRange(e.target.value)} className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm"><option value="today">Today</option><option value="month">This month</option><option value="all">All time</option></select>
+        <div className="flex flex-wrap gap-2">
+          {[{ id: "daily", title: "Z Report", note: "End of Day" }, { id: "shift", title: "X Report", note: "Current Shift" }, { id: "monthly", title: "Y Report", note: "Periodic" }].map((item) => <button key={item.id} type="button" onClick={() => setReportMode(item.id)} aria-pressed={reportMode === item.id} className={`rounded-xl px-4 py-2.5 text-sm font-semibold ${reportMode === item.id ? "bg-brand text-white" : "bg-white text-slate-700"}`}>{item.title}<span className="block text-[10px] font-normal">{item.note}</span></button>)}
+        </div>
+        <select aria-label="Report period" value={range} disabled={reportMode === "shift"} onChange={(e)=>setRange(e.target.value)} className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm disabled:opacity-50"><option value="today">Today</option><option value="month">This month</option><option value="all">All time</option></select>
       </div>
+
+      {reportMode === "shift" && !loading && !loadError && !shiftInfo && <p role="status" className="mb-4 rounded-xl border border-blue-100 bg-blue-50 p-3 text-sm text-blue-800">There is no open shift for your account. Open the cash register from the sidebar to start a shift report.</p>}
 
       {loadError && <p role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{loadError}</p>}
       {loading && (
@@ -138,16 +154,16 @@ export default function Reports() {
       )}
       {!loading && summary && (
         <div className="mb-6 grid grid-cols-1 gap-3 min-[400px]:grid-cols-2 xl:grid-cols-4 xl:gap-4">
-          <Card label="Total Sales" value={money(periodRevenue)} />
-          <Card label="Total Transactions" value={periodTransactions} />
-          <Card label="Average Bill" value={money(periodTransactions ? periodRevenue / periodTransactions : 0)} />
+          <Card label="Total Sales" value={money(summary.totalRevenue)} />
+          <Card label="Total Transactions" value={summary.totalSales} />
+          <Card label="Average Bill" value={money(summary.avgSaleValue)} />
           <Card label="Total Items" value={summary.totalItemsSold} accent="text-brand" />
         </div>
       )}
 
       <div className="mb-6 grid grid-cols-1 gap-5 xl:grid-cols-[1.35fr_.9fr] xl:gap-4">
         {loading ? <div className="rounded-2xl border border-slate-200 bg-white p-5"><Skeleton className="mb-5 h-5 w-56" /><Skeleton className="h-[250px] w-full" /></div> : <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-          <h2 className="mb-4 text-sm font-semibold text-slate-800">{reportMode==="daily"?"Sales Overview":"Monthly Sales Overview"}</h2>
+          <h2 className="mb-4 text-sm font-semibold text-slate-800">{reportMode === "shift" ? "Current Shift Sales" : reportMode === "daily" ? "Sales Overview" : "Monthly Sales Overview"}</h2>
           <ResponsiveContainer width="100%" height={250}>
             <LineChart data={trendData}>
               <CartesianGrid stroke="var(--color-border)" strokeDasharray="3 3" />
@@ -207,6 +223,6 @@ export default function Reports() {
           </table>
         )}
       </div>
-    </Layout>
+    </>
   );
 }

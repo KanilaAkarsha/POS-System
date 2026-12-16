@@ -1,6 +1,7 @@
 import Product from "../models/Product.js";
 import Supplier from "../models/Supplier.js";
 import StockIntake from "../models/StockIntake.js";
+import { validateStockAdjustment } from "../utils/stockAdjustment.js";
 import fs from "fs";
 import path from "path";
 
@@ -107,16 +108,16 @@ export const adjustStock = async (req, res) => {
   const product = await Product.findById(req.params.id);
   if (!product) return res.status(404).json({ message: "Product not found" });
 
-  const numericDelta = Number(delta);
-  product.stock = Math.max(0, product.stock + numericDelta);
+  const validation = validateStockAdjustment(delta, product.stock);
+  if (!validation.valid) return res.status(400).json({ message: validation.message });
+  const numericDelta = validation.quantity;
+  const supplier = numericDelta > 0 && supplierId ? await Supplier.findById(supplierId) : null;
+  if (numericDelta > 0 && supplierId && !supplier) return res.status(400).json({ message: "Supplier not found." });
+  product.stock += numericDelta;
   await product.save();
 
   if (numericDelta > 0) {
-    let supplierName = "Unknown";
-    if (supplierId) {
-      const supplier = await Supplier.findById(supplierId);
-      if (supplier) supplierName = supplier.name;
-    }
+    const supplierName = supplier?.name || "Unknown";
     const cost = Number(unitCost) || 0;
     await StockIntake.create({
       product: product._id,

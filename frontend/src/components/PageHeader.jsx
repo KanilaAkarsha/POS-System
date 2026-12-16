@@ -11,9 +11,9 @@ export default function PageHeader({ title, description, eyebrow = "Workspace" }
               : normalizedTitle.includes("receipt") || normalizedTitle.includes("sale") || normalizedTitle.includes("payment") ? "sales" : "pos";
   return (
     <div className="page-heading">
-      <div className="page-heading-mark"><Icon name={icon} className="h-5 w-5" /></div>
+      <div className="page-heading-mark"><Icon name={icon} className="h-6 w-6" /></div>
       <div>
-        <p className="page-heading-eyebrow">{eyebrow}</p>
+        <p className="page-heading-eyebrow sr-only">{eyebrow}</p>
         <h1>{title}</h1>
         {description && <p className="page-heading-description">{description}</p>}
       </div>

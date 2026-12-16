@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import Layout from "../components/Layout.jsx";
 import Icon from "../components/Icon.jsx";
 import PageHeader from "../components/PageHeader.jsx";
 import api, { resolveAssetUrl } from "../api/axios.js";
@@ -89,7 +88,7 @@ export default function ProductDetails() {
         : "In stock";
 
   return (
-    <Layout>
+    <>
       <PageHeader
         title="Product details"
         description={product?.name ? `Catalog information for ${product.name}.` : "Product information, pricing, availability and stock intake history."}
@@ -242,6 +241,6 @@ export default function ProductDetails() {
           </section>
         </div>
       )}
-    </Layout>
+    </>
   );
 }

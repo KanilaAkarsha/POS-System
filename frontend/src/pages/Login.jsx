@@ -54,6 +54,7 @@ export default function Login() {
           <div className="mb-9 lg:hidden">
             <BrandLockup subtitle="Smart Retail Management" />
           </div>
+          <span aria-hidden="true" className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full bg-blue-50 text-brand"><Icon name="store" className="h-7 w-7" /></span>
           <p className="text-center text-2xl font-semibold tracking-tight text-slate-900">Welcome Back!</p>
           <p className="mt-1 text-center text-sm leading-6 text-slate-500">Please sign in to continue</p>
 

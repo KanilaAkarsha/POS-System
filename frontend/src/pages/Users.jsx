@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import Layout from "../components/Layout.jsx";
 import PageHeader from "../components/PageHeader.jsx";
 import SelectInput from "../components/SelectInput.jsx";
 import api from "../api/axios.js";
@@ -75,7 +74,7 @@ export default function Users() {
   };
 
   return (
-    <Layout>
+    <>
       <PageHeader title="Team members" description="Manage store access and team roles." eyebrow="People" />
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3 xl:gap-6">
         <form onSubmit={submit} className="h-fit space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
@@ -152,6 +151,6 @@ export default function Users() {
           </form>}
         </div>
       </div>
-    </Layout>
+    </>
   );
 }

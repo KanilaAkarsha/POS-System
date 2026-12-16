@@ -1,6 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
-import Layout from "../components/Layout.jsx";
 import Icon from "../components/Icon.jsx";
 import PageHeader from "../components/PageHeader.jsx";
 import SelectInput from "../components/SelectInput.jsx";
@@ -33,6 +32,11 @@ export default function Inventory() {
   const [shopName, setShopName] = useState(import.meta.env.VITE_APP_NAME || "KA POS");
   const [restockModal, setRestockModal] = useState(null); // { productId, productName, quantity }
   const [restockForm, setRestockForm] = useState({ supplierId: "", unitCost: "", notes: "" });
+  const [selectedId, setSelectedId] = useState(null);
+  const [selectedStockQuantity, setSelectedStockQuantity] = useState("");
+  const [selectedStockError, setSelectedStockError] = useState("");
+  const [recentIntakes, setRecentIntakes] = useState([]);
+  const [intakeRefresh, setIntakeRefresh] = useState(0);
 
   const lowStockCount = useMemo(
     () => products.filter((product) => product.stock > 0 && product.stock <= product.lowStockThreshold).length,
@@ -47,6 +51,7 @@ export default function Inventory() {
     });
   }, [products, stockFilter, categoryFilter]);
   const categories = useMemo(() => [...new Set(products.map((product) => product.category || "Uncategorized"))].sort(), [products]);
+  const selectedProduct = products.find((product) => product._id === selectedId) || products[0] || null;
 
   useEffect(() => {
     api.get("/suppliers").then((r) => setSuppliers(r.data)).catch(() => {});
@@ -57,23 +62,44 @@ export default function Inventory() {
       .catch((settingsError) => console.error("Could not load shop name for barcode labels:", settingsError));
   }, []);
 
-  const load = async () => {
+  const load = async (signal) => {
     setProductsLoading(true);
     setProductsError("");
     try {
-      const res = await api.get("/products", { params: search ? { search } : {} });
+      const res = await api.get("/products", { params: search ? { search } : {}, signal });
       setProducts(res.data);
+      setSelectedId((current) => current && res.data.some((product) => product._id === current) ? current : res.data[0]?._id || null);
     } catch (loadError) {
-      setProductsError(loadError.response?.data?.message || "Could not load products.");
+      if (!signal?.aborted) setProductsError(loadError.response?.data?.message || "Could not load products.");
     } finally {
-      setProductsLoading(false);
+      if (!signal?.aborted) setProductsLoading(false);
     }
   };
 
   useEffect(() => {
-    const t = setTimeout(load, 250);
-    return () => clearTimeout(t);
+    const controller = new AbortController();
+    if (!search) {
+      load(controller.signal);
+      return () => controller.abort();
+    }
+    const t = setTimeout(() => load(controller.signal), 250);
+    return () => {
+      clearTimeout(t);
+      controller.abort();
+    };
   }, [search]);
+
+  useEffect(() => {
+    if (!selectedProduct?._id) {
+      setRecentIntakes([]);
+      return;
+    }
+    let active = true;
+    api.get("/stock-intakes", { params: { product: selectedProduct._id } })
+      .then(({ data }) => active && setRecentIntakes(data.slice(0, 3)))
+      .catch(() => active && setRecentIntakes([]));
+    return () => { active = false; };
+  }, [selectedProduct?._id, intakeRefresh]);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -160,7 +186,8 @@ export default function Inventory() {
     if (!delta) return;
     try {
       await api.patch(`/products/${id}/stock`, { delta, ...extra });
-      load();
+      await load();
+      if (delta > 0) setIntakeRefresh((current) => current + 1);
     } catch (err) {
       alert(err.response?.data?.message || "Stock update failed");
     }
@@ -200,14 +227,14 @@ export default function Inventory() {
   };
 
   return (
-    <Layout>
+    <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <PageHeader title="Inventory" description="Manage your products and stock." eyebrow="Catalog" />
         <button type="button" onClick={()=>{setShowForm((shown)=>!shown);setEditingId(null);setForm(emptyForm);}} className="mb-5 inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-white"><Icon name="plus" className="h-4 w-4" />Add Product</button>
       </div>
       <div className="mb-4"><InvoiceImport onImported={load} /></div>
-      <div className="grid grid-cols-1 gap-4">
-        {showForm && <form onSubmit={submit} className="grid h-fit gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4 sm:p-5">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(290px,.8fr)]">
+        {showForm && <form onSubmit={submit} className="grid h-fit gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4 sm:p-5 xl:col-span-2">
           <h2 className="font-semibold text-sm">{editingId ? "Edit Product" : "Add Product"}</h2>
           {error && <p className="text-xs text-red-600">{error}</p>}
           {savedInfo && (
@@ -317,9 +344,9 @@ export default function Inventory() {
             {["All", ...categories].map((category)=><button key={category} type="button" onClick={()=>setCategoryFilter(category)} className={`shrink-0 rounded-xl px-4 py-2 text-sm font-semibold ${categoryFilter===category?"bg-brand text-white":"bg-white text-slate-700"}`}>{category}</button>)}
           </div>
           {productsError&&<p role="alert" className="mb-3 rounded-xl bg-red-50 p-4 text-sm text-red-700">{productsError}</p>}
-          {productsLoading?<div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{Array.from({length:8},(_,i)=><div key={i} className="h-64 animate-pulse rounded-2xl bg-white" />)}</div>:<div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-            {visibleProducts.map((p)=><article key={p._id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
-              <Link to={`/inventory/${p._id}`} className="flex h-36 items-center justify-center rounded-xl bg-[#f5f7fc]">{p.imageUrl?<img src={resolveAssetUrl(p.imageUrl)} alt={p.name} className="h-full w-full rounded-xl object-contain p-2"/>:<Icon name="image" className="h-10 w-10 text-blue-200" />}</Link>
+          {productsLoading?<div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">{Array.from({length:8},(_,i)=><div key={i} className="h-64 animate-pulse rounded-2xl bg-white" />)}</div>:<div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+            {visibleProducts.map((p)=><article key={p._id} className={`overflow-hidden rounded-2xl border bg-white p-3 shadow-sm ${selectedProduct?._id === p._id ? "border-brand ring-1 ring-brand/20" : "border-slate-200"}`}>
+              <button type="button" onClick={() => setSelectedId(p._id)} aria-label={`View details for ${p.name}`} aria-pressed={selectedProduct?._id === p._id} className="flex h-36 w-full items-center justify-center rounded-xl bg-[#f5f7fc]">{p.imageUrl?<img src={resolveAssetUrl(p.imageUrl)} alt={p.name} className="h-full w-full rounded-xl object-contain p-2"/>:<Icon name="image" className="h-10 w-10 text-blue-200" />}</button>
               <div className="pt-3"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-900">{p.name}</p><p className="mt-1 text-xs text-slate-500">{p.sku} · {p.category||"General"}</p></div><span className={`shrink-0 rounded-full px-2 py-1 text-[11px] font-semibold ${p.stock<=p.lowStockThreshold?"bg-amber-50 text-amber-700":"bg-emerald-50 text-emerald-700"}`}>{p.stock<=p.lowStockThreshold?"Low stock":"In stock"}</span></div>
                 <div className="mt-3 flex items-end justify-between"><strong className="text-lg text-slate-900">{money(p.price)}</strong><span className="text-xs text-slate-500">Stock: {p.stock}</span></div>
                 {p.discountValue>0&&<div className="mt-1 text-xs font-medium text-orange-600">{p.discountType==="percent"?`${p.discountValue}% off`:`${settings.currencySymbol} ${p.discountValue} off/unit`} <button type="button" onClick={()=>removeDiscount(p)} title="Remove discount" aria-label={`Remove discount from ${p.name}`}><Icon name="close" className="inline h-3.5 w-3.5" /></button></div>}
@@ -329,6 +356,15 @@ export default function Inventory() {
             {!visibleProducts.length&&<p className="col-span-full rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">No products match this filter.</p>}
           </div>}
         </div>
+        <aside className="h-fit rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 xl:sticky xl:top-5">
+          {!selectedProduct ? <p className="py-10 text-center text-sm text-slate-500">Select a product to view its details.</p> : <>
+            <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3"><h2 className="flex min-w-0 items-center gap-2 text-base font-bold text-slate-900"><Icon name="inventory" className="h-5 w-5 shrink-0" /><span className="truncate">Product Details</span></h2><button type="button" onClick={() => edit(selectedProduct)} className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm font-semibold text-brand"><Icon name="edit" className="h-4 w-4" />Edit</button></div>
+            <div className="grid grid-cols-[minmax(100px,.8fr)_minmax(0,1fr)] items-center gap-4 border-b border-slate-100 py-4"><div className="grid h-32 place-items-center rounded-xl bg-slate-50">{selectedProduct.imageUrl ? <img src={resolveAssetUrl(selectedProduct.imageUrl)} alt={selectedProduct.name} className="h-full w-full rounded-xl object-contain p-2" /> : <Icon name="image" className="h-10 w-10 text-blue-200" />}</div><div className="min-w-0"><h3 className="break-words text-lg font-bold text-slate-900">{selectedProduct.name}</h3><p className="mt-1 text-lg font-bold text-slate-900">{money(selectedProduct.price)}</p><Link to={`/inventory/${selectedProduct._id}`} className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-brand">Full product history<Icon name="arrowRight" className="h-3 w-3" /></Link></div></div>
+            <dl className="space-y-3 border-b border-slate-100 py-4 text-sm"><div className="flex justify-between gap-3"><dt className="text-slate-500">Category</dt><dd className="text-right font-medium text-slate-800">{selectedProduct.category || "Uncategorized"}</dd></div><div className="flex justify-between gap-3"><dt className="text-slate-500">Barcode</dt><dd className="break-all text-right font-medium text-slate-800">{selectedProduct.barcode || "Not set"}</dd></div><div className="flex justify-between gap-3"><dt className="text-slate-500">Stock Quantity</dt><dd className={`rounded-full px-3 py-1 font-semibold ${selectedProduct.stock <= selectedProduct.lowStockThreshold ? "bg-amber-50 text-amber-700" : "bg-emerald-50 text-emerald-700"}`}>{selectedProduct.stock}</dd></div></dl>
+            <div className="border-b border-slate-100 py-4"><h3 className="font-semibold text-slate-900">Update Stock</h3><div className="mt-3 flex gap-2"><input aria-label="Quantity to add to stock" type="number" min="1" step="1" value={selectedStockQuantity} onChange={(event) => { setSelectedStockQuantity(event.target.value); setSelectedStockError(""); }} placeholder="Qty" className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /><button type="button" onClick={() => { const quantity = Number(selectedStockQuantity); if (!Number.isInteger(quantity) || quantity <= 0) { setSelectedStockError("Enter a whole quantity greater than zero."); return; } setRestockModal({ productId: selectedProduct._id, productName: selectedProduct.name, quantity }); setRestockForm({ supplierId: "", unitCost: selectedProduct.cost || "", notes: "" }); setSelectedStockQuantity(""); }} className="rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white">Update</button></div>{selectedStockError && <p role="alert" className="mt-2 text-xs text-red-600">{selectedStockError}</p>}</div>
+            <div className="pt-4"><div className="mb-3 flex items-center justify-between"><h3 className="font-semibold text-slate-900">Recent Stock Activity</h3><Link to={`/inventory/${selectedProduct._id}`} className="text-xs font-semibold text-brand">View all</Link></div>{recentIntakes.length ? <div className="divide-y divide-slate-100">{recentIntakes.map((intake) => <div key={intake._id} className="flex items-center justify-between gap-2 py-2 text-xs"><span className="min-w-0"><strong className="block truncate font-medium text-slate-800">Stock received</strong><span className="text-slate-500">{intake.supplierName || "Supplier not recorded"}</span></span><span className="shrink-0 text-emerald-700">+{intake.quantity}</span></div>)}</div> : <p className="text-xs text-slate-500">No stock receipts recorded yet.</p>}</div>
+          </>}
+        </aside>
       </div>
 
       {restockModal && (
@@ -367,6 +403,6 @@ export default function Inventory() {
           </form>
         </div>
       )}
-    </Layout>
+    </>
   );
 }

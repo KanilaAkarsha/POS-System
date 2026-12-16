@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import Layout from "../components/Layout.jsx";
 import Icon from "../components/Icon.jsx";
 import PageHeader from "../components/PageHeader.jsx";
 import api from "../api/axios.js";
@@ -102,7 +101,7 @@ export default function Suppliers() {
   };
 
   return (
-    <Layout>
+    <>
       <PageHeader title="Suppliers" description="Keep supplier details and stock deliveries in one place." eyebrow="Purchasing" />
 
       {summaryLoading && <div className="mb-6 space-y-3 rounded-2xl border border-slate-200 bg-white p-5"><div className="skeleton h-5 w-48" /><div className="skeleton h-28 w-full" /></div>}
@@ -212,6 +211,6 @@ export default function Suppliers() {
           </div>
         </div>
       )}
-    </Layout>
+    </>
   );
 }

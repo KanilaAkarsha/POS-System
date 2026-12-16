@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import Layout from "../components/Layout.jsx";
 import PageHeader from "../components/PageHeader.jsx";
 import api from "../api/axios.js";
 import { useAuth } from "../context/AuthContext.jsx";
@@ -52,7 +51,7 @@ export default function Sales() {
   };
 
   return (
-    <Layout>
+    <>
       <PageHeader title="Sales history" description="Review transactions, print receipts or process a refund." eyebrow="Transactions" />
       <div className="mb-4 flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
         <input aria-label="From date" type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="rounded-lg border px-3 py-2 text-sm" />
@@ -93,6 +92,6 @@ export default function Sales() {
         {error && <p role="alert" className="p-4 text-sm text-red-700">{error}</p>}
         {!loading && !error && sales.length === 0 && <p className="p-4 text-sm text-gray-400">No sales found.</p>}
       </div>
-    </Layout>
+    </>
   );
 }
