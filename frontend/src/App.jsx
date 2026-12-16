@@ -1,18 +1,19 @@
+import { lazy, Suspense } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { useAuth } from "./context/AuthContext.jsx";
-import Login from "./pages/Login.jsx";
-import Register from "./pages/Register.jsx";
-import POS from "./pages/POS.jsx";
-import Inventory from "./pages/Inventory.jsx";
-import Sales from "./pages/Sales.jsx";
-import Reports from "./pages/Reports.jsx";
-import Customers from "./pages/Customers.jsx";
-import Users from "./pages/Users.jsx";
-import Suppliers from "./pages/Suppliers.jsx";
-import ProductDetails from "./pages/ProductDetails.jsx";
+const Login = lazy(() => import("./pages/Login.jsx"));
+const Register = lazy(() => import("./pages/Register.jsx"));
+const POS = lazy(() => import("./pages/POS.jsx"));
+const Inventory = lazy(() => import("./pages/Inventory.jsx"));
+const Sales = lazy(() => import("./pages/Sales.jsx"));
+const Reports = lazy(() => import("./pages/Reports.jsx"));
+const Customers = lazy(() => import("./pages/Customers.jsx"));
+const Users = lazy(() => import("./pages/Users.jsx"));
+const Suppliers = lazy(() => import("./pages/Suppliers.jsx"));
+const ProductDetails = lazy(() => import("./pages/ProductDetails.jsx"));
 import { PageSkeleton } from "./components/Skeleton.jsx";
-import ShopSettings from "./pages/ShopSettings.jsx";
-import Receipt from "./pages/Receipt.jsx";
+const ShopSettings = lazy(() => import("./pages/ShopSettings.jsx"));
+const Receipt = lazy(() => import("./pages/Receipt.jsx"));
 
 function Protected({ children, adminOnly = false }) {
   const { user, loading } = useAuth();
@@ -24,6 +25,7 @@ function Protected({ children, adminOnly = false }) {
 
 export default function App() {
   return (
+    <Suspense fallback={<div className="min-h-screen p-6 sm:p-10"><PageSkeleton /></div>}>
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
@@ -39,5 +41,6 @@ export default function App() {
       <Route path="/settings" element={<Protected adminOnly><ShopSettings /></Protected>} />
       <Route path="*" element={<Navigate to="/pos" replace />} />
     </Routes>
+    </Suspense>
   );
 }

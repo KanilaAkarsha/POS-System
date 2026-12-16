@@ -1,5 +1,3 @@
-import JsBarcode from "jsbarcode";
-
 // Builds a CSV string from an array of row objects and a column spec, then
 // triggers a browser download. No backend involvement - works from data
 // already loaded on the page (e.g. a reports table).
@@ -44,7 +42,7 @@ export const generateEAN13 = () => {
 // can encode any letters/numbers) for anything else, and returns an error
 // marker if neither works so the caller can show a visible message instead
 // of a silently blank label.
-const renderBarcodeSVG = (code) => {
+const renderBarcodeSVG = (JsBarcode, code) => {
   if (!code) return { ok: false, error: "No barcode set" };
 
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -79,7 +77,7 @@ const renderBarcodeSVG = (code) => {
 // for one or more products. Barcodes are pre-rendered to SVG markup in the
 // parent window (using the bundled jsbarcode package) before the popup is
 // written, so the popup itself never needs to load anything externally.
-export const printBarcodeLabels = (products, shopName = import.meta.env.VITE_APP_NAME || "Nexa POS") => {
+export const printBarcodeLabels = async (products, shopName = import.meta.env.VITE_APP_NAME || "Nexa POS") => {
   const list = Array.isArray(products) ? products : [products];
   const win = window.open("", "_blank", "width=420,height=600");
   if (!win) {
@@ -87,9 +85,13 @@ export const printBarcodeLabels = (products, shopName = import.meta.env.VITE_APP
     return;
   }
 
+  // Open the print window before loading the optional barcode library so
+  // browser popup blockers still recognize this as a user initiated action.
+  const { default: JsBarcode } = await import("jsbarcode");
+
   const labelsHtml = list
     .map((p) => {
-      const result = renderBarcodeSVG(String(p.barcode || ""));
+      const result = renderBarcodeSVG(JsBarcode, String(p.barcode || ""));
       const barcodeMarkup = result.ok
         ? result.svg
         : `<div style="font-size:10px;color:#dc2626;padding:8px 0;">${escapeHtml(result.error)}</div>`;

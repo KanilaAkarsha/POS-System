@@ -58,9 +58,9 @@
 }
 
 :root[data-theme="dark"] {
-  --color-primary: #1b9a72;
-  --color-primary-dark: #167a5b;
-  --color-secondary: #45c596;
+  --color-primary: #60a5fa;
+  --color-primary-dark: #3b82f6;
+  --color-secondary: #60a5fa;
   --color-background: #0d1726;
   --color-card: #15243a;
   --color-text: #e6edf7;
@@ -128,20 +128,12 @@ body {
 
 .app-sidebar { background: #f5f6fb; border-color: #e9ebf3; }
 .app-sidebar-brand { color: #101a42; font-size: 1.05rem; }
+.brand-wordmark { color: #101a42; }
 .app-sidebar-subtitle, .app-sidebar-label { color: #777f99; }
 .app-sidebar-link { color: #222c4c; border-radius: .8rem; }
 .app-sidebar-link:hover { background: #e9edfa; color: #2864d3; }
 .app-sidebar-link.is-active { background: #e7edfc; color: #2864d3; }
 .app-sidebar-link-icon { background: transparent; font-size: 0; width: 1.5rem; height: 1.5rem; }
-.app-sidebar-link-icon::before { font-size: 1.1rem; }
-.app-sidebar-link[href="/pos"] .app-sidebar-link-icon::before { content: "⌂"; }
-.app-sidebar-link[href="/sales"] .app-sidebar-link-icon::before { content: "▣"; }
-.app-sidebar-link[href="/customers"] .app-sidebar-link-icon::before { content: "♟"; }
-.app-sidebar-link[href="/inventory"] .app-sidebar-link-icon::before { content: "⬡"; }
-.app-sidebar-link[href="/suppliers"] .app-sidebar-link-icon::before { content: "♧"; }
-.app-sidebar-link[href="/reports"] .app-sidebar-link-icon::before { content: "▥"; }
-.app-sidebar-link[href="/users"] .app-sidebar-link-icon::before { content: "♙"; }
-.app-sidebar-link[href="/settings"] .app-sidebar-link-icon::before { content: "⚙"; }
 .app-header { background: #fff; border-color: #eceef4; min-height: 68px; }
 .page-heading { margin: 0 0 1.35rem; }
 .page-heading-mark { background: #e9efff; color: #3979ed; }
@@ -235,7 +227,7 @@ input:focus,
 textarea:focus {
   outline: none;
   border-color: var(--color-secondary);
-  box-shadow: 0 0 0 3px rgba(27, 154, 114, 0.14);
+  box-shadow: 0 0 0 3px rgba(57, 121, 237, 0.16);
 }
 
 .select-input {
@@ -252,18 +244,18 @@ textarea:focus {
   gap: 0.65rem;
   border: 1px solid var(--color-border);
   border-radius: 0.7rem;
-  background: linear-gradient(180deg, #fff, #f9fbfd);
+  background: var(--color-card);
   padding: 0.55rem 0.75rem;
   color: var(--color-text);
   text-align: left;
   font-size: 0.82rem;
   font-weight: 500;
-  box-shadow: 0 1px 2px rgba(24, 51, 45, 0.035);
+  box-shadow: 0 1px 2px rgba(24, 39, 75, 0.035);
   transition: border-color 150ms ease, box-shadow 150ms ease, background 150ms ease;
 }
 
 .select-input-trigger:hover:not(:disabled) {
-  border-color: #8bd1b8;
+  border-color: #9bb9f5;
   background: var(--color-card);
 }
 
@@ -271,7 +263,7 @@ textarea:focus {
 .select-input-trigger.is-open {
   outline: none;
   border-color: var(--color-secondary);
-  box-shadow: 0 0 0 3px rgba(27, 154, 114, 0.14);
+  box-shadow: 0 0 0 3px rgba(57, 121, 237, 0.16);
 }
 
 .select-input-trigger:disabled {
@@ -295,7 +287,7 @@ textarea:focus {
 
 .select-input-chevron.is-open {
   transform: rotate(180deg);
-  color: var(--color-secondary);
+  color: var(--color-primary);
 }
 
 .select-input-popover {
@@ -306,7 +298,7 @@ textarea:focus {
   border-radius: 0.85rem;
   background: var(--color-card);
   padding: 0.35rem;
-  box-shadow: 0 16px 38px rgba(50, 54, 46, 0.14), 0 3px 8px rgba(50, 54, 46, 0.05);
+  box-shadow: 0 16px 38px rgba(24, 39, 75, 0.14), 0 3px 8px rgba(24, 39, 75, 0.05);
   animation: select-popover-in 120ms ease-out;
 }
 
@@ -328,7 +320,7 @@ textarea:focus {
 
 .select-input-option:hover,
 .select-input-option.is-active {
-  background: #ecfdf5;
+  background: #edf3ff;
   color: var(--color-primary);
 }
 
@@ -343,6 +335,51 @@ textarea:focus {
   flex: 0 0 auto;
   color: var(--color-secondary);
 }
+
+/* Keep browser selects and custom listbox controls on the same grid and theme. */
+main select {
+  min-height: 2.625rem;
+  width: 100%;
+  appearance: none;
+  padding: 0.625rem 2.5rem 0.625rem 0.875rem !important;
+  border: 1px solid var(--color-border);
+  border-radius: 0.7rem;
+  color: var(--color-text);
+  background-color: var(--color-card);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='m5 7.5 5 5 5-5' stroke='%2364748b' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-position: right 0.8rem center;
+  background-repeat: no-repeat;
+  background-size: 1rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+main select:focus-visible {
+  outline: none;
+  border-color: #3979ed;
+  box-shadow: 0 0 0 3px rgba(57, 121, 237, 0.16);
+}
+
+:root[data-theme="dark"] .auth-page > section:nth-child(2) .brand-wordmark { color: var(--slate-900); }
+:root[data-theme="dark"] main select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='m5 7.5 5 5 5-5' stroke='%23a4b2c5' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+main select:disabled { cursor: not-allowed; opacity: 0.6; }
+
+main label.space-y-1:has(> input:not([type="checkbox"]), > select, > textarea) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.4rem;
+}
+
+main label.space-y-1:has(> input:not([type="checkbox"]), > select, > textarea) > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 0;
+}
+
+.select-input-trigger { min-height: 2.625rem; border-radius: 0.7rem; font-size: 0.875rem; }
+.select-input-option { min-height: 2.625rem; font-size: 0.875rem; }
 
 @keyframes select-popover-in {
   from {
@@ -764,7 +801,7 @@ main table th {
 
 :root[data-theme="dark"] .select-input-option:hover,
 :root[data-theme="dark"] .select-input-option.is-active {
-  background: #1a4937;
+  background: #1e3555;
   color: #e6edf7;
 }
 
@@ -798,7 +835,7 @@ main table th {
 .app-header { min-height: 64px; background: #fff; border-color: #e8ebf3; }
 main { padding: 1.25rem !important; }
 .page-heading-mark { width: 40px; min-height: 40px; flex-basis: 40px; border-radius: 12px; background: #e9efff; }
-.page-heading-mark { display: grid; place-items: center; color: #3979ed; font-size: 1.25rem; }
+.page-heading-mark { display: grid; place-items: center; color: #3979ed; }
 .page-heading-eyebrow { display: none; }
 main .page-heading h1 { color: #101a42; font-size: clamp(1.45rem, 2.2vw, 1.8rem); }
 .page-heading-eyebrow { color: #3979ed; }

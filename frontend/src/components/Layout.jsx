@@ -2,6 +2,7 @@ import { NavLink, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import api from "../api/axios.js";
 import { BrandLockup } from "./Brand.jsx";
+import Icon from "./Icon.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { formatShopDate, formatShopTime, useShopSettings } from "../context/ShopSettingsContext.jsx";
 
@@ -71,8 +72,8 @@ export default function Layout({ children }) {
         `app-sidebar-link group flex min-h-11 w-auto shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors lg:w-full${isActive ? " is-active" : ""}`
       }
     >
-      <span className="app-sidebar-link-icon grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[10px] font-bold tracking-wide text-current">
-        {short}
+      <span className="app-sidebar-link-icon grid h-8 w-8 shrink-0 place-items-center rounded-lg text-current">
+        <Icon name={{ POS: "pos", IN: "inventory", RE: "reports", CU: "customers", SB: "settings", SH: "sales", SU: "suppliers", TM: "users" }[short]} className="h-5 w-5" />
       </span>
       <span>{label}</span>
     </NavLink>

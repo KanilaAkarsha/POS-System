@@ -1,15 +1,17 @@
+import Icon from "./Icon.jsx";
+
 export default function PageHeader({ title, description, eyebrow = "Workspace" }) {
   const normalizedTitle = title.toLowerCase();
-  const icon = normalizedTitle.includes("inventory") || normalizedTitle.includes("product") ? "⬡"
-    : normalizedTitle.includes("report") ? "▥"
-      : normalizedTitle.includes("customer") ? "♟"
-        : normalizedTitle.includes("setting") ? "⚙"
-          : normalizedTitle.includes("supplier") ? "♧"
-            : normalizedTitle.includes("team") || normalizedTitle.includes("user") ? "♙"
-              : normalizedTitle.includes("receipt") || normalizedTitle.includes("sale") || normalizedTitle.includes("payment") ? "▣" : "⌂";
+  const icon = normalizedTitle.includes("inventory") || normalizedTitle.includes("product") ? "inventory"
+    : normalizedTitle.includes("report") ? "reports"
+      : normalizedTitle.includes("customer") ? "customers"
+        : normalizedTitle.includes("setting") ? "settings"
+          : normalizedTitle.includes("supplier") ? "suppliers"
+            : normalizedTitle.includes("team") || normalizedTitle.includes("user") ? "users"
+              : normalizedTitle.includes("receipt") || normalizedTitle.includes("sale") || normalizedTitle.includes("payment") ? "sales" : "pos";
   return (
     <div className="page-heading">
-      <div className="page-heading-mark" aria-hidden="true">{icon}</div>
+      <div className="page-heading-mark"><Icon name={icon} className="h-5 w-5" /></div>
       <div>
         <p className="page-heading-eyebrow">{eyebrow}</p>
         <h1>{title}</h1>
