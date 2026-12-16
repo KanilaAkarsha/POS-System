@@ -838,6 +838,7 @@ main table th {
 /* KA POS visual system */
 .app-sidebar { background: var(--color-card) !important; border-color: var(--color-border) !important; color: var(--color-text); }
 .app-sidebar-brand, .brand-wordmark { color: var(--slate-900); }
+.app-header .brand-wordmark { font-size: .9rem; line-height: 1; }
 .brand-wordmark-accent { color: var(--color-primary); }
 .brand-subtitle, .app-sidebar-subtitle, .app-sidebar-label { color: var(--color-muted); }
 .brand-attribution { color: var(--color-muted); }

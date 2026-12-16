@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { Link } from "react-router-dom";
 import Icon from "../components/Icon.jsx";
 import PageHeader from "../components/PageHeader.jsx";
@@ -28,6 +28,7 @@ export default function Inventory() {
   const [imageFile, setImageFile] = useState(null);
   const [imageUploading, setImageUploading] = useState(false);
   const [imageError, setImageError] = useState("");
+  const imageInputRef = useRef(null);
   const [suppliers, setSuppliers] = useState([]);
   const [shopName, setShopName] = useState(import.meta.env.VITE_APP_NAME || "KA POS");
   const [restockModal, setRestockModal] = useState(null); // { productId, productName, quantity }
@@ -153,13 +154,12 @@ export default function Inventory() {
     try {
       const fd = new FormData();
       fd.append("image", imageFile);
-      await api.post(`/products/${productId}/image`, fd, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
+      await api.post(`/products/${productId}/image`, fd);
       setImageFile(null);
-      load();
+      if (imageInputRef.current) imageInputRef.current.value = "";
+      await load();
     } catch (err) {
-      setImageError(err.response?.data?.message || "Image upload failed");
+      setImageError(err.response?.data?.message || err.message || "Image upload failed. Please try again.");
     } finally {
       setImageUploading(false);
     }
@@ -230,15 +230,15 @@ export default function Inventory() {
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <PageHeader title="Inventory" description="Manage your products and stock." eyebrow="Catalog" />
-        <button type="button" onClick={()=>{setShowForm((shown)=>!shown);setEditingId(null);setForm(emptyForm);}} className="mb-5 inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-white"><Icon name="plus" className="h-4 w-4" />Add Product</button>
+        <button type="button" onClick={()=>{setShowForm((shown)=>!shown);setEditingId(null);setForm(emptyForm);setImageFile(null);setImageError("");}} className="mb-5 inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-white"><Icon name="plus" className="h-4 w-4" />Add Product</button>
       </div>
       <div className="mb-4"><InvoiceImport onImported={load} /></div>
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(290px,.8fr)]">
-        {showForm && <form onSubmit={submit} className="grid h-fit gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4 sm:p-5 xl:col-span-2">
-          <h2 className="font-semibold text-sm">{editingId ? "Edit Product" : "Add Product"}</h2>
-          {error && <p className="text-xs text-red-600">{error}</p>}
+        {showForm && <form onSubmit={submit} className="grid h-fit min-w-0 gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4 sm:p-5 xl:col-span-2">
+          <h2 className="font-semibold text-sm sm:col-span-2 lg:col-span-4">{editingId ? "Edit Product" : "Add Product"}</h2>
+          {error && <p className="text-xs text-red-600 sm:col-span-2 lg:col-span-4">{error}</p>}
           {savedInfo && (
-            <div className="text-xs bg-green-50 border border-green-200 text-green-800 rounded-lg p-2">
+            <div className="text-xs bg-green-50 border border-green-200 text-green-800 rounded-lg p-2 sm:col-span-2 lg:col-span-4">
               Saved "{savedInfo.name}" — server has discount:{" "}
               {savedInfo.discountValue > 0
                 ? savedInfo.discountType === "percent"
@@ -249,8 +249,8 @@ export default function Inventory() {
           )}
           <input required placeholder="Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full border rounded-lg px-2 py-1.5 text-sm" />
           <input required placeholder="SKU" value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} className="w-full border rounded-lg px-2 py-1.5 text-sm" />
-          <div className="flex gap-1">
-            <input placeholder="Barcode (scan, type, or generate)" value={form.barcode} onChange={(e) => setForm({ ...form, barcode: e.target.value })} className="flex-1 border rounded-lg px-2 py-1.5 text-sm" />
+          <div className="flex min-w-0 gap-1">
+            <input placeholder="Barcode (scan, type, or generate)" value={form.barcode} onChange={(e) => setForm({ ...form, barcode: e.target.value })} className="min-w-0 flex-1 border rounded-lg px-2 py-1.5 text-sm" />
             <button type="button" onClick={() => setForm({ ...form, barcode: generateEAN13() })} className="text-xs bg-gray-100 hover:bg-gray-200 rounded-lg px-2">Generate</button>
           </div>
           <input placeholder="Category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="w-full border rounded-lg px-2 py-1.5 text-sm" />
@@ -271,17 +271,17 @@ export default function Inventory() {
                   { value: "percent", label: "% off" },
                 ]}
               />
-              <input type="number" min="0" placeholder="0" value={form.discountValue} onChange={(e) => setForm({ ...form, discountValue: e.target.value })} className="flex-1 border rounded-lg px-2 py-1.5 text-sm" />
+              <input type="number" min="0" placeholder="0" value={form.discountValue} onChange={(e) => setForm({ ...form, discountValue: e.target.value })} className="min-w-0 flex-1 border rounded-lg px-2 py-1.5 text-sm" />
             </div>
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 sm:col-span-2 lg:col-span-4 lg:justify-self-end lg:w-full lg:max-w-sm">
             <button className="flex-1 bg-brand text-white rounded-lg py-1.5 text-sm">{editingId ? "Update" : "Add"}</button>
-            <button type="button" onClick={() => { setShowForm(false);setEditingId(null);setForm(emptyForm);setImageFile(null); }} className="text-sm text-gray-500 px-3">Cancel</button>
+            <button type="button" onClick={() => { setShowForm(false);setEditingId(null);setForm(emptyForm);setImageFile(null);setImageError(""); }} className="text-sm text-gray-500 px-3">Cancel</button>
           </div>
-          {!editingId && <p className="text-xs text-gray-400">Save the product first, then click "Edit" to add an image.</p>}
+          {!editingId && <p className="text-xs text-gray-400 sm:col-span-2 lg:col-span-4">Save the product first, then click "Edit" to add an image.</p>}
 
           {editingId && (
-            <div className="border-t pt-3 mt-1">
+            <div className="min-w-0 border-t pt-3 mt-1 sm:col-span-2 lg:col-span-4">
               <label className="text-xs text-gray-500">Product Image</label>
               {(() => {
                 const current = products.find((p) => p._id === editingId);
@@ -294,12 +294,23 @@ export default function Inventory() {
                   <p className="text-xs text-gray-400 mt-1">No image yet</p>
                 );
               })()}
-              <div className="flex gap-1 mt-2">
+              <div className="mt-2 flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
                 <input
+                  ref={imageInputRef}
                   type="file"
                   accept="image/png,image/jpeg,image/webp,image/gif"
-                  onChange={(e) => setImageFile(e.target.files?.[0] || null)}
-                  className="flex-1 text-xs"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0] || null;
+                    if (file && file.size > 10 * 1024 * 1024) {
+                      setImageFile(null);
+                      setImageError("Image must be 10 MB or smaller.");
+                      e.target.value = "";
+                      return;
+                    }
+                    setImageFile(file);
+                    setImageError("");
+                  }}
+                  className="min-w-0 flex-1 text-xs"
                 />
                 <button
                   type="button"
@@ -310,6 +321,8 @@ export default function Inventory() {
                   {imageUploading ? "Uploading..." : "Upload"}
                 </button>
               </div>
+              <p className="mt-1 text-xs text-gray-400">JPG, PNG, WebP, or GIF · Maximum 10 MB.</p>
+              {imageFile && <p className="mt-1 truncate text-xs text-gray-500">Selected: {imageFile.name}</p>}
               {imageError && <p className="text-xs text-red-600 mt-1">{imageError}</p>}
             </div>
           )}

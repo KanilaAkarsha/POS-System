@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import PageHeader from "../components/PageHeader.jsx";
 import api from "../api/axios.js";
 import { PageSkeleton } from "../components/Skeleton.jsx";
 import { useShopSettings } from "../context/ShopSettingsContext.jsx";
 import Icon from "../components/Icon.jsx";
+import { buildSettingsSectionPayload, mergeSettingsSectionResponse } from "../utils/shopSettings.js";
 
 const emptySettings = {
   companyName: "",
@@ -38,31 +39,35 @@ export default function ShopSettings() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
   const [success, setSuccess] = useState("");
   const [newPaymentMethod, setNewPaymentMethod] = useState("");
   const [paymentMethodError, setPaymentMethodError] = useState("");
   const [activeTab, setActiveTab] = useState("Store Settings");
   const tabs = ["Store Settings", "Payment Methods", "Users & Roles", "Taxes & Fees", "System"];
 
+  const loadSettings = useCallback(async () => {
+    setLoading(true);
+    setLoadError("");
+    try {
+      const { data } = await api.get("/shop-settings");
+      const loadedSettings = {
+        ...emptySettings,
+        ...data,
+        paymentMethods: data.paymentMethods?.length ? data.paymentMethods : emptySettings.paymentMethods,
+      };
+      setSettings(loadedSettings);
+      setSharedSettings((current) => ({ ...current, ...data, paymentMethods: loadedSettings.paymentMethods }));
+    } catch (requestError) {
+      setLoadError(requestError.response?.data?.message || "Could not load store details.");
+    } finally {
+      setLoading(false);
+    }
+  }, [setSharedSettings]);
+
   useEffect(() => {
-    let active = true;
-    api.get("/shop-settings")
-      .then(({ data }) => {
-        if (active) {
-          setSettings({ ...emptySettings, ...data, paymentMethods: data.paymentMethods?.length ? data.paymentMethods : emptySettings.paymentMethods });
-          setSharedSettings((current) => ({ ...current, ...data, paymentMethods: data.paymentMethods?.length ? data.paymentMethods : current.paymentMethods }));
-        }
-      })
-      .catch((requestError) => {
-        if (active) setError(requestError.response?.data?.message || "Could not load store details.");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+    loadSettings();
+  }, [loadSettings]);
 
   const save = async (event) => {
     event.preventDefault();
@@ -70,15 +75,22 @@ export default function ShopSettings() {
     setError("");
     setSuccess("");
     try {
-      const { data } = await api.put("/shop-settings", settings);
-      setSettings({ ...emptySettings, ...data });
-      setSharedSettings((current) => ({ ...current, ...data }));
-      setSuccess(activeTab === "Payment Methods" ? "Payment methods saved." : "Store details saved. They will appear on bills and receipts.");
+      const payload = buildSettingsSectionPayload(activeTab, settings);
+      const { data } = await api.put("/shop-settings", payload);
+      setSettings((current) => mergeSettingsSectionResponse(current, data, activeTab));
+      setSharedSettings((current) => mergeSettingsSectionResponse(current, data, activeTab));
+      setSuccess(`${activeTab} saved.`);
     } catch (requestError) {
       setError(requestError.response?.data?.message || "Could not save store details.");
     } finally {
       setSaving(false);
     }
+  };
+
+  const updateSetting = (field, value) => {
+    setSettings((current) => ({ ...current, [field]: value }));
+    setError("");
+    setSuccess("");
   };
 
   const addPaymentMethod = () => {
@@ -111,10 +123,20 @@ export default function ShopSettings() {
     return <PageSkeleton />;
   }
 
+  if (loadError) {
+    return <>
+      <PageHeader title="Settings" description="Customize your POS system and receipt details." eyebrow="Settings" />
+      <section className="max-w-2xl rounded-2xl border border-red-200 bg-white p-5 shadow-sm sm:p-6">
+        <p role="alert" className="text-sm text-red-700">{loadError}</p>
+        <button type="button" onClick={loadSettings} className="mt-4 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white">Retry loading settings</button>
+      </section>
+    </>;
+  }
+
   return (
     <>
       <PageHeader title="Settings" description="Customize your POS system and receipt details." eyebrow="Settings" />
-      <div className="mb-4 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Settings sections">{tabs.map((tab)=><button type="button" aria-pressed={activeTab===tab} key={tab} onClick={()=>setActiveTab(tab)} className={`inline-flex shrink-0 items-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold ${activeTab===tab?"border-brand bg-brand text-white":"border-slate-200 bg-white text-slate-700"}`}><Icon name={{"Store Settings":"store","Payment Methods":"card","Users & Roles":"users","Taxes & Fees":"reports","System":"settings"}[tab]} className="h-4 w-4" />{tab}</button>)}</div>
+      <div className="mb-4 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Settings sections">{tabs.map((tab)=><button type="button" disabled={saving} aria-pressed={activeTab===tab} key={tab} onClick={()=>{setActiveTab(tab);setError("");setSuccess("");}} className={`inline-flex shrink-0 items-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60 ${activeTab===tab?"border-brand bg-brand text-white":"border-slate-200 bg-white text-slate-700"}`}><Icon name={{"Store Settings":"store","Payment Methods":"card","Users & Roles":"users","Taxes & Fees":"reports","System":"settings"}[tab]} className="h-4 w-4" />{tab}</button>)}</div>
       {activeTab === "Store Settings" && <div className="grid gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(280px,0.8fr)]">
         <form onSubmit={save} className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
           <div>
@@ -129,20 +151,22 @@ export default function ShopSettings() {
                 {field.label}
                 {field.multiline ? (
                   <textarea
+                    disabled={saving}
                     required={field.required}
                     rows={field.name === "additionalDetails" ? 4 : 3}
                     value={settings[field.name]}
                     placeholder={field.placeholder}
-                    onChange={(event) => setSettings({ ...settings, [field.name]: event.target.value })}
+                    onChange={(event) => updateSetting(field.name, event.target.value)}
                     className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-normal text-slate-800"
                   />
                 ) : (
                   <input
+                    disabled={saving}
                     required={field.required}
                     type={field.type || "text"}
                     value={settings[field.name]}
                     placeholder={field.placeholder}
-                    onChange={(event) => setSettings({ ...settings, [field.name]: event.target.value })}
+                    onChange={(event) => updateSetting(field.name, event.target.value)}
                     className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-normal text-slate-800"
                   />
                 )}
@@ -176,6 +200,7 @@ export default function ShopSettings() {
         </aside>
       </div>}
       {activeTab === "Payment Methods" && <form onSubmit={save} className="max-w-3xl rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+        <fieldset disabled={saving} className="contents">
         <h2 className="text-lg font-bold text-slate-900">Payment Methods</h2><p className="mt-1 text-sm text-slate-500">Add or remove the tenders cashiers can accept during checkout.</p>
         {error&&<p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}{success&&<p role="status" className="mt-3 text-sm text-emerald-700">{success}</p>}
         <div className="mt-5 space-y-2">{settings.paymentMethods.map((method)=><div key={method} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 px-4 py-3"><span className="min-w-0 truncate text-sm font-semibold text-slate-800">{method === "cash" ? "Cash" : method === "card" ? "Credit Card" : method === "other" ? "Other" : method}</span><button type="button" disabled={settings.paymentMethods.length <= 1} onClick={()=>removePaymentMethod(method)} aria-label={`Remove ${method} payment method`} title={settings.paymentMethods.length <= 1 ? "At least one payment method must remain" : `Remove ${method}`} className="shrink-0 rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50">Remove</button></div>)}</div>
@@ -183,10 +208,40 @@ export default function ShopSettings() {
         <div className="mt-5 flex flex-col gap-2 sm:flex-row"><input aria-label="New payment method name" maxLength={40} value={newPaymentMethod} onChange={(event)=>{setNewPaymentMethod(event.target.value);setPaymentMethodError("");}} onKeyDown={(event)=>{if(event.key==="Enter"){event.preventDefault();addPaymentMethod();}}} placeholder="e.g. Mobile wallet" className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2.5 text-sm"/><button type="button" onClick={addPaymentMethod} className="rounded-xl border border-brand px-4 py-2.5 text-sm font-semibold text-brand">Add method</button></div>
         {paymentMethodError&&<p role="alert" className="mt-2 text-sm text-red-600">{paymentMethodError}</p>}
         <button disabled={saving} className="mt-5 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white">{saving?"Saving…":"Save Payment Methods"}</button>
+        </fieldset>
       </form>}
       {activeTab === "Users & Roles" && <section className="max-w-3xl rounded-2xl border border-slate-200 bg-white p-5 sm:p-6"><h2 className="text-lg font-bold text-slate-900">Users & Roles</h2><p className="mt-1 text-sm text-slate-500">Invite team members, assign roles, create staff PINs, and reset passwords.</p><Link to="/users" className="mt-5 inline-flex rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white">Manage Team Members</Link></section>}
-      {activeTab === "Taxes & Fees" && <form onSubmit={save} className="max-w-3xl rounded-2xl border border-slate-200 bg-white p-5 sm:p-6"><h2 className="text-lg font-bold text-slate-900">Tax & Discount</h2><p className="mt-1 text-sm text-slate-500">These values are applied and recorded when a sale is completed.</p>{error&&<p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}{success&&<p role="status" className="mt-3 text-sm text-emerald-700">{success}</p>}<div className="mt-5 grid gap-4 sm:grid-cols-2"><label className="space-y-1 text-sm font-medium">Tax Rate (%)<input type="number" min="0" max="100" step="0.01" value={settings.taxRate} onChange={(e)=>setSettings({...settings,taxRate:e.target.value})} className="w-full rounded-xl border px-3 py-2.5"/></label><label className="space-y-1 text-sm font-medium">Default Discount (%)<input type="number" min="0" max="100" step="0.01" value={settings.defaultDiscount} onChange={(e)=>setSettings({...settings,defaultDiscount:e.target.value})} className="w-full rounded-xl border px-3 py-2.5"/></label><label className="space-y-1 text-sm font-medium">Coupon Code<input value={settings.couponCode} onChange={(e)=>setSettings({...settings,couponCode:e.target.value.toUpperCase()})} placeholder="e.g. WELCOME10" className="w-full rounded-xl border px-3 py-2.5 uppercase"/></label><div className="grid grid-cols-[1fr_120px] gap-2"><label className="space-y-1 text-sm font-medium">Coupon Type<select value={settings.couponDiscountType} onChange={(e)=>setSettings({...settings,couponDiscountType:e.target.value})} className="w-full rounded-xl border px-3 py-2.5"><option value="percent">Percent</option><option value="amount">Fixed amount</option></select></label><label className="space-y-1 text-sm font-medium">Value<input type="number" min="0" step="0.01" value={settings.couponDiscountValue} onChange={(e)=>setSettings({...settings,couponDiscountValue:e.target.value})} className="w-full rounded-xl border px-3 py-2.5"/></label></div></div><label className="mt-5 flex items-center gap-2 text-sm"><input type="checkbox" checked={settings.allowDiscounts} onChange={(e)=>setSettings({...settings,allowDiscounts:e.target.checked})}/>Allow discounts and coupon codes</label><button disabled={saving} className="mt-5 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white">{saving?"Saving…":"Save Tax & Discount"}</button></form>}
-      {activeTab === "System" && <form onSubmit={save} className="max-w-3xl rounded-2xl border border-slate-200 bg-white p-5 sm:p-6"><h2 className="text-lg font-bold text-slate-900">System Preferences</h2><p className="mt-1 text-sm text-slate-500">Regional, currency, and receipt preferences.</p>{error&&<p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}{success&&<p role="status" className="mt-3 text-sm text-emerald-700">{success}</p>}<div className="mt-5 grid gap-4 sm:grid-cols-2"><label className="space-y-1 text-sm font-medium">Language<select value={settings.language} onChange={(e)=>setSettings({...settings,language:e.target.value})} className="w-full rounded-xl border px-3 py-2.5"><option>English</option></select></label><label className="space-y-1 text-sm font-medium">Currency Code<input value={settings.currencyCode} onChange={(e)=>setSettings({...settings,currencyCode:e.target.value.toUpperCase()})} className="w-full rounded-xl border px-3 py-2.5"/></label><label className="space-y-1 text-sm font-medium">Currency Symbol<input value={settings.currencySymbol} onChange={(e)=>setSettings({...settings,currencySymbol:e.target.value})} className="w-full rounded-xl border px-3 py-2.5"/></label><label className="space-y-1 text-sm font-medium">Date Format<select value={settings.dateFormat} onChange={(e)=>setSettings({...settings,dateFormat:e.target.value})} className="w-full rounded-xl border px-3 py-2.5"><option value="MMM D, YYYY">Dec 15, 2026</option><option value="DD/MM/YYYY">15/12/2026</option><option value="YYYY-MM-DD">2026-12-15</option></select></label><label className="space-y-1 text-sm font-medium">Time Format<select value={settings.timeFormat} onChange={(e)=>setSettings({...settings,timeFormat:e.target.value})} className="w-full rounded-xl border px-3 py-2.5"><option value="12">12 Hours</option><option value="24">24 Hours</option></select></label><label className="space-y-1 text-sm font-medium">Receipt Template<select value={settings.receiptTemplate} onChange={(e)=>setSettings({...settings,receiptTemplate:e.target.value})} className="w-full rounded-xl border px-3 py-2.5"><option value="modern">Modern</option><option value="compact">Compact</option><option value="detailed">Detailed</option></select></label></div><div className="mt-5 flex flex-wrap gap-5"><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={settings.printReceipt} onChange={(e)=>setSettings({...settings,printReceipt:e.target.checked})}/>Print Receipt</label><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={settings.autoPrint} onChange={(e)=>setSettings({...settings,autoPrint:e.target.checked})}/>Print Automatically</label></div><button disabled={saving} className="mt-5 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white">{saving?"Saving…":"Save Preferences"}</button></form>}
+      {activeTab === "Taxes & Fees" && <form onSubmit={save} className="max-w-3xl rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+        <h2 className="text-lg font-bold text-slate-900">Tax & Discount</h2>
+        <p className="mt-1 text-sm text-slate-500">These values are applied and recorded when a sale is completed. Percentage values must be between 0 and 100.</p>
+        {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
+        {success && <p role="status" className="mt-3 text-sm text-emerald-700">{success}</p>}
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          <label className="space-y-1 text-sm font-medium">Tax Rate (%)<input required disabled={saving} type="number" min="0" max="100" step="0.01" value={settings.taxRate} onChange={(event) => updateSetting("taxRate", event.target.value)} className="w-full rounded-xl border px-3 py-2.5" /></label>
+          <label className="space-y-1 text-sm font-medium">Default Discount (%)<input required disabled={saving} type="number" min="0" max="100" step="0.01" value={settings.defaultDiscount} onChange={(event) => updateSetting("defaultDiscount", event.target.value)} className="w-full rounded-xl border px-3 py-2.5" /></label>
+          <label className="space-y-1 text-sm font-medium">Coupon Code<input disabled={saving} maxLength={40} value={settings.couponCode} onChange={(event) => updateSetting("couponCode", event.target.value.toUpperCase())} placeholder="e.g. WELCOME10" className="w-full rounded-xl border px-3 py-2.5 uppercase" /></label>
+          <div className="grid grid-cols-[1fr_120px] gap-2">
+            <label className="space-y-1 text-sm font-medium">Coupon Type<select disabled={saving} value={settings.couponDiscountType} onChange={(event) => updateSetting("couponDiscountType", event.target.value)} className="w-full rounded-xl border px-3 py-2.5"><option value="percent">Percent</option><option value="amount">Fixed amount</option></select></label>
+            <label className="space-y-1 text-sm font-medium">Value<input required disabled={saving} type="number" min="0" max={settings.couponDiscountType === "percent" ? "100" : undefined} step="0.01" value={settings.couponDiscountValue} onChange={(event) => updateSetting("couponDiscountValue", event.target.value)} className="w-full rounded-xl border px-3 py-2.5" /></label>
+          </div>
+        </div>
+        <label className="mt-5 flex items-center gap-2 text-sm"><input disabled={saving} type="checkbox" checked={settings.allowDiscounts} onChange={(event) => updateSetting("allowDiscounts", event.target.checked)} />Allow discounts and coupon codes</label>
+        <button disabled={saving} className="mt-5 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white">{saving ? "Saving…" : "Save Tax & Discount"}</button>
+      </form>}
+      {activeTab === "System" && <form onSubmit={save} className="max-w-3xl rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+        <h2 className="text-lg font-bold text-slate-900">Regional & Receipt Preferences</h2>
+        <p className="mt-1 text-sm text-slate-500">Set the currency and date/time formats used in the POS and receipts. The interface is currently English-only; printing uses your browser’s print dialog.</p>
+        {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
+        {success && <p role="status" className="mt-3 text-sm text-emerald-700">{success}</p>}
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          <label className="space-y-1 text-sm font-medium">Currency Code<input required disabled={saving} maxLength={3} pattern="[A-Za-z]{3}" title="Enter a three-letter currency code, such as LKR or USD" value={settings.currencyCode} onChange={(event) => updateSetting("currencyCode", event.target.value.toUpperCase())} className="w-full rounded-xl border px-3 py-2.5" /></label>
+          <label className="space-y-1 text-sm font-medium">Currency Symbol<input required disabled={saving} maxLength={12} value={settings.currencySymbol} onChange={(event) => updateSetting("currencySymbol", event.target.value)} className="w-full rounded-xl border px-3 py-2.5" /></label>
+          <label className="space-y-1 text-sm font-medium">Date Format<select disabled={saving} value={settings.dateFormat} onChange={(event) => updateSetting("dateFormat", event.target.value)} className="w-full rounded-xl border px-3 py-2.5"><option value="MMM D, YYYY">Dec 15, 2026</option><option value="DD/MM/YYYY">15/12/2026</option><option value="YYYY-MM-DD">2026-12-15</option></select></label>
+          <label className="space-y-1 text-sm font-medium">Time Format<select disabled={saving} value={settings.timeFormat} onChange={(event) => updateSetting("timeFormat", event.target.value)} className="w-full rounded-xl border px-3 py-2.5"><option value="12">12 Hours</option><option value="24">24 Hours</option></select></label>
+          <label className="space-y-1 text-sm font-medium sm:col-span-2">Receipt Template<select disabled={saving} value={settings.receiptTemplate} onChange={(event) => updateSetting("receiptTemplate", event.target.value)} className="w-full rounded-xl border px-3 py-2.5"><option value="modern">Modern</option><option value="compact">Compact</option><option value="detailed">Detailed</option></select></label>
+        </div>
+        <button disabled={saving} className="mt-5 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white">{saving ? "Saving…" : "Save Preferences"}</button>
+      </form>}
     </>
   );
 }
