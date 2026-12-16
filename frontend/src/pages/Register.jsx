@@ -109,7 +109,6 @@ export default function Register() {
             Already have an account?{" "}
             <Link to="/login" className="font-semibold text-brand hover:text-emerald-700">Sign in</Link>
           </p>
-          <p className="mt-4 text-center text-[10px] text-slate-400">POS terminal icon by <a href="https://www.flaticon.com/free-icon/point-of-sale-terminal-pos_64526" target="_blank" rel="noreferrer" className="underline underline-offset-2">Magnific / Flaticon</a></p>
         </div>
       </section>
     </div>

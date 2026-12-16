@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
-import { BrandLockup, BrandMark } from "../components/Brand.jsx";
+import { BrandLockup } from "../components/Brand.jsx";
 import Icon from "../components/Icon.jsx";
 
 export default function Login() {
@@ -54,12 +54,10 @@ export default function Login() {
           <div className="mb-9 lg:hidden">
             <BrandLockup subtitle="Smart Retail Management" />
           </div>
-          <BrandMark className="mx-auto mb-3 h-11 w-11" />
           <p className="text-center text-2xl font-semibold tracking-tight text-slate-900">Welcome Back!</p>
           <p className="mt-1 text-center text-sm leading-6 text-slate-500">Please sign in to continue</p>
-          <p className="mt-5 text-center text-[10px] text-slate-400">POS terminal icon by <a href="https://www.flaticon.com/free-icon/point-of-sale-terminal-pos_64526" target="_blank" rel="noreferrer" className="underline underline-offset-2">Magnific / Flaticon</a></p>
 
-          <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+          <form onSubmit={handleSubmit} className="mt-7 space-y-5">
             {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
             {pinMode ? <>
               <label className="block space-y-2 text-sm font-medium text-slate-700">Employee email<input type="email" autoComplete="username" required className="auth-input block w-full" value={employeeId} onChange={(e)=>setEmployeeId(e.target.value)} placeholder="you@store.com" /></label>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import Icon from "./Icon.jsx";
 
 export default function SelectInput({
   value,
@@ -126,14 +127,7 @@ export default function SelectInput({
         onClick={() => (open ? closeMenu() : openMenu())}
       >
         <span className="select-input-value">{selectedOption?.label ?? "Select an option"}</span>
-        <svg
-          aria-hidden="true"
-          className={`select-input-chevron${open ? " is-open" : ""}`}
-          viewBox="0 0 20 20"
-          fill="none"
-        >
-          <path d="m5 7.5 5 5 5-5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <Icon name="chevronDown" className={`select-input-chevron${open ? " is-open" : ""}`} />
       </button>
       {open && createPortal(
         <div
@@ -157,11 +151,7 @@ export default function SelectInput({
               onClick={() => selectOption(option)}
             >
               <span>{option.label}</span>
-              {option.value === value && (
-                <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
-                  <path d="m4.5 10 3.5 3.5 7.5-7.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              )}
+              {option.value === value && <Icon name="check" />}
             </button>
           ))}
         </div>,

@@ -1,7 +1,7 @@
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import api from "../api/axios.js";
-import { BrandLockup, BrandMark } from "./Brand.jsx";
+import { BrandLockup } from "./Brand.jsx";
 import Icon from "./Icon.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { formatShopDate, formatShopTime, useShopSettings } from "../context/ShopSettingsContext.jsx";
@@ -158,7 +158,6 @@ export default function Layout({ children }) {
       <div className="min-w-0 flex-1">
         <header className="app-header flex min-h-16 items-center justify-between gap-3 border-b border-[#E2E8F0] px-4 py-3 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-2.5">
-            <BrandMark className="h-8 w-8 shrink-0" />
             <span className="brand-wordmark shrink-0 text-[11px] font-bold tracking-wide sm:text-xs">KA <span className="brand-wordmark-accent">POS</span></span>
             <span aria-hidden="true" className="h-4 w-px shrink-0 bg-slate-200" />
             <h1 className="app-header-title truncate text-sm font-semibold text-slate-800">{currentPage}</h1>
