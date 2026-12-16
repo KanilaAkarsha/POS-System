@@ -79,7 +79,7 @@ const renderBarcodeSVG = (code) => {
 // for one or more products. Barcodes are pre-rendered to SVG markup in the
 // parent window (using the bundled jsbarcode package) before the popup is
 // written, so the popup itself never needs to load anything externally.
-export const printBarcodeLabels = (products, shopName = import.meta.env.VITE_APP_NAME || "Shop POS") => {
+export const printBarcodeLabels = (products, shopName = import.meta.env.VITE_APP_NAME || "Nexa POS") => {
   const list = Array.isArray(products) ? products : [products];
   const win = window.open("", "_blank", "width=420,height=600");
   if (!win) {

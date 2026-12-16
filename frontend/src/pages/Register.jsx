@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
+import { BrandLockup } from "../components/Brand.jsx";
 
 export default function Register() {
   const { register } = useAuth();
@@ -27,22 +28,19 @@ export default function Register() {
     <div className="auth-page min-h-screen bg-white lg:grid lg:grid-cols-[1.05fr_0.95fr]">
       <section className="auth-hero relative hidden min-h-screen overflow-hidden px-10 py-8 lg:flex lg:flex-col lg:justify-between xl:px-16">
         <div className="absolute -right-36 -top-32 h-[34rem] w-[34rem] rounded-full border border-emerald-300/10" />
-        <div className="relative flex items-center gap-3">
-          <svg viewBox="0 0 32 32" className="h-9 w-9 text-[#3979ed]" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 5h4l3.2 15.2a2 2 0 0 0 2 1.6h12.5a2 2 0 0 0 1.9-1.4L30 10H9"/><circle cx="13" cy="27" r="1.6"/><circle cx="25" cy="27" r="1.6"/></svg>
-          <span className="text-lg font-bold text-[#101a42]">Nexa POS</span>
-        </div>
+        <BrandLockup className="relative" />
         <div className="relative max-w-xl">
           <p className="mb-5 text-xs font-semibold uppercase tracking-[0.22em] text-[#3979ed]">Smart Retail Management</p>
-          <h1 className="text-5xl font-semibold leading-[1.12] tracking-tight text-white xl:text-6xl">
+          <h1 className="text-5xl font-semibold leading-[1.12] tracking-tight text-[#101a42] xl:text-6xl">
             Set up your
             <span className="block text-[#3979ed]">store workspace.</span>
           </h1>
-          <p className="mt-6 max-w-md text-base leading-7 text-slate-300">
+          <p className="mt-6 max-w-md text-base leading-7 text-slate-600">
             Bring your daily operations together and give your team a simpler way to work.
           </p>
           <div className="mt-10 space-y-3">
             {["Keep your inventory organized", "Make checkout quick and clear", "Get a useful view of store activity"].map((item) => (
-              <div key={item} className="flex items-center gap-3 text-sm text-slate-200">
+              <div key={item} className="flex items-center gap-3 text-sm text-slate-700">
                 <span className="grid h-6 w-6 place-items-center rounded-full bg-blue-100 text-xs text-blue-700">✓</span>
                 {item}
               </div>
@@ -55,8 +53,7 @@ export default function Register() {
       <section className="flex min-h-screen items-center justify-center bg-[#F8FAFC] px-5 py-12 sm:px-8">
         <div className="auth-card w-full max-w-md rounded-2xl border border-slate-100 bg-white px-7 py-8 sm:px-9">
           <div className="mb-8 lg:hidden">
-            <div className="mb-7 text-3xl font-bold text-[#3979ed]">Nexa POS</div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3979ed]">Smart Retail Management</p>
+            <BrandLockup subtitle="Smart Retail Management" />
           </div>
           <p className="text-sm font-semibold text-[#3979ed]">Get started</p>
           <h2 className="mt-2 text-3xl font-semibold tracking-tight text-slate-900">Create your account</h2>

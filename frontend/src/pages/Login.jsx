@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
+import { BrandLockup, BrandMark } from "../components/Brand.jsx";
 
 export default function Login() {
   const { login, loginWithPin } = useAuth();
@@ -32,10 +33,7 @@ export default function Login() {
   return (
     <div className="auth-page min-h-screen bg-white lg:grid lg:grid-cols-2">
       <section className="auth-hero relative hidden min-h-screen overflow-hidden px-10 py-8 lg:flex lg:flex-col lg:justify-between xl:px-16">
-        <div className="relative flex items-center gap-3 text-[#101a42]">
-          <svg viewBox="0 0 32 32" className="h-9 w-9 text-[#3979ed]" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 5h4l3.2 15.2a2 2 0 0 0 2 1.6h12.5a2 2 0 0 0 1.9-1.4L30 10H9"/><circle cx="13" cy="27" r="1.6"/><circle cx="25" cy="27" r="1.6"/></svg>
-          <div><span className="text-lg font-bold">Nexa POS</span><p className="text-xs text-slate-500">Smart Retail Management</p></div>
-        </div>
+        <BrandLockup subtitle="Smart Retail Management" className="relative" />
         <div className="relative max-w-xl">
           <p className="mb-3 text-sm font-medium text-slate-600">Modern POS system for your business</p>
           <h1 className="text-4xl font-semibold leading-[1.12] tracking-tight text-[#101a42] xl:text-5xl">
@@ -53,10 +51,10 @@ export default function Login() {
       <section className="flex min-h-screen items-center justify-center bg-white px-5 py-12 sm:px-8">
         <div className="auth-card w-full max-w-md rounded-2xl border border-slate-100 bg-white px-7 py-8 sm:px-9">
           <div className="mb-9 lg:hidden">
-            <div className="mb-7 text-3xl font-bold text-[#3979ed]">Nexa POS</div>
+            <BrandLockup subtitle="Smart Retail Management" />
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3979ed]">Smart Retail Management</p>
           </div>
-          <div className="mb-3 text-center text-3xl text-[#3979ed]">▣</div>
+          <BrandMark className="mx-auto mb-3 h-11 w-11" />
           <p className="text-center text-2xl font-semibold tracking-tight text-slate-900">Welcome Back!</p>
           <p className="mt-1 text-center text-sm leading-6 text-slate-500">Please sign in to continue</p>
 

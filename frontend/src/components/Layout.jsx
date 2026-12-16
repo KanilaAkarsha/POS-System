@@ -1,6 +1,7 @@
 import { NavLink, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import api from "../api/axios.js";
+import { BrandLockup } from "./Brand.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { formatShopDate, formatShopTime, useShopSettings } from "../context/ShopSettingsContext.jsx";
 
@@ -80,17 +81,7 @@ export default function Layout({ children }) {
   return (
     <div className="flex min-h-screen flex-col lg:flex-row">
       <aside className="app-sidebar z-10 flex w-full flex-col border-b lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-r">
-        <div className="flex items-center gap-3 px-4 py-4 lg:px-6 lg:py-6">
-          <div className="grid h-10 w-10 place-items-center rounded-xl bg-transparent text-[#3979ed]">
-            <svg viewBox="0 0 32 32" className="h-8 w-8" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 5h4l3.2 15.2a2 2 0 0 0 2 1.6h12.5a2 2 0 0 0 1.9-1.4L30 10H9"/><circle cx="13" cy="27" r="1.6"/><circle cx="25" cy="27" r="1.6"/></svg>
-          </div>
-          <div className="min-w-0">
-            <h1 className="app-sidebar-brand truncate text-sm font-bold tracking-wide">
-              Nexa POS
-            </h1>
-            <p className="app-sidebar-subtitle mt-0.5 text-[11px]">Store management</p>
-          </div>
-        </div>
+        <BrandLockup subtitle="Store management" className="px-4 py-4 lg:px-6 lg:py-6" />
 
         <nav aria-label="Main navigation" className="app-mobile-nav flex items-center gap-1 overflow-x-auto px-3 pb-3 lg:flex-1 lg:flex-col lg:items-stretch lg:gap-1.5 lg:overflow-visible lg:px-4 lg:py-3">
           <p className="app-sidebar-label hidden px-3 pb-2 pt-1 text-[10px] font-semibold uppercase tracking-[0.18em] lg:block">
