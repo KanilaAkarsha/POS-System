@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import Layout from "../components/Layout.jsx";
+import Icon from "../components/Icon.jsx";
 import PageHeader from "../components/PageHeader.jsx";
 import SelectInput from "../components/SelectInput.jsx";
 import api, { resolveAssetUrl } from "../api/axios.js";
@@ -8,6 +9,7 @@ import { printPdfBlob } from "../utils/printing.js";
 import { Skeleton } from "../components/Skeleton.jsx";
 
 const paymentMethodLabel = (method) => method === "cash" ? "Cash" : method === "card" ? "Credit Card" : method === "other" ? "Other" : method;
+const paymentMethodIcon = (method) => method === "cash" ? "cash" : method === "card" ? "card" : "other";
 
 export default function POS() {
   const navigate = useNavigate();
@@ -326,33 +328,33 @@ export default function POS() {
   if (paymentStep) {
     return (
       <Layout>
-        <button type="button" onClick={() => setPaymentStep(false)} className="mb-5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700">← Back to Sale</button>
+        <button type="button" onClick={() => setPaymentStep(false)} className="mb-5 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700"><Icon name="arrowLeft" className="h-4 w-4" />Back to Sale</button>
         <PageHeader title="Payment" description="Choose a payment method to complete the sale." eyebrow="Checkout" />
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(310px,.8fr)]">
           <section className="space-y-3">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {[...(shopConfig.paymentMethods || ["cash","card","other"]).map((id)=>({id,label:paymentMethodLabel(id),icon:id==="cash"?"＄":id==="card"?"▣":"⋯"})),...((shopConfig.paymentMethods||[]).length>1?[{id:"split",label:"Split Payment",icon:"⇄"}]:[])].map((item) => {
+              {[...(shopConfig.paymentMethods || ["cash","card","other"]).map((id)=>({id,label:paymentMethodLabel(id),icon:paymentMethodIcon(id)})),...((shopConfig.paymentMethods||[]).length>1?[{id:"split",label:"Split Payment",icon:"split"}]:[])].map((item) => {
                 const active = item.id === "split" ? payments.length > 1 : payments.length === 1 && payments[0].method === item.id;
-                return <button key={item.id} type="button" onClick={() => item.id === "split" ? setPayments([{method:shopConfig.paymentMethods?.[0]||"cash",amount:(total/2).toFixed(2)},{method:shopConfig.paymentMethods?.[1]||shopConfig.paymentMethods?.[0]||"cash",amount:(total/2).toFixed(2)}]) : setPayments([{method:item.id,amount:total.toFixed(2)}])} className={`rounded-xl border px-3 py-3 text-sm font-semibold ${active ? "border-brand bg-brand text-white" : "border-slate-200 bg-white text-slate-700"}`}><span className="mr-2">{item.icon}</span>{item.label}</button>;
+                return <button key={item.id} type="button" onClick={() => item.id === "split" ? setPayments([{method:shopConfig.paymentMethods?.[0]||"cash",amount:(total/2).toFixed(2)},{method:shopConfig.paymentMethods?.[1]||shopConfig.paymentMethods?.[0]||"cash",amount:(total/2).toFixed(2)}]) : setPayments([{method:item.id,amount:total.toFixed(2)}])} className={`flex min-w-0 items-center justify-center gap-2 rounded-xl border px-3 py-3 text-center text-sm font-semibold ${active ? "border-brand bg-brand text-white" : "border-slate-200 bg-white text-slate-700"}`}><Icon name={item.icon} className="h-4 w-4 shrink-0" /><span className="min-w-0 break-words">{item.label}</span></button>;
               })}
             </div>
             <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
               <h2 className="text-lg font-bold text-slate-900">{payments.length > 1 ? "Split Payment" : `${paymentMethodLabel(payments[0]?.method)} Payment`}</h2>
               <p className="mt-1 text-sm text-slate-500">{payments[0]?.method === "card" ? "Enter the amount charged to the card." : "Enter the amount received from the customer."}</p>
               <div className="mt-4 space-y-3">
-                {payments.map((payment, index) => <div key={index} className="flex items-center gap-3">
-                  {payments.length > 1 && <SelectInput value={payment.method} onChange={(method) => updatePaymentLine(index,{method})} aria-label={`Payment method ${index+1}`} className="w-36" options={(shopConfig.paymentMethods||["cash","card","other"]).map((method)=>({value:method,label:paymentMethodLabel(method)}))} />}
-                  <label className="flex min-w-0 flex-1 items-center rounded-xl border border-slate-200 px-4 py-2 text-2xl font-semibold text-slate-900"><span className="mr-2 text-base text-slate-400">{shopConfig.currencySymbol||"Rs."}</span><input aria-label={`Amount for payment ${index+1}`} type="number" min="0" step="0.01" value={payment.amount} onChange={(e)=>updatePaymentLine(index,{amount:e.target.value})} className="w-full border-0 bg-transparent p-0 text-2xl focus:ring-0" /></label>
+                {payments.map((payment, index) => <div key={index} className={payments.length > 1 ? "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:flex sm:gap-3" : "flex items-center gap-3"}>
+                  {payments.length > 1 && <SelectInput value={payment.method} onChange={(method) => updatePaymentLine(index,{method})} aria-label={`Payment method ${index+1}`} className="w-full min-w-0 sm:w-36 sm:shrink-0" options={(shopConfig.paymentMethods||["cash","card","other"]).map((method)=>({value:method,label:paymentMethodLabel(method)}))} />}
+                  <label className={`flex min-w-0 items-center rounded-xl border border-slate-200 px-4 py-2 text-2xl font-semibold text-slate-900 ${payments.length > 1 ? "col-span-2 sm:flex-1" : "flex-1"}`}><span className="mr-2 text-base text-slate-400">{shopConfig.currencySymbol||"Rs."}</span><input aria-label={`Amount for payment ${index+1}`} type="number" min="0" step="0.01" value={payment.amount} onChange={(e)=>updatePaymentLine(index,{amount:e.target.value})} className="w-full min-w-0 border-0 bg-transparent p-0 text-2xl focus:ring-0" /></label>
                   {payments.length > 1 && <button type="button" onClick={()=>removePaymentLine(index)} className="text-sm text-red-600">Remove</button>}
                 </div>)}
                 {payments.length === 1 && payments[0].method === "cash" && <div className="flex flex-wrap gap-2">{["Exact",10,20,50].map((amount)=>{const value=amount==="Exact"?total:total+Number(amount);return <button key={amount} type="button" onClick={()=>updatePaymentLine(0,{amount:value.toFixed(2)})} className="rounded-lg bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700">{amount==="Exact"?"Exact":`+${amount}`}</button>;})}</div>}
-                {payments.length > 1 && payments.length < 3 && <button type="button" onClick={addPaymentLine} className="text-sm font-semibold text-brand">+ Add payment method</button>}
+                {payments.length > 1 && payments.length < 3 && <button type="button" onClick={addPaymentLine} className="inline-flex items-center gap-1 text-sm font-semibold text-brand"><Icon name="plus" className="h-4 w-4" />Add payment method</button>}
                 {payments[0]?.method === "card" && <div className="rounded-xl bg-blue-50 p-4 text-sm text-blue-800">Card terminal payment: confirm the card transaction, then complete this sale.</div>}
               </div>
             </div>
             {shopConfig.allowDiscounts&&<div className="mt-4 border-t border-slate-100 pt-4"><label className="mb-2 block text-sm font-semibold text-slate-700">Apply Coupon</label><div className="flex gap-2"><input value={couponInput} onChange={(e)=>setCouponInput(e.target.value)} placeholder="Coupon code..." className="min-w-0 flex-1 rounded-xl border px-3 py-2 text-sm"/><button type="button" onClick={applyCoupon} className="rounded-xl border border-brand px-4 py-2 text-sm font-semibold text-brand">Apply</button></div>{couponMessage&&<p role="status" className={`mt-2 text-xs ${appliedCoupon?"text-emerald-700":"text-red-600"}`}>{couponMessage}</p>}</div>}
             {message && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{message}</p>}
-            <div className="flex flex-col-reverse gap-2 sm:flex-row"><button type="button" onClick={()=>{clearCart();setPaymentStep(false);}} className="rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700">Cancel Sale</button><button type="button" onClick={checkout} className="flex-1 rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-white">✓ &nbsp; Complete Sale</button></div>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row"><button type="button" onClick={()=>{clearCart();setPaymentStep(false);}} className="rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700">Cancel Sale</button><button type="button" onClick={checkout} className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-white"><Icon name="check" className="h-4 w-4" />Complete Sale</button></div>
           </section>
           <aside className="h-fit rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
             <h2 className="mb-3 text-base font-bold text-slate-900">Sale Summary</h2>
@@ -452,7 +454,7 @@ export default function POS() {
             )}
             {!productsLoading && !productsError && visibleProducts.length === 0 && (
               <div className="col-span-full rounded-2xl border border-dashed border-slate-300 bg-white/70 px-5 py-10 text-center">
-                <span className="mx-auto mb-3 grid h-10 w-10 place-items-center rounded-full bg-amber-50 text-amber-700">⌕</span>
+                <span className="mx-auto mb-3 grid h-10 w-10 place-items-center rounded-full bg-amber-50 text-amber-700"><Icon name="search" className="h-5 w-5" /></span>
                 <p className="text-sm font-medium text-slate-700">No products in this view</p>
                 <p className="mt-1 text-xs text-slate-500">Try another category or search term.</p>
               </div>
@@ -469,8 +471,8 @@ export default function POS() {
             </div>
             <div className="flex items-center gap-3">
               {cart.length > 0 && (
-                <button onClick={syncCartWithLatest} className="text-xs font-medium text-brand hover:text-brand-dark" title="Re-check latest prices and discounts">
-                  ↻ Refresh
+                <button onClick={syncCartWithLatest} className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:text-brand-dark" title="Re-check latest prices and discounts">
+                  <Icon name="refresh" className="h-3.5 w-3.5" />Refresh
                 </button>
               )}
               {cart.length > 0 && (
@@ -499,7 +501,7 @@ export default function POS() {
                         onChange={(e) => updateQty(item.productId, Number(e.target.value))}
                         className="w-14 border rounded px-1 py-1 text-xs"
                       />
-                      <button onClick={() => removeItem(item.productId)} className="text-red-500 text-xs">✕</button>
+                      <button type="button" onClick={() => removeItem(item.productId)} aria-label={`Remove ${item.name} from sale`} className="text-red-500"><Icon name="close" className="h-4 w-4" /></button>
                     </div>
                   </div>
                   {item.discountValue > 0 && (
@@ -544,7 +546,7 @@ export default function POS() {
               <div className="bg-brand/5 border border-brand/20 rounded-lg p-2 text-xs space-y-1">
                 <div className="flex justify-between items-center">
                   <span className="font-medium">{customer.name}</span>
-                  <button type="button" onClick={clearCustomer} className="text-gray-400">✕</button>
+                  <button type="button" onClick={clearCustomer} aria-label="Remove customer from sale" className="text-gray-400"><Icon name="close" className="h-4 w-4" /></button>
                 </div>
                 <p className="text-gray-500">Points balance: <span className="text-brand font-medium">{customer.loyaltyPoints}</span></p>
                 <div className="flex items-center gap-1">
@@ -575,7 +577,7 @@ export default function POS() {
 
       {lastSale && (
         <div className="fixed bottom-4 right-4 bg-white border shadow-lg rounded-xl p-4 w-72">
-          <p className="text-sm font-semibold">Sale completed ✓</p>
+          <p className="inline-flex items-center gap-1 text-sm font-semibold"><Icon name="checkCircle" className="h-4 w-4 text-emerald-600" />Sale completed</p>
           <p className="text-xs text-gray-500">Receipt: {lastSale.receiptNo}</p>
           <div className="flex gap-2 mt-2">
             {shopConfig.printReceipt && <button

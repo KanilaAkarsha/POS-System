@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 import { BrandLockup, BrandMark } from "../components/Brand.jsx";
+import Icon from "../components/Icon.jsx";
 
 export default function Login() {
   const { login, loginWithPin } = useAuth();
@@ -40,10 +41,10 @@ export default function Login() {
             Smarter Sales.
             <span className="block">Better Business.</span>
           </h1>
-          <div className="auth-retail-illustration mt-7 flex items-end justify-center gap-5 rounded-3xl px-4 pt-8">
-            <div className="printer">▤</div><div className="pos-screen"><span>▦</span><div className="mt-4 grid grid-cols-3 gap-2">{[1,2,3,4,5,6].map(x=><i key={x}/>)}</div></div><div className="scanner">▥</div>
+          <div aria-hidden="true" className="auth-retail-illustration mt-7 flex items-end justify-center gap-5 rounded-3xl px-4 pt-8">
+            <div className="printer"><Icon name="printer" className="h-9 w-9" /></div><div className="pos-screen"><Icon name="pos" className="h-9 w-9" /><div className="mt-4 grid grid-cols-3 gap-2">{[1,2,3,4,5,6].map(x=><i key={x}/>)}</div></div><div className="scanner"><Icon name="barcode" className="h-10 w-10" /></div>
           </div>
-          <div className="mt-5 flex justify-between text-[11px] font-medium text-[#27345b]"><span>ϟ &nbsp;Fast Checkout</span><span>♧ &nbsp;Secure & Reliable</span><span>▥ &nbsp;Powerful Reports</span></div>
+          <div className="mt-5 flex justify-between text-[11px] font-medium text-[#27345b]"><span className="inline-flex items-center gap-1"><Icon name="bolt" className="h-4 w-4" />Fast Checkout</span><span className="inline-flex items-center gap-1"><Icon name="shield" className="h-4 w-4" />Secure &amp; Reliable</span><span className="inline-flex items-center gap-1"><Icon name="reports" className="h-4 w-4" />Powerful Reports</span></div>
         </div>
         <p className="relative text-xs text-slate-500">KA POS &nbsp; v1.0.0 &nbsp; | &nbsp; Store Management</p>
       </section>
@@ -75,7 +76,7 @@ export default function Login() {
               {loading ? "Signing in..." : pinMode ? "Sign in with PIN" : "Login"}
             </button>
             <div className="flex items-center gap-3 text-xs text-slate-400"><span className="h-px flex-1 bg-slate-200"/>OR<span className="h-px flex-1 bg-slate-200"/></div>
-            <button type="button" onClick={()=>{setPinMode((active)=>!active);setError("");}} className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700">▦ &nbsp;{pinMode?"Sign in with password":"Open with PIN"}</button>
+            <button type="button" onClick={()=>{setPinMode((active)=>!active);setError("");}} className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700"><Icon name="keypad" className="h-4 w-4" />{pinMode?"Sign in with password":"Open with PIN"}</button>
           </form>
           {showRecovery&&<div className="fixed inset-0 z-30 grid place-items-center bg-slate-900/35 p-4" onClick={()=>setShowRecovery(false)}><div role="dialog" aria-modal="true" aria-labelledby="recovery-title" className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl" onClick={(e)=>e.stopPropagation()}><h2 id="recovery-title" className="text-lg font-bold text-slate-900">Password help</h2><p className="mt-2 text-sm leading-6 text-slate-600">Ask your store administrator to reset your password. They can create a new password from Team Members.</p><button type="button" onClick={()=>setShowRecovery(false)} className="mt-5 w-full rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white">Got it</button></div></div>}
 

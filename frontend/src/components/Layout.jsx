@@ -26,6 +26,7 @@ export default function Layout({ children }) {
   const navigate = useNavigate();
   const location = useLocation();
   const navRef = useRef(null);
+  const [currentTime, setCurrentTime] = useState(() => new Date());
   const [shift, setShift] = useState(null);
   const [shiftDialog, setShiftDialog] = useState(false);
   const [cashCount, setCashCount] = useState("");
@@ -34,6 +35,11 @@ export default function Layout({ children }) {
 
   useEffect(() => {
     api.get("/shifts/current").then(({ data }) => setShift(data)).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const intervalId = window.setInterval(() => setCurrentTime(new Date()), 30_000);
+    return () => window.clearInterval(intervalId);
   }, []);
 
   useEffect(() => {
@@ -158,7 +164,10 @@ export default function Layout({ children }) {
             <h1 className="app-header-title truncate text-sm font-semibold text-slate-800">{currentPage}</h1>
           </div>
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-            <span className="app-header-datetime hidden items-center gap-2 text-xs xl:flex">{formatShopDate(new Date(), settings)}<span aria-hidden="true" className="app-header-date-separator">·</span>{formatShopTime(new Date(), settings)}</span>
+            <span className="app-header-datetime hidden items-center gap-2 text-xs xl:flex">{formatShopDate(currentTime, settings)}<span aria-hidden="true" className="app-header-date-separator">·</span>{formatShopTime(currentTime, settings)}</span>
+            <button type="button" onClick={() => { setShiftError(""); setCashCount(""); setShiftDialog(true); }} aria-label={shift ? "Close cash register" : "Open cash register"} title={shift ? "Close cash register" : "Open cash register"} className="app-shift-toggle grid h-9 w-9 shrink-0 place-items-center rounded-lg border lg:hidden">
+              <Icon name="pos" className="h-5 w-5" />
+            </button>
             <span className="app-header-avatar grid h-8 w-8 shrink-0 place-items-center rounded-full text-[11px] font-bold">{initials}</span>
             <span className="app-header-user hidden max-w-36 truncate text-xs font-medium sm:inline">{displayName}</span>
             <button onClick={handleLogout} aria-label="Log out" title="Log out" className="app-header-logout rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-500 hover:bg-slate-100 hover:text-red-600"><Icon name="logout" className="h-4 w-4 sm:hidden" /><span className="hidden sm:inline">Log out</span></button>

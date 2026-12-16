@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import Layout from "../components/Layout.jsx";
+import Icon from "../components/Icon.jsx";
 import PageHeader from "../components/PageHeader.jsx";
 import api from "../api/axios.js";
 import { SkeletonTableRows } from "../components/Skeleton.jsx";
@@ -188,7 +189,7 @@ export default function Suppliers() {
           <div className="bg-white rounded-xl p-4 sm:p-5 w-full max-w-lg max-h-[80vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex justify-between items-center mb-3">
               <h2 className="font-semibold">{selected.name} — Supply History</h2>
-              <button onClick={() => setSelected(null)} className="text-gray-400 text-sm">✕</button>
+              <button type="button" onClick={() => setSelected(null)} aria-label="Close supply history" className="text-gray-400"><Icon name="close" className="h-4 w-4" /></button>
             </div>
             <div className="space-y-2">
               {historyError && <p role="alert" className="text-sm text-red-700">{historyError}</p>}

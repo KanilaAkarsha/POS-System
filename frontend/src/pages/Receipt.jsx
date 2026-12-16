@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import Layout from "../components/Layout.jsx";
+import Icon from "../components/Icon.jsx";
 import PageHeader from "../components/PageHeader.jsx";
 import api from "../api/axios.js";
 import { printPdfBlob } from "../utils/printing.js";
@@ -49,7 +50,7 @@ export default function Receipt() {
         </article>
       </section>
       <aside className="space-y-4">
-        <section className="rounded-2xl border border-slate-200 bg-white p-5"><h2 className="text-base font-bold text-slate-900">Printer</h2><p className="mt-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm">Use system default printer</p><p className="mt-2 text-xs text-emerald-700">● &nbsp;Receipt PDF is ready</p></section>
+        <section className="rounded-2xl border border-slate-200 bg-white p-5"><h2 className="text-base font-bold text-slate-900">Printer</h2><p className="mt-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm">Use system default printer</p><p className="mt-2 inline-flex items-center gap-1 text-xs text-emerald-700"><Icon name="checkCircle" className="h-4 w-4" />Receipt PDF is ready</p></section>
         <section className="rounded-2xl border border-slate-200 bg-white p-5"><h2 className="text-base font-bold text-slate-900">Receipt Options</h2><p className="mt-2 text-sm text-slate-500">The receipt uses the current store details and transaction data.</p><div className="mt-5 flex flex-col gap-2 sm:flex-row"><Link to="/sales" className="flex-1 rounded-xl border border-slate-200 px-4 py-3 text-center text-sm font-semibold text-slate-700">Back to Sales</Link><button type="button" onClick={print} className="flex-1 rounded-xl bg-brand px-4 py-3 text-sm font-semibold text-white">Print Receipt</button></div></section>
       </aside>
     </div>}

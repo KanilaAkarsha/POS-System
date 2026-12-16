@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 import { BrandLockup } from "../components/Brand.jsx";
+import Icon from "../components/Icon.jsx";
 
 export default function Register() {
   const { register } = useAuth();
@@ -41,7 +42,7 @@ export default function Register() {
           <div className="mt-10 space-y-3">
             {["Keep your inventory organized", "Make checkout quick and clear", "Get a useful view of store activity"].map((item) => (
               <div key={item} className="flex items-center gap-3 text-sm text-slate-700">
-                <span className="grid h-6 w-6 place-items-center rounded-full bg-blue-100 text-xs text-blue-700">✓</span>
+                <span className="grid h-6 w-6 place-items-center rounded-full bg-blue-100 text-blue-700"><Icon name="check" className="h-4 w-4" /></span>
                 {item}
               </div>
             ))}

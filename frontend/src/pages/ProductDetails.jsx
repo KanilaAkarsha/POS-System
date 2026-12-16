@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import Layout from "../components/Layout.jsx";
+import Icon from "../components/Icon.jsx";
 import PageHeader from "../components/PageHeader.jsx";
 import api, { resolveAssetUrl } from "../api/axios.js";
 import { printBarcodeLabels } from "../utils/printing.js";
@@ -96,7 +97,7 @@ export default function ProductDetails() {
       />
 
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <Link to="/inventory" className="text-sm font-semibold text-brand hover:underline">← Back to inventory</Link>
+        <Link to="/inventory" className="inline-flex items-center gap-2 text-sm font-semibold text-brand hover:underline"><Icon name="arrowLeft" className="h-4 w-4" />Back to inventory</Link>
         {product && (
           <div className="flex gap-2">
             {product.barcode && (

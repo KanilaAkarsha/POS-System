@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import api from "../api/axios.js";
+import Icon from "./Icon.jsx";
 import { makeInvoiceRows, parseInvoiceText } from "../utils/invoiceImport.js";
 
 const MAX_FILE_SIZE = 15 * 1024 * 1024;
@@ -251,7 +252,7 @@ export default function InvoiceImport({ onImported }) {
         onClick={() => setOpen(true)}
         className="mb-5 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-brand shadow-sm hover:border-emerald-500 hover:bg-slate-50"
       >
-        <span className="grid h-6 w-6 place-items-center rounded-lg bg-emerald-100 text-xs text-emerald-700">↥</span>
+        <span className="grid h-6 w-6 place-items-center rounded-lg bg-emerald-100 text-emerald-700"><Icon name="upload" className="h-4 w-4" /></span>
         Add products from bill
       </button>
 
@@ -281,7 +282,7 @@ export default function InvoiceImport({ onImported }) {
                 aria-label="Close bill import"
                 className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gray-100 text-slate-500 hover:bg-slate-200"
               >
-                ×
+                <Icon name="close" className="h-4 w-4" />
               </button>
             </header>
 
@@ -304,7 +305,7 @@ export default function InvoiceImport({ onImported }) {
                   onClick={() => fileInputRef.current?.click()}
                   className="shrink-0 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-50"
                 >
-                  {busy ? "Reading bill..." : "Choose PDF or image"}
+                  <span className="inline-flex items-center gap-2"><Icon name="upload" className="h-4 w-4" />{busy ? "Reading bill..." : "Choose PDF or image"}</span>
                 </button>
               </div>
 
@@ -321,7 +322,7 @@ export default function InvoiceImport({ onImported }) {
 
               {rows.length === 0 && !busy && (
                 <button type="button" onClick={addManualRow} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-brand hover:bg-slate-50">
-                  + Add a product manually
+                  <span className="inline-flex items-center gap-2"><Icon name="plus" className="h-4 w-4" />Add a product manually</span>
                 </button>
               )}
 
@@ -333,7 +334,7 @@ export default function InvoiceImport({ onImported }) {
                       <p className="mt-1 text-xs text-slate-500">Bill cost and quantity are suggestions. Set a sale price before importing.</p>
                     </div>
                     <button type="button" onClick={addManualRow} disabled={saving} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-brand hover:bg-slate-50">
-                      + Add row
+                      <span className="inline-flex items-center gap-2"><Icon name="plus" className="h-4 w-4" />Add row</span>
                     </button>
                   </div>
 
@@ -377,7 +378,7 @@ export default function InvoiceImport({ onImported }) {
                               </span>
                             </td>
                             <td className="px-3 py-2">
-                              <button type="button" onClick={() => setRows((current) => current.filter((item) => item.id !== row.id))} disabled={saving || row.status === "Imported"} aria-label={`Remove ${row.name || "row"}`} className="rounded-lg px-2 py-1 text-red-600 hover:bg-red-50 disabled:opacity-40">×</button>
+                              <button type="button" onClick={() => setRows((current) => current.filter((item) => item.id !== row.id))} disabled={saving || row.status === "Imported"} aria-label={`Remove ${row.name || "row"}`} className="rounded-lg p-2 text-red-600 hover:bg-red-50 disabled:opacity-40"><Icon name="trash" className="h-4 w-4" /></button>
                             </td>
                           </tr>
                         ))}
