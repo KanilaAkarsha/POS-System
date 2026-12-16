@@ -29,7 +29,7 @@ export default function Inventory() {
   const [imageUploading, setImageUploading] = useState(false);
   const [imageError, setImageError] = useState("");
   const [suppliers, setSuppliers] = useState([]);
-  const [shopName, setShopName] = useState(import.meta.env.VITE_APP_NAME || "Shop POS");
+  const [shopName, setShopName] = useState(import.meta.env.VITE_APP_NAME || "KA POS");
   const [restockModal, setRestockModal] = useState(null); // { productId, productName, quantity }
   const [restockForm, setRestockForm] = useState({ supplierId: "", unitCost: "", notes: "" });
 

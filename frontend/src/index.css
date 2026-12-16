@@ -598,9 +598,9 @@ main table th {
 }
 
 .app-sidebar-link.is-active {
-  background: #dcefe8;
-  color: #126b50;
-  box-shadow: inset 3px 0 #1b9a72;
+  background: #e8edfc;
+  color: #2864d3;
+  box-shadow: none;
 }
 
 .app-sidebar-link-icon {
@@ -755,9 +755,9 @@ main table th {
 }
 
 :root[data-theme="dark"] .app-sidebar-link.is-active {
-  background: #1a4937;
-  color: #a9e8ca;
-  box-shadow: inset 3px 0 #45c596;
+  background: #1e3555;
+  color: #b9d1ff;
+  box-shadow: none;
 }
 
 :root[data-theme="dark"] .app-sidebar-link-icon {
@@ -825,15 +825,28 @@ main table th {
   background: #167a5b;
 }
 
-/* Nexa POS visual system from the supplied screen references */
-.app-sidebar { background: #f6f7fc !important; border-color: #e8ebf3 !important; color: #182344; }
-.app-sidebar-brand { color: #101a42; }
-.app-sidebar-subtitle, .app-sidebar-label { color: #7c849c; }
-.app-sidebar-link { color: #202b4d; }
-.app-sidebar-link:hover, .app-sidebar-link.is-active { background: #e8edfc; color: #2864d3; }
-.app-sidebar-profile-wrap { border-color: #e8ebf3; }
-.app-header { min-height: 64px; background: #fff; border-color: #e8ebf3; }
-main { padding: 1.25rem !important; }
+/* KA POS visual system */
+.app-sidebar { background: var(--color-card) !important; border-color: var(--color-border) !important; color: var(--color-text); }
+.app-sidebar-brand, .brand-wordmark { color: var(--slate-900); }
+.brand-wordmark-accent { color: var(--color-primary); }
+.brand-subtitle, .app-sidebar-subtitle, .app-sidebar-label { color: var(--color-muted); }
+.brand-attribution { color: var(--color-muted); }
+.brand-attribution a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.brand-attribution a:hover { color: var(--color-primary); }
+.app-sidebar-link { color: var(--slate-700); }
+.app-sidebar-link:hover { background: var(--slate-100); color: var(--color-primary-dark); }
+.app-sidebar-link.is-active { background: color-mix(in srgb, var(--color-primary) 11%, var(--color-card)); color: var(--color-primary-dark); box-shadow: none; border-left: 0; }
+.app-sidebar-link:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.app-sidebar-link-icon { width: 2rem; height: 2rem; background: color-mix(in srgb, var(--color-text) 6%, transparent); }
+.app-sidebar-link:hover .app-sidebar-link-icon, .app-sidebar-link.is-active .app-sidebar-link-icon { background: color-mix(in srgb, var(--color-primary) 13%, transparent); }
+.app-sidebar-profile-wrap { border-color: var(--color-border); }
+.app-header { min-height: 64px; background: var(--color-card); border-color: var(--color-border); }
+.app-header-title { color: var(--color-text); }
+.app-header-user, .app-header-logout { color: var(--color-muted); }
+.app-header-datetime { color: var(--color-muted); }
+.app-header-date-separator { color: var(--color-border); }
+.app-header-avatar { background: color-mix(in srgb, var(--color-primary) 13%, var(--color-card)); color: var(--color-primary-dark); }
+.app-header-logout:hover { background: var(--slate-100); color: var(--color-error); }
 .page-heading-mark { width: 40px; min-height: 40px; flex-basis: 40px; border-radius: 12px; background: #e9efff; }
 .page-heading-mark { display: grid; place-items: center; color: #3979ed; }
 .page-heading-eyebrow { display: none; }
@@ -855,8 +868,6 @@ main table tbody tr:hover { background: #fafbfe; }
 main table th { padding-top: .8rem; padding-bottom: .8rem; font-weight: 600; }
 main table td { padding-top: .75rem; padding-bottom: .75rem; }
 .receipt-paper { border: 1px solid #eef0f4; }
-
-@media (min-width: 640px) { main { padding: 1.5rem !important; } }
 
 @media (max-width: 639px) {
   main .page-heading {

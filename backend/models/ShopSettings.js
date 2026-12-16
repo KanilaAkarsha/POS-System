@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 const shopSettingsSchema = new mongoose.Schema(
   {
     key: { type: String, default: "store", unique: true },
-    companyName: { type: String, default: "My Shop POS", trim: true },
+    companyName: { type: String, default: "KA POS", trim: true },
     address: { type: String, default: "", trim: true },
     phone: { type: String, default: "", trim: true },
     email: { type: String, default: "", trim: true },

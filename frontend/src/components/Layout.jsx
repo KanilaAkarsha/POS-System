@@ -1,7 +1,7 @@
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import api from "../api/axios.js";
-import { BrandLockup } from "./Brand.jsx";
+import { BrandLockup, BrandMark } from "./Brand.jsx";
 import Icon from "./Icon.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { formatShopDate, formatShopTime, useShopSettings } from "../context/ShopSettingsContext.jsx";
@@ -24,6 +24,7 @@ export default function Layout({ children }) {
   const { user, logout } = useAuth();
   const { settings } = useShopSettings();
   const navigate = useNavigate();
+  const location = useLocation();
   const [shift, setShift] = useState(null);
   const [shiftDialog, setShiftDialog] = useState(false);
   const [cashCount, setCashCount] = useState("");
@@ -58,6 +59,9 @@ export default function Layout({ children }) {
     .join("")
     .slice(0, 2)
     .toUpperCase();
+  const currentPath = location.pathname;
+  const currentPage = currentPath.startsWith("/inventory/") ? "Product details"
+    : links.concat(adminLinks).find((item) => item.to === currentPath)?.label || "Sales";
 
   const handleLogout = () => {
     logout();
@@ -84,7 +88,7 @@ export default function Layout({ children }) {
       <aside className="app-sidebar z-10 flex w-full flex-col border-b lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-r">
         <BrandLockup subtitle="Store management" className="px-4 py-4 lg:px-6 lg:py-6" />
 
-        <nav aria-label="Main navigation" className="app-mobile-nav flex items-center gap-1 overflow-x-auto px-3 pb-3 lg:flex-1 lg:flex-col lg:items-stretch lg:gap-1.5 lg:overflow-visible lg:px-4 lg:py-3">
+        <nav aria-label="Main navigation" className="app-mobile-nav flex items-center gap-1 overflow-x-auto px-3 pb-3 lg:min-h-0 lg:flex-1 lg:flex-col lg:items-stretch lg:gap-1.5 lg:overflow-y-auto lg:px-4 lg:py-3">
           <p className="app-sidebar-label hidden px-3 pb-2 pt-1 text-[10px] font-semibold uppercase tracking-[0.18em] lg:block">
             Workspace
           </p>
@@ -131,20 +135,18 @@ export default function Layout({ children }) {
       </aside>
 
       <div className="min-w-0 flex-1">
-        <header className="app-header flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-[#E2E8F0] px-4 py-3 backdrop-blur sm:flex-nowrap sm:px-6 lg:px-8">
-          <div className="min-w-0 flex-1" />
-          <div className="flex shrink-0 items-center gap-2 text-right lg:hidden">
-            <span className="hidden h-8 w-8 place-items-center rounded-full bg-emerald-100 text-[11px] font-bold text-emerald-800 sm:grid">
-              {initials}
-            </span>
-            <span className="hidden max-w-32 truncate text-xs font-medium text-slate-600 sm:inline">{displayName}</span>
-            <button onClick={handleLogout} aria-label="Log out" title="Log out" className="ml-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-red-600">
-              <span className="sm:hidden">↗</span>
-              <span className="hidden sm:inline">Log out</span>
-            </button>
+        <header className="app-header flex min-h-16 items-center justify-between gap-3 border-b border-[#E2E8F0] px-4 py-3 sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <BrandMark className="h-8 w-8 shrink-0" />
+            <span className="brand-wordmark shrink-0 text-[11px] font-bold tracking-wide sm:text-xs">KA <span className="brand-wordmark-accent">POS</span></span>
+            <span aria-hidden="true" className="h-4 w-px shrink-0 bg-slate-200" />
+            <h1 className="app-header-title truncate text-sm font-semibold text-slate-800">{currentPage}</h1>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="hidden items-center gap-2 px-2 text-xs text-slate-600 md:flex"><span>▣</span>{formatShopDate(new Date(), settings)}<span className="mx-1 text-slate-300">│</span><span>◷</span>{formatShopTime(new Date(), settings)}</span>
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <span className="app-header-datetime hidden items-center gap-2 text-xs xl:flex">{formatShopDate(new Date(), settings)}<span aria-hidden="true" className="app-header-date-separator">·</span>{formatShopTime(new Date(), settings)}</span>
+            <span className="app-header-avatar grid h-8 w-8 shrink-0 place-items-center rounded-full text-[11px] font-bold">{initials}</span>
+            <span className="app-header-user hidden max-w-36 truncate text-xs font-medium sm:inline">{displayName}</span>
+            <button onClick={handleLogout} aria-label="Log out" title="Log out" className="app-header-logout rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-500 hover:bg-slate-100 hover:text-red-600">Log out</button>
           </div>
         </header>
         <main className="min-w-0 p-4 sm:p-6 lg:p-8">{children}</main>

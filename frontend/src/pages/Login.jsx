@@ -45,18 +45,18 @@ export default function Login() {
           </div>
           <div className="mt-5 flex justify-between text-[11px] font-medium text-[#27345b]"><span>ϟ &nbsp;Fast Checkout</span><span>♧ &nbsp;Secure & Reliable</span><span>▥ &nbsp;Powerful Reports</span></div>
         </div>
-        <p className="relative text-xs text-slate-500">Nexa POS &nbsp; v1.0.0 &nbsp; | &nbsp; Powered by Nexa Store</p>
+        <p className="relative text-xs text-slate-500">KA POS &nbsp; v1.0.0 &nbsp; | &nbsp; Store Management</p>
       </section>
 
       <section className="flex min-h-screen items-center justify-center bg-white px-5 py-12 sm:px-8">
         <div className="auth-card w-full max-w-md rounded-2xl border border-slate-100 bg-white px-7 py-8 sm:px-9">
           <div className="mb-9 lg:hidden">
             <BrandLockup subtitle="Smart Retail Management" />
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3979ed]">Smart Retail Management</p>
           </div>
           <BrandMark className="mx-auto mb-3 h-11 w-11" />
           <p className="text-center text-2xl font-semibold tracking-tight text-slate-900">Welcome Back!</p>
           <p className="mt-1 text-center text-sm leading-6 text-slate-500">Please sign in to continue</p>
+          <p className="mt-5 text-center text-[10px] text-slate-400">POS terminal icon by <a href="https://www.flaticon.com/free-icon/point-of-sale-terminal-pos_64526" target="_blank" rel="noreferrer" className="underline underline-offset-2">Magnific / Flaticon</a></p>
 
           <form onSubmit={handleSubmit} className="mt-8 space-y-5">
             {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}

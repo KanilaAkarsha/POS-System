@@ -40,7 +40,7 @@ export default function Receipt() {
       <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
         <h2 className="mb-4 text-base font-bold text-slate-900">Receipt Preview</h2>
         <article className="receipt-paper mx-auto max-w-md bg-white px-6 py-7 text-sm text-slate-900 shadow-sm sm:px-9">
-          <div className="text-center"><h3 className="text-2xl font-bold">{shop?.companyName || "Nexa Store"}</h3><p className="mt-1 text-xs text-slate-600">{shop?.address}</p><p className="text-xs text-slate-600">{shop?.phone}</p></div>
+          <div className="text-center"><h3 className="text-2xl font-bold">{shop?.companyName || "KA POS"}</h3><p className="mt-1 text-xs text-slate-600">{shop?.address}</p><p className="text-xs text-slate-600">{shop?.phone}</p></div>
           <div className="my-4 border-y border-dashed border-slate-300 py-3 text-xs"><div className="flex justify-between"><span>Receipt No: {sale.receiptNo}</span><span>{formatShopDate(sale.createdAt, shop || sharedSettings)}</span></div><div className="mt-1 flex justify-between"><span>Cashier: {sale.cashier?.name || "—"}</span><span>{formatShopTime(sale.createdAt, shop || sharedSettings)}</span></div></div>
           <div className="grid grid-cols-[1fr_auto_auto] gap-3 border-b border-slate-200 pb-2 text-xs font-bold"><span>Item</span><span>Qty</span><span>Total</span></div>
           <div className="divide-y divide-slate-100">{sale.items?.map((item,index)=><div key={item._id || index} className="grid grid-cols-[1fr_auto_auto] gap-3 py-2 text-xs"><span>{item.product?.name || item.name || "Item"}</span><span>{item.quantity}</span><span>{money(item.subtotal || item.price*item.quantity)}</span></div>)}</div>

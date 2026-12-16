@@ -23,7 +23,7 @@ export default function ProductDetails() {
   const { id } = useParams();
   const [product, setProduct] = useState(null);
   const [intakes, setIntakes] = useState([]);
-  const [shopName, setShopName] = useState(import.meta.env.VITE_APP_NAME || "Shop POS");
+  const [shopName, setShopName] = useState(import.meta.env.VITE_APP_NAME || "KA POS");
   const [loading, setLoading] = useState(true);
   const [intakesLoading, setIntakesLoading] = useState(true);
   const [error, setError] = useState("");

@@ -83,7 +83,7 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
   doc.pipe(res);
   doc.y = template === "compact" ? 8 : 14;
 
-  const shopName = shopSettings.companyName || process.env.SHOP_NAME || "My Shop POS";
+  const shopName = shopSettings.companyName || process.env.SHOP_NAME || "KA POS";
   const shopAddress = shopSettings.address || process.env.SHOP_ADDRESS || "";
   const shopPhone = shopSettings.phone || process.env.SHOP_PHONE || "";
   const shopEmail = shopSettings.email || "";
