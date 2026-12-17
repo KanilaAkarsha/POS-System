@@ -85,12 +85,20 @@ const postReceiptPreview = (url, token, settings) => fetch(url, {
 const extractPdfText = (pdf) => {
   const source = pdf.toString("latin1");
   const textStreams = [];
-  for (const match of source.matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)) {
+  const streamHeader = /stream\r?\n/g;
+  let match;
+  while ((match = streamHeader.exec(source))) {
+    const objectStart = source.lastIndexOf(" obj", match.index);
+    const declaredLength = Number(source.slice(objectStart, match.index).match(/\/Length\s+(\d+)/)?.[1]);
+    if (!declaredLength) continue;
+    const dataStart = streamHeader.lastIndex;
     try {
-      textStreams.push(inflateSync(Buffer.from(match[1], "latin1")).toString("latin1"));
+      textStreams.push(inflateSync(Buffer.from(source.slice(dataStart, dataStart + declaredLength), "latin1")).toString("latin1"));
     } catch {
       // Ignore non-compressed streams; PDFKit's page text streams are compressed.
     }
+    const streamEnd = source.indexOf("endstream", dataStart + declaredLength);
+    streamHeader.lastIndex = streamEnd === -1 ? dataStart + declaredLength : streamEnd + "endstream".length;
   }
   return textStreams.join(" ").replace(/<([\da-f]{2,})>/gi, (_match, hex) => Buffer.from(hex, "hex").toString("latin1"));
 };
@@ -179,6 +187,39 @@ test("receipt endpoint generates each template and rejects an invalid time zone"
   });
 });
 
+test("each receipt design keeps sale details, payments, change, totals, and refund status", async (t) => {
+  const url = await startReceiptServer(t);
+  const sale = {
+    ...makeSale(),
+    payments: [{ method: "cash", amount: 2.25 }, { method: "card", amount: 2 }],
+    amountPaid: 5,
+    change: 0.75,
+    status: "refunded",
+  };
+
+  await withReceiptStore(sale, async () => {
+    const markers = {
+      compact: /SALE RECEIPT/,
+      modern: /CUSTOMER RECEIPT/,
+      detailed: /SALES RECEIPT/,
+    };
+    for (const template of ["compact", "modern", "detailed"]) {
+      const response = await fetch(`${url}?template=${template}&timeZone=UTC`);
+      const pdf = Buffer.from(await response.arrayBuffer());
+      const text = extractPdfText(pdf);
+      assert.equal(response.status, 200);
+      assert.match(text, markers[template]);
+      assert.match(text, /Boundary Item/);
+      assert.match(text, /Rs\.\s*4\.25/);
+      assert.match(text, /CASH/);
+      assert.match(text, /CARD/);
+      assert.match(text, /Change/);
+      assert.match(text, /REFUNDED/);
+      assert.match(text, /RCPT-TEST/);
+    }
+  });
+});
+
 test("receipt preview requires an admin and generates each draft template without saving preferences", async (t) => {
   const url = await startReceiptPreviewServer(t);
   await withReceiptPreviewStore(async ({ savedSettings, getWriteCount, token }) => {
@@ -243,10 +284,10 @@ test("receipt preview rejects invalid draft preferences and time zones without w
   });
 });
 
-test("long receipts continue onto additional PDF pages", async (t) => {
+test("long receipts continue onto additional PDF pages for every design", async (t) => {
   const url = await startReceiptServer(t);
   const items = Array.from({ length: 120 }, (_, index) => ({
-    name: `Long receipt item ${index + 1}`,
+    name: `ReceiptItem-${index + 1}`,
     price: 4.25,
     quantity: 1,
     subtotal: 4.25,
@@ -254,9 +295,15 @@ test("long receipts continue onto additional PDF pages", async (t) => {
   }));
 
   await withReceiptStore(makeSale(items), async () => {
-    const response = await fetch(`${url}?template=detailed&timeZone=UTC`);
-    const pdf = Buffer.from(await response.arrayBuffer()).toString("latin1");
-    assert.equal(response.status, 200);
-    assert.ok((pdf.match(/\/Type\s*\/Page\b/g) || []).length > 1);
+    for (const template of ["compact", "modern", "detailed"]) {
+      const response = await fetch(`${url}?template=${template}&timeZone=UTC`);
+      const pdf = Buffer.from(await response.arrayBuffer());
+      assert.equal(response.status, 200);
+      const pageCount = (pdf.toString("latin1").match(/\/Type\s*\/Page\b/g) || []).length;
+      const text = extractPdfText(pdf);
+      assert.ok(pageCount > 1, `${template} receipt should continue onto additional pages`);
+      const lastItem = [...text.matchAll(/ReceiptItem-(\d+)/g)].at(-1)?.[1] || "none";
+      assert.ok(text.includes("ReceiptItem-120"), `${template} receipt should include the last item across all pages; extracted through item ${lastItem}`);
+    }
   });
 });

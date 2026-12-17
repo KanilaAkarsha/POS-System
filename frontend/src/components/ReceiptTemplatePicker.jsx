@@ -1,0 +1,63 @@
+const templates = [
+  {
+    id: "compact",
+    label: "Compact",
+    description: "Minimal ink and a shorter receipt.",
+    paperClass: "bg-white text-slate-700",
+    brandClass: "bg-slate-700",
+    accentClass: "bg-slate-300",
+  },
+  {
+    id: "modern",
+    label: "Modern",
+    description: "Branded header with a highlighted total.",
+    paperClass: "bg-slate-50 text-slate-700",
+    brandClass: "bg-blue-600",
+    accentClass: "bg-emerald-400",
+  },
+  {
+    id: "detailed",
+    label: "Detailed",
+    description: "Store information and clearly grouped sections.",
+    paperClass: "bg-white text-slate-700",
+    brandClass: "bg-indigo-800",
+    accentClass: "bg-indigo-200",
+  },
+];
+
+function ReceiptMiniature({ template }) {
+  return (
+    <span aria-hidden="true" className={`mx-auto flex h-24 w-full max-w-36 flex-col gap-1.5 rounded-md border border-slate-200 p-2 ${template.paperClass}`}>
+      <i className={`mx-auto h-1.5 w-1/2 rounded ${template.brandClass}`} />
+      {template.id === "detailed" && <i className={`mx-auto h-1 w-2/3 rounded ${template.accentClass}`} />}
+      {template.id === "modern" && <i className={`mx-auto h-0.5 w-full rounded ${template.accentClass}`} />}
+      <i className="h-1 w-full rounded bg-slate-200" />
+      <i className="h-1 w-4/5 rounded bg-slate-200" />
+      {template.id === "detailed" && <i className="mt-0.5 h-1 w-full rounded bg-slate-200" />}
+      <i className={`mt-auto h-3 w-full rounded ${template.id === "modern" ? "bg-blue-100" : template.id === "detailed" ? "border border-indigo-200 bg-indigo-50" : "bg-slate-100"}`} />
+    </span>
+  );
+}
+
+export default function ReceiptTemplatePicker({ value, onChange, disabled = false }) {
+  return (
+    <fieldset disabled={disabled} className="min-w-0">
+      <legend className="text-sm font-semibold text-slate-800">Receipt design</legend>
+      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {templates.map((template) => (
+          <button
+            key={template.id}
+            type="button"
+            onClick={() => onChange(template.id)}
+            aria-pressed={value === template.id}
+            className={`min-w-0 rounded-xl border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${value === template.id ? "border-brand bg-blue-50 ring-1 ring-brand" : "border-slate-200 hover:border-brand/50"}`}
+          >
+            <ReceiptMiniature template={template} />
+            <span className="mt-2 block text-sm font-semibold text-slate-900">{template.label}</span>
+            <span className="mt-0.5 block text-xs leading-4 text-slate-500">{template.description}</span>
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}

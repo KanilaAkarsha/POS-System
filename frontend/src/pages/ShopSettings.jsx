@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import PageHeader from "../components/PageHeader.jsx";
 import ReceiptPdfPreview from "../components/ReceiptPdfPreview.jsx";
+import ReceiptTemplatePicker from "../components/ReceiptTemplatePicker.jsx";
 import api from "../api/axios.js";
 import { PageSkeleton } from "../components/Skeleton.jsx";
 import { useShopSettings } from "../context/ShopSettingsContext.jsx";
@@ -36,7 +37,7 @@ const fields = [
 ];
 
 export default function ShopSettings() {
-  const { setSettings: setSharedSettings } = useShopSettings();
+  const { setSettings: setSharedSettings, applySavedSettings } = useShopSettings();
   const [settings, setSettings] = useState(emptySettings);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -98,7 +99,7 @@ export default function ShopSettings() {
       const payload = buildSettingsSectionPayload(activeTab, settings);
       const { data } = await api.put("/shop-settings", payload);
       setSettings((current) => mergeSettingsSectionResponse(current, data, activeTab));
-      setSharedSettings((current) => mergeSettingsSectionResponse(current, data, activeTab));
+      applySavedSettings((current) => mergeSettingsSectionResponse(current, data, activeTab));
       setSuccess(`${activeTab} saved.`);
     } catch (requestError) {
       setError(requestError.response?.data?.message || "Could not save store details.");
@@ -251,7 +252,7 @@ export default function ShopSettings() {
       {activeTab === "System" && <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.05fr)_minmax(320px,.95fr)]">
         <form onSubmit={save} className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
         <h2 className="text-lg font-bold text-slate-900">Regional & Receipt Preferences</h2>
-        <p className="mt-1 text-sm text-slate-500">Set the currency and date/time formats used in the POS and receipts. The receipt preview updates as you edit; saving preferences remains separate.</p>
+        <p className="mt-1 text-sm text-slate-500">Set the currency and date/time formats used throughout the system. The receipt preview updates as you edit; saved preferences apply here and on other active sessions shortly after saving.</p>
         {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
         {success && <p role="status" className="mt-3 text-sm text-emerald-700">{success}</p>}
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -259,7 +260,7 @@ export default function ShopSettings() {
           <label className="space-y-1 text-sm font-medium">Currency Symbol<input required disabled={saving} maxLength={12} value={settings.currencySymbol} onChange={(event) => updateSetting("currencySymbol", event.target.value)} className="w-full rounded-xl border px-3 py-2.5" /></label>
           <label className="space-y-1 text-sm font-medium">Date Format<select disabled={saving} value={settings.dateFormat} onChange={(event) => updateSetting("dateFormat", event.target.value)} className="w-full rounded-xl border px-3 py-2.5"><option value="MMM D, YYYY">Dec 15, 2026</option><option value="DD/MM/YYYY">15/12/2026</option><option value="YYYY-MM-DD">2026-12-15</option></select></label>
           <label className="space-y-1 text-sm font-medium">Time Format<select disabled={saving} value={settings.timeFormat} onChange={(event) => updateSetting("timeFormat", event.target.value)} className="w-full rounded-xl border px-3 py-2.5"><option value="12">12 Hours</option><option value="24">24 Hours</option></select></label>
-          <label className="space-y-1 text-sm font-medium sm:col-span-2">Receipt Template<select disabled={saving} value={settings.receiptTemplate} onChange={(event) => updateSetting("receiptTemplate", event.target.value)} className="w-full rounded-xl border px-3 py-2.5"><option value="modern">Modern</option><option value="compact">Compact</option><option value="detailed">Detailed</option></select></label>
+          <div className="sm:col-span-2"><ReceiptTemplatePicker value={settings.receiptTemplate} onChange={(value) => updateSetting("receiptTemplate", value)} disabled={saving} /></div>
         </div>
         <div className="mt-5 space-y-3 border-t border-slate-100 pt-4">
           <label className="flex items-start gap-2 text-sm"><input disabled={saving} type="checkbox" checked={settings.printReceipt} onChange={(event) => updateSetting("printReceipt", event.target.checked)} /><span><span className="font-medium text-slate-800">Enable receipt printing</span><span className="mt-0.5 block text-xs text-slate-500">Show receipt printing after a sale.</span></span></label>

@@ -7,7 +7,7 @@ import { downloadCSV } from "../utils/printing.js";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import { Skeleton } from "../components/Skeleton.jsx";
 import { formatMoney, formatShopTime, useShopSettings } from "../context/ShopSettingsContext.jsx";
-import { getReportDateRange } from "../utils/reportPeriods.js";
+import { formatReportPeriod, getReportDateRange } from "../utils/reportPeriods.js";
 
 export default function Reports() {
   const { settings: shopSettings } = useShopSettings();
@@ -83,20 +83,20 @@ export default function Reports() {
     </div>
   );
 
-  const detailColumns = (periodLabel) => [
-    { label: periodLabel, value: (r) => r._id },
+  const detailColumns = (periodLabel, periodType) => [
+    { label: periodLabel, value: (r) => formatReportPeriod(r._id, periodType, shopSettings.dateFormat) },
     { label: "Sales", value: (r) => r.sales },
     { label: "Revenue", value: (r) => r.revenue.toFixed(2) },
     { label: "Cost", value: (r) => r.cost.toFixed(2) },
     { label: "Net Value", value: (r) => r.netValue.toFixed(2) },
   ];
 
-  const DetailsTable = ({ title, data, periodLabel, filename }) => (
+  const DetailsTable = ({ title, data, periodLabel, periodType, filename }) => (
     <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
       <div className="flex justify-between items-center mb-3">
         <h2 className="font-semibold text-sm">{title}</h2>
         <button
-          onClick={() => downloadCSV(filename, data, detailColumns(periodLabel))}
+          onClick={() => downloadCSV(filename, data, detailColumns(periodLabel, periodType))}
           disabled={data.length === 0}
           className="text-xs bg-gray-100 hover:bg-gray-200 disabled:opacity-40 px-3 py-1.5 rounded-lg"
         >
@@ -120,7 +120,7 @@ export default function Reports() {
             <tbody>
               {data.map((r) => (
                 <tr key={r._id} className="border-t">
-                  <td className="py-1.5 pr-3">{r._id}</td>
+                  <td className="py-1.5 pr-3">{formatReportPeriod(r._id, periodType, shopSettings.dateFormat)}</td>
                   <td className="py-1.5 pr-3">{r.sales}</td>
                   <td className="py-1.5 pr-3">{money(r.revenue)}</td>
                   <td className="py-1.5 pr-3 text-gray-500">{money(r.cost)}</td>
@@ -167,11 +167,12 @@ export default function Reports() {
           <ResponsiveContainer width="100%" height={250}>
             <LineChart data={trendData}>
               <CartesianGrid stroke="var(--color-border)" strokeDasharray="3 3" />
-              <XAxis dataKey="_id" tick={{ fontSize: 10, fill: "var(--color-muted)" }} />
+              <XAxis dataKey="_id" tickFormatter={(value) => formatReportPeriod(value, reportMode === "monthly" ? "month" : "day", shopSettings.dateFormat)} tick={{ fontSize: 10, fill: "var(--color-muted)" }} />
               <YAxis tick={{ fontSize: 10, fill: "var(--color-muted)" }} />
               <Tooltip
                 contentStyle={{ backgroundColor: "var(--color-card)", borderColor: "var(--color-border)", borderRadius: 12, color: "var(--color-text)" }}
                 labelStyle={{ color: "var(--color-text)" }}
+                labelFormatter={(value) => formatReportPeriod(value, reportMode === "monthly" ? "month" : "day", shopSettings.dateFormat)}
               />
               <Line type="monotone" dataKey="revenue" stroke="var(--chart-primary)" strokeWidth={2.5} dot={false} name="Revenue" />
               <Line type="monotone" dataKey="netValue" stroke="var(--color-secondary)" strokeWidth={2.5} dot={false} name="Net Value" />
@@ -197,8 +198,8 @@ export default function Reports() {
       </div>}
 
       {loading ? <div className="mb-6 grid gap-4 xl:grid-cols-2"><div className="rounded-2xl border border-slate-200 bg-white p-5"><Skeleton className="mb-4 h-5 w-40" /><Skeleton className="h-36 w-full" /></div><div className="rounded-2xl border border-slate-200 bg-white p-5"><Skeleton className="mb-4 h-5 w-44" /><Skeleton className="h-36 w-full" /></div></div> : <div className="mb-6 grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <DetailsTable title="Daily Details" data={byDay} periodLabel="Date" filename="daily-report" />
-        <DetailsTable title="Monthly Details" data={byMonth} periodLabel="Month" filename="monthly-report" />
+        <DetailsTable title="Daily Details" data={byDay} periodLabel="Date" periodType="day" filename="daily-report" />
+        <DetailsTable title="Monthly Details" data={byMonth} periodLabel="Month" periodType="month" filename="monthly-report" />
       </div>}
 
       <div className="table-scroll rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">

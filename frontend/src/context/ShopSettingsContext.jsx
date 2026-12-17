@@ -1,5 +1,6 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import api from "../api/axios.js";
+import { createShopSettingsSync } from "../utils/shopSettingsSync.js";
 import { useAuth } from "./AuthContext.jsx";
 export { formatShopDate, formatShopTime } from "../utils/dateTime.js";
 
@@ -8,20 +9,39 @@ const defaults = {
   taxRate: 0, defaultDiscount: 0, allowDiscounts: true, paymentMethods: ["cash", "card", "other"],
   printReceipt: true, autoPrint: false, receiptTemplate: "modern",
 };
-const ShopSettingsContext = createContext({ settings: defaults, setSettings: () => {} });
+const ShopSettingsContext = createContext({ settings: defaults, setSettings: () => {}, applySavedSettings: () => {} });
 
 export function ShopSettingsProvider({ children }) {
   const { user } = useAuth();
   const [settings, setSettings] = useState(defaults);
+  const syncRef = useRef(null);
+  const applySavedSettings = useCallback((update) => {
+    syncRef.current?.markSaved();
+    setSettings(update);
+  }, []);
+
   useEffect(() => {
-    if (!user) return;
-    let active = true;
-    api.get("/shop-settings").then(({ data }) => {
-      if (active) setSettings((current) => ({ ...current, ...data, paymentMethods: data.paymentMethods?.length ? data.paymentMethods : current.paymentMethods }));
-    }).catch(() => {});
-    return () => { active = false; };
+    setSettings(defaults);
+    if (!user) return undefined;
+
+    const sync = createShopSettingsSync({
+      fetchSettings: async () => (await api.get("/shop-settings")).data,
+      onSettings: (data) => setSettings((current) => ({
+        ...current,
+        ...data,
+        paymentMethods: data.paymentMethods?.length ? data.paymentMethods : current.paymentMethods,
+      })),
+    });
+    syncRef.current = sync;
+    sync.start();
+
+    return () => {
+      sync.stop();
+      if (syncRef.current === sync) syncRef.current = null;
+    };
   }, [user?._id]);
-  return <ShopSettingsContext.Provider value={{ settings, setSettings }}>{children}</ShopSettingsContext.Provider>;
+
+  return <ShopSettingsContext.Provider value={{ settings, setSettings, applySavedSettings }}>{children}</ShopSettingsContext.Provider>;
 }
 
 export const useShopSettings = () => useContext(ShopSettingsContext);

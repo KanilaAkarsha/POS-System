@@ -32,9 +32,22 @@ const kv = (label, value, width = LINE_CHARS) => {
   return label + " ".repeat(gap) + value;
 };
 
-const dashedLine = (doc) => {
-  doc.font("Courier").fontSize(8).fillColor("#000000");
-  doc.text("-".repeat(LINE_CHARS), MARGIN, doc.y, { width: CONTENT_W, align: "center" });
+const divider = (doc, template) => {
+  if (template === "compact") {
+    doc.font("Courier").fontSize(8).fillColor("#000000");
+    doc.text("-".repeat(LINE_CHARS), MARGIN, doc.y, { width: CONTENT_W, align: "center" });
+    return;
+  }
+
+  const y = doc.y + 2;
+  doc.save();
+  doc.strokeColor(template === "detailed" ? "#142d4e" : "#1b9a72").lineWidth(template === "detailed" ? 1 : 0.7);
+  doc.moveTo(MARGIN, y).lineTo(MARGIN + CONTENT_W, y).stroke();
+  if (template === "detailed") {
+    doc.lineWidth(0.35).moveTo(MARGIN, y + 3).lineTo(MARGIN + CONTENT_W, y + 3).stroke();
+  }
+  doc.restore();
+  doc.y = y + (template === "detailed" ? 6 : 4);
 };
 
 const centerLine = (doc, text, opts = {}) => {
@@ -43,29 +56,33 @@ const centerLine = (doc, text, opts = {}) => {
   doc.text(text, MARGIN, doc.y, { width: CONTENT_W, align: "center" });
 };
 
-const shopTitle = (doc, name, maxSize = 17) => {
+const shopTitle = (doc, name, maxSize = 17, template = "modern") => {
   const minSize = 10;
-  doc.font("Helvetica-Bold");
+  doc.font(template === "compact" ? "Courier-Bold" : "Helvetica-Bold");
   let size = maxSize;
   doc.fontSize(size);
   while (size > minSize && doc.widthOfString(name) > CONTENT_W) {
     size -= 0.5;
     doc.fontSize(size);
   }
-  doc.fillColor("#142d4e");
+  doc.fillColor(template === "compact" ? "#000000" : template === "detailed" ? "#142d4e" : "#1d4ed8");
   doc.text(name, MARGIN, doc.y, {
     width: CONTENT_W,
     align: "center",
     lineBreak: true,
   });
-  doc.moveDown(0.25);
-  doc.save();
-  doc.strokeColor("#1b9a72").lineWidth(1.5);
-  doc.moveTo(MARGIN + CONTENT_W * 0.34, doc.y)
-    .lineTo(MARGIN + CONTENT_W * 0.66, doc.y)
-    .stroke();
-  doc.restore();
-  doc.moveDown(0.5);
+  if (template !== "compact") {
+    doc.moveDown(0.25);
+    doc.save();
+    doc.strokeColor(template === "detailed" ? "#142d4e" : "#1b9a72").lineWidth(template === "detailed" ? 2 : 1.5);
+    doc.moveTo(template === "detailed" ? MARGIN : MARGIN + CONTENT_W * 0.34, doc.y)
+      .lineTo(template === "detailed" ? MARGIN + CONTENT_W : MARGIN + CONTENT_W * 0.66, doc.y)
+      .stroke();
+    doc.restore();
+    doc.moveDown(0.5);
+  } else {
+    doc.moveDown(0.2);
+  }
 };
 
 const bodyLine = (doc, text, opts = {}) => {
@@ -95,9 +112,12 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
   const billFooter = shopSettings.billFooter || "Thank you for shopping with us!";
 
   // ---- Header ----
-  shopTitle(doc, shopName, compact ? 14 : 17);
-  if (detailed) {
-    centerLine(doc, "SALES RECEIPT", { bold: true, size: 9 });
+  shopTitle(doc, shopName, compact ? 14 : 17, template);
+  if (detailed || compact) {
+    centerLine(doc, detailed ? "SALES RECEIPT" : "SALE RECEIPT", { bold: true, size: detailed ? 9 : 7 });
+    doc.moveDown(0.2);
+  } else {
+    centerLine(doc, "CUSTOMER RECEIPT", { bold: true, size: 8 });
     doc.moveDown(0.2);
   }
   if (shopAddress && !compact) {
@@ -131,17 +151,21 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
     doc.moveDown(0.3);
   }
   doc.moveDown(0.2);
-  dashedLine(doc);
+  divider(doc, template);
   doc.moveDown(0.35);
 
   // ---- Item table ----
+  if (detailed) {
+    centerLine(doc, "ITEMIZED PURCHASE", { bold: true, size: 8 });
+    doc.moveDown(0.25);
+  }
   bodyLine(
     doc,
     padRight("Item", COL_ITEM) + GAP + padLeft("Qty", COL_QTY) + GAP + padLeft("Price", COL_PRICE) + GAP + padLeft("Total", COL_TOTAL),
     { bold: true }
   );
   doc.moveDown(0.25);
-  dashedLine(doc);
+  divider(doc, template);
   doc.moveDown(0.35);
 
   let totalUnits = 0;
@@ -166,7 +190,7 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
     doc.moveDown(compact ? 0.1 : 0.3);
   });
 
-  dashedLine(doc);
+  divider(doc, template);
   doc.moveDown(0.35);
 
   // ---- Totals ----
@@ -194,10 +218,24 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
   }
   doc.moveDown(0.3);
   const totalY = doc.y;
-  doc.font("Courier-Bold").fontSize(13).fillColor("#000000");
-  doc.text("TOTAL", MARGIN, totalY, { width: CONTENT_W * 0.4 });
+  if (template === "modern") {
+    doc.save().fillColor("#eff6ff").roundedRect(MARGIN, totalY - 3, CONTENT_W, 21, 3).fill();
+    doc.restore();
+  } else if (detailed) {
+    doc.save().strokeColor("#142d4e").lineWidth(1).moveTo(MARGIN, totalY - 3).lineTo(MARGIN + CONTENT_W, totalY - 3).stroke();
+    doc.restore();
+  }
+  doc.font("Courier-Bold").fontSize(template === "compact" ? 11 : 13).fillColor(template === "modern" ? "#1d4ed8" : detailed ? "#142d4e" : "#000000");
+  doc.text("TOTAL", MARGIN + (detailed ? 2 : 0), totalY, { width: CONTENT_W * 0.4 });
   doc.text(`${currencySymbol} ${sale.total.toFixed(2)}`, MARGIN, totalY, { width: CONTENT_W, align: "right" });
-  doc.moveDown(0.6);
+  doc.moveDown(template === "compact" ? 0.45 : 0.8);
+  if (detailed) {
+    doc.save().strokeColor("#142d4e").lineWidth(0.5).moveTo(MARGIN, doc.y).lineTo(MARGIN + CONTENT_W, doc.y).stroke();
+    doc.restore();
+    doc.moveDown(0.35);
+    centerLine(doc, "PAYMENT SUMMARY", { bold: true, size: 8 });
+    doc.moveDown(0.25);
+  }
 
   // ---- Payments ----
   if (sale.payments && sale.payments.length > 1) {
@@ -218,7 +256,7 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
 
   // ---- Loyalty ----
   if (sale.customer) {
-    dashedLine(doc);
+    divider(doc, template);
     doc.moveDown(0.35);
     if (sale.pointsRedeemed > 0) {
       bodyLine(doc, kv("Points redeemed", `-${sale.pointsRedeemed}`));
@@ -232,11 +270,11 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
     doc.moveDown(0.4);
   }
 
-  dashedLine(doc);
+  divider(doc, template);
   doc.moveDown(0.4);
   centerLine(doc, billFooter, { bold: true, size: 9 });
   doc.moveDown(0.4);
-  dashedLine(doc);
+  divider(doc, template);
   doc.moveDown(0.35);
   centerLine(doc, `Ref Number: ${sale.receiptNo}`, { size: 7.5 });
 

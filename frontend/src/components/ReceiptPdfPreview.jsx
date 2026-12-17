@@ -19,20 +19,20 @@ export default function ReceiptPdfPreview({
     setPreviewUrl("");
     setLoading(true);
     setError("");
-    onStateChange?.({ pdf: null, loading: true, error: "" });
+    onStateChange?.({ pdf: null, loading: true, error: "", previewKey });
 
     loadPdf(controller.signal)
       .then((pdf) => {
         if (!active) return;
         objectUrl = URL.createObjectURL(pdf);
         setPreviewUrl(objectUrl);
-        onStateChange?.({ pdf, loading: false, error: "" });
+        onStateChange?.({ pdf, loading: false, error: "", previewKey });
       })
       .catch((requestError) => {
         if (!active) return;
         const message = requestError.message || "Could not load the receipt preview.";
         setError(message);
-        onStateChange?.({ pdf: null, loading: false, error: message });
+        onStateChange?.({ pdf: null, loading: false, error: message, previewKey });
       })
       .finally(() => {
         if (active) setLoading(false);
