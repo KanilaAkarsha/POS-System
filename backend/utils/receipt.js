@@ -112,6 +112,20 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
   const billFooter = shopSettings.billFooter || "Thank you for shopping with us!";
 
   // ---- Header ----
+  if (shopSettings.receiptLogoData) {
+    try {
+      const image = doc.openImage(shopSettings.receiptLogoData);
+      const maxWidth = compact ? 76 : detailed ? 108 : 96;
+      const maxHeight = compact ? 38 : detailed ? 58 : 50;
+      const scale = Math.min(maxWidth / image.width, maxHeight / image.height);
+      const width = image.width * scale;
+      const height = image.height * scale;
+      doc.image(image, MARGIN + (CONTENT_W - width) / 2, doc.y, { width, height });
+      doc.y += height + (compact ? 4 : 7);
+    } catch {
+      // Older or corrupted stored logos must not prevent printing a receipt.
+    }
+  }
   shopTitle(doc, shopName, compact ? 14 : 17, template);
   if (detailed || compact) {
     centerLine(doc, detailed ? "SALES RECEIPT" : "SALE RECEIPT", { bold: true, size: detailed ? 9 : 7 });

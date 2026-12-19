@@ -46,6 +46,10 @@ export default function ShopSettings() {
   const [success, setSuccess] = useState("");
   const [newPaymentMethod, setNewPaymentMethod] = useState("");
   const [paymentMethodError, setPaymentMethodError] = useState("");
+  const [receiptLogo, setReceiptLogo] = useState("");
+  const [logoBusy, setLogoBusy] = useState(false);
+  const [logoError, setLogoError] = useState("");
+  const [logoSuccess, setLogoSuccess] = useState("");
   const [activeTab, setActiveTab] = useState("Store Settings");
   const tabs = ["Store Settings", "Payment Methods", "Users & Roles", "Taxes & Fees", "System"];
   const previewPreferences = useMemo(() => ({
@@ -89,6 +93,51 @@ export default function ShopSettings() {
   useEffect(() => {
     loadSettings();
   }, [loadSettings]);
+
+  useEffect(() => {
+    let active = true;
+    let objectUrl;
+    api.get("/shop-settings/logo", { responseType: "blob" }).then(({ data }) => {
+      if (active) {
+        objectUrl = URL.createObjectURL(data);
+        setReceiptLogo(objectUrl);
+      }
+    }).catch((requestError) => {
+      if (requestError.response?.status !== 404 && active) setLogoError("Could not load the saved business logo.");
+    });
+    return () => { active = false; if (objectUrl) URL.revokeObjectURL(objectUrl); };
+  }, []);
+
+  const uploadReceiptLogo = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!/^image\/(png|jpeg)$/.test(file.type)) return setLogoError("Choose a PNG or JPEG image.");
+    if (file.size > 2 * 1024 * 1024) return setLogoError("Logo must be 2 MB or smaller.");
+    setLogoBusy(true); setLogoError(""); setLogoSuccess("");
+    try {
+      const body = new FormData();
+      body.append("logo", file);
+      await api.post("/shop-settings/logo", body);
+      const { data } = await api.get("/shop-settings/logo", { responseType: "blob" });
+      const nextUrl = URL.createObjectURL(data);
+      setReceiptLogo((previous) => { if (previous) URL.revokeObjectURL(previous); return nextUrl; });
+      setLogoSuccess("Business logo saved. It will appear on printed receipts.");
+    } catch (requestError) {
+      setLogoError(requestError.response?.data?.message || "Could not save the business logo.");
+    } finally { setLogoBusy(false); }
+  };
+
+  const removeReceiptLogo = async () => {
+    setLogoBusy(true); setLogoError(""); setLogoSuccess("");
+    try {
+      await api.delete("/shop-settings/logo");
+      setReceiptLogo((previous) => { if (previous) URL.revokeObjectURL(previous); return ""; });
+      setLogoSuccess("Business logo removed.");
+    } catch (requestError) {
+      setLogoError(requestError.response?.data?.message || "Could not remove the business logo.");
+    } finally { setLogoBusy(false); }
+  };
 
   const save = async (event) => {
     event.preventDefault();
@@ -266,6 +315,20 @@ export default function ShopSettings() {
           <label className="flex items-start gap-2 text-sm"><input disabled={saving} type="checkbox" checked={settings.printReceipt} onChange={(event) => updateSetting("printReceipt", event.target.checked)} /><span><span className="font-medium text-slate-800">Enable receipt printing</span><span className="mt-0.5 block text-xs text-slate-500">Show receipt printing after a sale.</span></span></label>
           <label className="flex items-start gap-2 text-sm"><input disabled={saving || !settings.printReceipt} type="checkbox" checked={settings.autoPrint} onChange={(event) => updateSetting("autoPrint", event.target.checked)} /><span><span className="font-medium text-slate-800">Automatically open the receipt</span><span className="mt-0.5 block text-xs text-slate-500">Open the browser print dialog after each completed sale.</span></span></label>
         </div>
+        <section className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4" aria-labelledby="receipt-logo-heading">
+          <h3 id="receipt-logo-heading" className="text-sm font-semibold text-slate-900">Business logo</h3>
+          <p className="mt-1 text-xs leading-5 text-slate-500">Add a PNG or JPEG, up to 2 MB. It will be printed in the receipt header.</p>
+          {receiptLogo && <img src={receiptLogo} alt="Current business logo" className="mt-3 h-16 max-w-40 rounded-lg border border-slate-200 bg-white object-contain p-2" />}
+          {logoError && <p role="alert" className="mt-2 text-sm text-red-600">{logoError}</p>}
+          {logoSuccess && <p role="status" className="mt-2 text-sm text-emerald-700">{logoSuccess}</p>}
+          <div className="mt-3 flex flex-wrap gap-2">
+            <label className={`cursor-pointer rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white ${logoBusy ? "pointer-events-none opacity-60" : ""}`}>
+              {logoBusy ? "Saving logo…" : receiptLogo ? "Change logo" : "Upload logo"}
+              <input type="file" accept="image/png,image/jpeg" disabled={logoBusy} onChange={uploadReceiptLogo} className="sr-only" />
+            </label>
+            {receiptLogo && <button type="button" disabled={logoBusy} onClick={removeReceiptLogo} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-60">Remove logo</button>}
+          </div>
+        </section>
         <button disabled={saving} className="mt-5 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white">{saving ? "Saving…" : "Save Preferences"}</button>
         </form>
         <aside className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">

@@ -34,6 +34,9 @@ const shopSettingsSchema = new mongoose.Schema(
     printReceipt: { type: Boolean, default: true },
     autoPrint: { type: Boolean, default: false },
     receiptTemplate: { type: String, enum: ["modern", "compact", "detailed"], default: "modern" },
+    receiptLogoData: { type: Buffer, select: false },
+    receiptLogoMimeType: { type: String, select: false },
+    receiptLogoRevision: { type: Number, default: 0 },
   },
   { timestamps: true }
 );

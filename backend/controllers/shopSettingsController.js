@@ -3,6 +3,46 @@ import { generateReceiptPDF } from "../utils/receipt.js";
 import { isValidReceiptTimeZone } from "../utils/receiptDateTime.js";
 import { resolveReceiptTemplate } from "../utils/receiptTemplate.js";
 import { validateShopSettingsUpdate } from "../utils/shopSettingsValidation.js";
+import { validateReceiptLogo } from "../utils/receiptLogo.js";
+
+export const getReceiptLogo = async (req, res) => {
+  try {
+    const settings = await ShopSettings.findOne({ key: "store" }).select("+receiptLogoData +receiptLogoMimeType");
+    if (!settings?.receiptLogoData) return res.status(404).json({ message: "No receipt logo has been uploaded." });
+    res.set("Cache-Control", "no-store");
+    res.type(settings.receiptLogoMimeType).send(settings.receiptLogoData);
+  } catch {
+    res.status(500).json({ message: "Could not load the receipt logo." });
+  }
+};
+
+export const updateReceiptLogo = async (req, res) => {
+  const mimeType = validateReceiptLogo(req.file?.buffer);
+  if (!mimeType) return res.status(400).json({ message: "Choose a valid PNG or JPEG logo up to 2048 × 2048 pixels." });
+  try {
+    const settings = await ShopSettings.findOneAndUpdate(
+      { key: "store" },
+      { $set: { receiptLogoData: req.file.buffer, receiptLogoMimeType: mimeType }, $inc: { receiptLogoRevision: 1 } },
+      { new: true, upsert: true, setDefaultsOnInsert: true }
+    );
+    res.json({ receiptLogoRevision: settings.receiptLogoRevision });
+  } catch {
+    res.status(500).json({ message: "Could not save the receipt logo. Please try again." });
+  }
+};
+
+export const deleteReceiptLogo = async (req, res) => {
+  try {
+    const settings = await ShopSettings.findOneAndUpdate(
+      { key: "store" },
+      { $unset: { receiptLogoData: 1, receiptLogoMimeType: 1 }, $inc: { receiptLogoRevision: 1 } },
+      { new: true, upsert: true, setDefaultsOnInsert: true }
+    );
+    res.json({ receiptLogoRevision: settings.receiptLogoRevision });
+  } catch {
+    res.status(500).json({ message: "Could not remove the receipt logo. Please try again." });
+  }
+};
 
 export const getShopSettings = async (req, res) => {
   try {
@@ -73,7 +113,7 @@ export const getReceiptPreviewPDF = async (req, res) => {
       : { valid: true, values: {} };
     if (!validation.valid) return res.status(400).json({ message: validation.message });
 
-    const savedSettings = await ShopSettings.findOne({ key: "store" });
+    const savedSettings = await ShopSettings.findOne({ key: "store" }).select("+receiptLogoData +receiptLogoMimeType");
     const shopSettings = {
       ...(savedSettings?.toObject?.() || savedSettings || {}),
       ...validation.values,

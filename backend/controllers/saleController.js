@@ -208,7 +208,7 @@ export const getReceiptPDF = async (req, res) => {
     .populate("cashier", "name")
     .populate("customer", "name loyaltyPoints");
   if (!sale) return res.status(404).json({ message: "Sale not found" });
-  const shopSettings = await ShopSettings.findOne({ key: "store" });
+  const shopSettings = await ShopSettings.findOne({ key: "store" }).select("+receiptLogoData +receiptLogoMimeType");
   const template = resolveReceiptTemplate(req.query.template, shopSettings?.receiptTemplate || "modern");
   if (!template) return res.status(400).json({ message: "Unsupported receipt template." });
   generateReceiptPDF(sale, res, { ...shopSettings?.toObject?.(), receiptTemplate: template, timeZone });
