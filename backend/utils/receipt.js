@@ -151,7 +151,23 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
   const detailed = template === "detailed";
   const sinhala = template === "sinhala";
   const font = sinhala ? SINHALA_FONT : undefined;
-  const doc = new PDFDocument({ size: [WIDTH, compact ? 680 : detailed ? 900 : 780], margin: 0, autoFirstPage: true });
+  const itemCount = sale.items?.length || 0;
+  const discountedItemCount = sale.items?.filter((item) => item.lineDiscount > 0).length || 0;
+  const detailLineCount = [shopSettings.address, shopSettings.additionalDetails]
+    .filter(Boolean)
+    .reduce((count, value) => count + String(value).split(/\r?\n/).length, 0);
+  const extraContactLines = Number(Boolean(shopSettings.phone)) + Number(Boolean(shopSettings.email)) + Number(Boolean(shopSettings.taxId)) + detailLineCount;
+  const customerContactLines = Number(Boolean(sale.customer?.phone)) + Number(Boolean(sale.customer?.email));
+  const logoHeight = shopSettings.receiptLogoData ? 62 : 0;
+  const longItemLines = sale.items?.reduce((count, item) => count + Math.max(0, Math.ceil(String(item.name || "").length / 45) - 1), 0) || 0;
+  const pageHeight = compact
+    ? 360 + itemCount * 16 + discountedItemCount * 10 + Number(Boolean(sale.couponCode)) * 24
+    : detailed
+      ? 500 + itemCount * 44 + longItemLines * 9 + discountedItemCount * 10 + extraContactLines * 10 + customerContactLines * 10 + Number(Boolean(sale.customer)) * 26
+      : sinhala
+      ? 1200 + logoHeight + itemCount * 38 + longItemLines * 9 + discountedItemCount * 10 + extraContactLines * 10 + customerContactLines * 10 + Number(Boolean(sale.customer)) * 50
+      : 780 + logoHeight + itemCount * 24 + discountedItemCount * 14 + extraContactLines * 12 + customerContactLines * 12 + Number(Boolean(sale.customer)) * 40;
+  const doc = new PDFDocument({ size: [WIDTH, Math.max(360, pageHeight)], margin: 0, autoFirstPage: true });
   res.setHeader("Content-Type", "application/pdf");
   res.setHeader("Content-Disposition", `inline; filename=receipt-${sale.receiptNo}.pdf`);
   doc.pipe(res);
@@ -194,10 +210,16 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
     }
   }
   if (template === "modern") {
-    shopTitle(doc, shopName, 18, template);
+    if (receiptLogoImage) {
+      divider(doc, template);
+      doc.moveDown(0.2);
+    } else {
+      shopTitle(doc, shopName, 18, template);
+    }
   } else {
     if (sinhala) {
-      doc.font(font).fontSize(17).fillColor("#0f766e");
+      const titleFont = /[\u0D80-\u0DFF]/.test(shopName) ? font : "Helvetica-Bold";
+      doc.font(titleFont).fontSize(17).fillColor("#0f766e");
       doc.text(shopName, MARGIN, doc.y, { width: CONTENT_W, align: "center" });
       doc.moveDown(0.45);
     } else {
@@ -263,7 +285,15 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
     bodyLine(doc, `${padRight(sinhala ? SI.otherShop : "Other shop price", 16)}${padRight(sinhala ? SI.ourPrice : "Our price", 12)}${padLeft(sinhala ? SI.total : "Total", 13)}`, { bold: true, size: 7, font });
   } else if (sinhala) {
     bodyLine(doc, SI.item, { bold: true, size: 7.5, font });
-    bodyLine(doc, `${padLeft(SI.qty, 5)}${padLeft(SI.otherShop, 12)}${padLeft(SI.ourPrice, 12)}${padLeft(SI.total, 12)}`, { bold: true, size: 6.5, font });
+    const columnY = doc.y;
+    const columns = [
+      { text: SI.qty, x: MARGIN, width: 32, align: "right" },
+      { text: SI.otherShop, x: MARGIN + 32, width: 58, align: "right" },
+      { text: SI.ourPrice, x: MARGIN + 90, width: 58, align: "right" },
+      { text: SI.total, x: MARGIN + 148, width: 59, align: "right" },
+    ];
+    columns.forEach((column) => doc.font(font).fontSize(7).fillColor("#000000").text(column.text, column.x, columnY, { width: column.width, align: column.align, ellipsis: true }));
+    doc.y = columnY + 10;
   } else if (template === "modern") {
     bodyLine(doc, `${padLeft("Qty", 3)} ${padRight("Item Description", 22)} ${padLeft("Price", 14)}`, { bold: true, size: 7.5 });
   } else {
@@ -295,7 +325,15 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
     }
     if (sinhala) {
       bodyLine(doc, item.name, { size: 7.5, font });
-      bodyLine(doc, `${padLeft(Number(item.quantity).toFixed(3), 5)}${padLeft(`${currencySymbol}${(item.cost || 0).toFixed(2)}`, 12)}${padLeft(`${currencySymbol}${item.price.toFixed(2)}`, 12)}${padLeft(`${currencySymbol}${item.subtotal.toFixed(2)}`, 12)}`, { size: 6.5, font });
+      const valueY = doc.y;
+      const values = [
+        { text: Number(item.quantity).toFixed(3), x: MARGIN, width: 32 },
+        { text: `${currencySymbol}${(item.cost || 0).toFixed(2)}`, x: MARGIN + 32, width: 58 },
+        { text: `${currencySymbol}${item.price.toFixed(2)}`, x: MARGIN + 90, width: 58 },
+        { text: `${currencySymbol}${item.subtotal.toFixed(2)}`, x: MARGIN + 148, width: 59 },
+      ];
+      values.forEach((column) => doc.font(font).fontSize(7).fillColor("#000000").text(column.text, column.x, valueY, { width: column.width, align: "right", ellipsis: true }));
+      doc.y = valueY + 10;
       if (item.lineDiscount > 0) {
         const discountText = item.discountType === "percent"
           ? `${SI.lineDiscount} ${item.discountValue}% (-${currencySymbol}${item.lineDiscount.toFixed(2)})`
