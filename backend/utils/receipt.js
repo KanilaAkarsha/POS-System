@@ -9,6 +9,7 @@ const SI = Object.freeze({
   tax: "බදු", payment: "ගෙවීම", change: "ඉතිරිය", cashier: "අයකැමි", customer: "පාරිභෝගිකයා",
   thankYou: "ඔබගේ මිලදී ගැනීමට ස්තුතියි!", itemized: "භාණ්ඩ විස්තර", paymentSummary: "ගෙවීම් සාරාංශය",
   otherShop: "වෙනත් මිල", ourPrice: "අපේ මිල", ref: "රිසිට් අංකය", items: "භාණ්ඩ ගණන", units: "ඒකක ගණන",
+  phone: "දුරකථන", email: "විද්‍යුත් තැපෑල", lineDiscount: "වට්ටම", refunded: "ආපසු ගෙවා ඇත",
   paymentName: (method) => ({ cash: "මුදල්", card: "කාඩ්පත", other: "වෙනත්" }[method.toLowerCase()] || method),
 });
 
@@ -219,6 +220,11 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
     centerLine(doc, `${sinhala ? `${SI.customer}:` : "Customer:"} ${sale.customerName}`, { font });
     doc.moveDown(0.3);
   }
+  if ((detailed || sinhala) && sale.customer) {
+    if (sale.customer.phone) centerLine(doc, `${sinhala ? SI.phone : "Phone:"} ${sale.customer.phone}`, { size: 7.5, font });
+    if (sale.customer.email) centerLine(doc, `${sinhala ? SI.email : "Email:"} ${sale.customer.email}`, { size: 7.5, font });
+    if (sale.customer.phone || sale.customer.email) doc.moveDown(0.15);
+  }
   doc.moveDown(0.2);
   divider(doc, template);
   doc.moveDown(0.35);
@@ -230,7 +236,7 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
   }
   if (detailed) {
     bodyLine(doc, `${padRight(sinhala ? SI.item : "Item", 32)}${padLeft(sinhala ? SI.qty : "Qty", 9)}`, { bold: true, size: 7, font });
-    bodyLine(doc, `${padRight(sinhala ? SI.otherShop : "Other shop", 14)}${padRight(sinhala ? SI.ourPrice : "Our price", 14)}${padLeft(sinhala ? SI.total : "Total", 13)}`, { bold: true, size: 7, font });
+    bodyLine(doc, `${padRight(sinhala ? SI.otherShop : "Other shop price", 16)}${padRight(sinhala ? SI.ourPrice : "Our price", 12)}${padLeft(sinhala ? SI.total : "Total", 13)}`, { bold: true, size: 7, font });
   } else {
     bodyLine(
       doc,
@@ -248,11 +254,11 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
     if (detailed) {
       bodyLine(doc, item.name, { size: 7, font });
       bodyLine(doc, `${padRight("", 32)}${padLeft(item.quantity, 9)}`, { size: 7, font });
-      bodyLine(doc, `${padRight(`${currencySymbol}${(item.cost || 0).toFixed(2)}`, 14)}${padRight(`${currencySymbol}${item.price.toFixed(2)}`, 14)}${padLeft(`${currencySymbol}${item.subtotal.toFixed(2)}`, 13)}`, { size: 7, font });
+      bodyLine(doc, `${padRight(`${currencySymbol}${(item.cost || 0).toFixed(2)}`, 16)}${padRight(`${currencySymbol}${item.price.toFixed(2)}`, 12)}${padLeft(`${currencySymbol}${item.subtotal.toFixed(2)}`, 13)}`, { size: 7, font });
       if (item.lineDiscount > 0) {
         const note = item.discountType === "percent"
-          ? `  (-${item.discountValue}% = ${currencySymbol}${item.lineDiscount.toFixed(2)})`
-          : `  (-${currencySymbol}${item.lineDiscount.toFixed(2)} off)`;
+          ? (sinhala ? `  ${SI.lineDiscount} ${item.discountValue}% (-${currencySymbol}${item.lineDiscount.toFixed(2)})` : `  (-${item.discountValue}% = ${currencySymbol}${item.lineDiscount.toFixed(2)})`)
+          : (sinhala ? `  ${SI.lineDiscount} (-${currencySymbol}${item.lineDiscount.toFixed(2)})` : `  (-${currencySymbol}${item.lineDiscount.toFixed(2)} off)`);
         bodyLine(doc, note, { size: 7, font });
       }
       doc.moveDown(0.3);
@@ -270,8 +276,8 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
     if (item.lineDiscount > 0) {
       const note =
         item.discountType === "percent"
-          ? `  (-${item.discountValue}% = ${currencySymbol}${item.lineDiscount.toFixed(2)})`
-          : `  (-${currencySymbol}${item.lineDiscount.toFixed(2)} off)`;
+          ? (sinhala ? `  ${SI.lineDiscount} ${item.discountValue}% (-${currencySymbol}${item.lineDiscount.toFixed(2)})` : `  (-${item.discountValue}% = ${currencySymbol}${item.lineDiscount.toFixed(2)})`)
+          : (sinhala ? `  ${SI.lineDiscount} (-${currencySymbol}${item.lineDiscount.toFixed(2)})` : `  (-${currencySymbol}${item.lineDiscount.toFixed(2)} off)`);
       bodyLine(doc, note, { size: 7, font });
     }
     doc.moveDown(compact ? 0.1 : 0.3);
@@ -367,7 +373,7 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
 
   if (sale.status === "refunded") {
     doc.moveDown(0.4);
-    centerLine(doc, "*** REFUNDED ***", { bold: true, size: 9 });
+    centerLine(doc, sinhala ? `*** ${SI.refunded} ***` : "*** REFUNDED ***", { bold: true, size: 9, font });
   }
 
   if (shopWebsite && (detailed || sinhala)) {

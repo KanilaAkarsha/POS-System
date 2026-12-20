@@ -206,7 +206,7 @@ export const getReceiptPDF = async (req, res) => {
   }
   const sale = await Sale.findById(req.params.id)
     .populate("cashier", "name")
-    .populate("customer", "name loyaltyPoints");
+    .populate("customer", "name phone email loyaltyPoints");
   if (!sale) return res.status(404).json({ message: "Sale not found" });
   const shopSettings = await ShopSettings.findOne({ key: "store" }).select("+receiptLogoData +receiptLogoMimeType");
   const template = resolveReceiptTemplate(req.query.template, shopSettings?.receiptTemplate || "modern");
