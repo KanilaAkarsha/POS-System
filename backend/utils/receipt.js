@@ -158,7 +158,7 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
     .reduce((count, value) => count + String(value).split(/\r?\n/).length, 0);
   const extraContactLines = Number(Boolean(shopSettings.phone)) + Number(Boolean(shopSettings.email)) + Number(Boolean(shopSettings.taxId)) + detailLineCount;
   const customerContactLines = Number(Boolean(sale.customer?.phone)) + Number(Boolean(sale.customer?.email));
-  const logoHeight = shopSettings.receiptLogoData ? 62 : 0;
+  const logoHeight = shopSettings.receiptLogoData ? (template === "modern" ? 82 : sinhala ? 64 : 58) : 0;
   const longItemLines = sale.items?.reduce((count, item) => count + Math.max(0, Math.ceil(String(item.name || "").length / 45) - 1), 0) || 0;
   const pageHeight = compact
     ? 360 + itemCount * 16 + discountedItemCount * 10 + Number(Boolean(sale.couponCode)) * 24
@@ -187,10 +187,12 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
   let receiptLogoImage;
   if (shopSettings.receiptLogoData) {
     try {
-      receiptLogoImage = doc.openImage(shopSettings.receiptLogoData);
+      const logoData = shopSettings.receiptLogoData;
+      const logoBuffer = Buffer.isBuffer(logoData) ? logoData : Buffer.from(logoData);
+      receiptLogoImage = doc.openImage(logoBuffer);
       if (template === "modern" || sinhala) {
-        const maxWidth = template === "modern" ? 154 : 130;
-        const maxHeight = template === "modern" ? 70 : 64;
+        const maxWidth = template === "modern" ? 180 : 130;
+        const maxHeight = template === "modern" ? 82 : 64;
         const scale = Math.min(maxWidth / receiptLogoImage.width, maxHeight / receiptLogoImage.height);
         const width = receiptLogoImage.width * scale;
         const height = receiptLogoImage.height * scale;
