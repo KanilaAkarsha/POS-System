@@ -905,6 +905,25 @@ main table td { padding-top: .75rem; padding-bottom: .75rem; }
 .receipt-paper-detailed .divide-y > div { padding-top: 0.65rem; padding-bottom: 0.65rem; }
 
 @media (max-width: 639px) {
+  #root > .min-h-screen {
+    min-height: 100dvh;
+  }
+
+  .app-sidebar {
+    padding-top: env(safe-area-inset-top);
+  }
+
+  main {
+    min-width: 0;
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+
+  main img,
+  main video,
+  main canvas {
+    max-width: 100%;
+  }
+
   main .page-heading {
     margin-bottom: 1.15rem;
   }

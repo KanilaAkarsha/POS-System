@@ -47,7 +47,8 @@ export const getProducts = async (req, res) => {
 
 // GET /api/products/barcode/:code
 export const getProductByBarcode = async (req, res) => {
-  const product = await Product.findOne({ barcode: req.params.code, active: true });
+  const code = String(req.params.code || "").trim();
+  const product = await Product.findOne({ $or: [{ barcode: code }, { sku: code }], active: true });
   if (!product) return res.status(404).json({ message: "No product with this barcode" });
   res.json(product);
 };

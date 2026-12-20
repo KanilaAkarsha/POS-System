@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { lazy, Suspense, useState, useEffect, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import Icon from "../components/Icon.jsx";
 import PageHeader from "../components/PageHeader.jsx";
@@ -8,6 +8,9 @@ import { printPdfBlob } from "../utils/printing.js";
 import { fetchReceiptPdf } from "../utils/receipt.js";
 import { Skeleton } from "../components/Skeleton.jsx";
 import { useShopSettings } from "../context/ShopSettingsContext.jsx";
+import { productCodeFromScan } from "../utils/barcode.js";
+
+const CameraBarcodeScanner = lazy(() => import("../components/CameraBarcodeScanner.jsx"));
 
 const paymentMethodLabel = (method) => method === "cash" ? "Cash" : method === "card" ? "Credit Card" : method === "other" ? "Other" : method;
 const paymentMethodIcon = (method) => method === "cash" ? "cash" : method === "card" ? "card" : "other";
@@ -23,6 +26,7 @@ export default function POS() {
   const [barcode, setBarcode] = useState("");
   const [barcodeError, setBarcodeError] = useState("");
   const [barcodeMessage, setBarcodeMessage] = useState("");
+  const [cameraScannerOpen, setCameraScannerOpen] = useState(false);
   const barcodeTimer = useRef(null);
   const [cart, setCart] = useState([]); // { productId, name, price, quantity, stock }
   const [payments, setPayments] = useState([{ method: "cash", amount: "" }]);
@@ -115,8 +119,17 @@ export default function POS() {
     setBarcodeError("");
     setBarcodeMessage("");
     try {
-      const localProduct = products.find((product) => product.barcode === normalizedCode);
-      const product = localProduct || (await api.get(`/products/barcode/${encodeURIComponent(normalizedCode)}`)).data;
+      const localProduct = products.find((product) => product.barcode === normalizedCode || product.sku === normalizedCode);
+      let product = localProduct;
+      if (!product) {
+        try {
+          product = (await api.get(`/products/barcode/${encodeURIComponent(normalizedCode)}`)).data;
+        } catch (lookupError) {
+          if (lookupError.response?.status === 404 && /^[a-f\d]{24}$/i.test(normalizedCode)) {
+            product = (await api.get(`/products/${normalizedCode}`)).data;
+          } else throw lookupError;
+        }
+      }
       if (product.stock < 1) {
         setBarcodeError(`${product.name} is out of stock.`);
         return;
@@ -389,15 +402,20 @@ export default function POS() {
               </span>
             </div>
             <form onSubmit={scanBarcode} className="mb-3">
-            <input
-              autoFocus
-              placeholder="Scan barcode to add item automatically..."
-              className="w-full rounded-xl border-2 border-brand/20 px-3 py-3 text-sm focus:border-brand"
-              value={barcode}
-              onChange={(e) => handleBarcodeChange(e.target.value)}
-            />
-            {barcodeError && <p className="text-xs text-red-600 mt-1">{barcodeError}</p>}
-            {barcodeMessage && <p role="status" className="mt-1 text-xs text-emerald-700">{barcodeMessage}</p>}
+              <div className="flex gap-2">
+                <input
+                  aria-label="Barcode or QR code"
+                  placeholder="Scan or enter barcode / QR code..."
+                  className="min-w-0 flex-1 rounded-xl border-2 border-brand/20 px-3 py-3 text-sm focus:border-brand"
+                  value={barcode}
+                  onChange={(e) => handleBarcodeChange(e.target.value)}
+                />
+                <button type="button" onClick={() => setCameraScannerOpen(true)} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-brand px-3 py-2.5 text-sm font-semibold text-white" aria-label="Open camera barcode and QR scanner">
+                  <Icon name="barcode" className="h-5 w-5" /><span className="hidden min-[380px]:inline">Scan</span>
+                </button>
+              </div>
+              {barcodeError && <p className="mt-1 text-xs text-red-600">{barcodeError}</p>}
+              {barcodeMessage && <p role="status" className="mt-1 text-xs text-emerald-700">{barcodeMessage}</p>}
             </form>
             <input
               placeholder="Search products by name or SKU..."
@@ -604,6 +622,20 @@ export default function POS() {
           {receiptError && <p role="alert" className="mt-2 text-xs text-red-600">{receiptError}</p>}
         </div>
       )}
+      {cameraScannerOpen && <Suspense fallback={<div role="status" className="fixed inset-0 z-[80] grid place-items-center bg-slate-950/70 text-sm font-medium text-white">Loading scanner…</div>}><CameraBarcodeScanner
+        onClose={() => setCameraScannerOpen(false)}
+        onDetected={(rawValue) => {
+          const productCode = productCodeFromScan(rawValue);
+          setCameraScannerOpen(false);
+          if (!productCode) {
+            setBarcodeError("That QR code does not include a product barcode, SKU, or ID.");
+            return;
+          }
+          setBarcode(productCode);
+          window.clearTimeout(barcodeTimer.current);
+          lookupBarcode(productCode);
+        }}
+      /></Suspense>}
     </>
   );
 }

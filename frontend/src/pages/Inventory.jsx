@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { lazy, Suspense, useState, useEffect, useMemo, useRef } from "react";
 import { Link } from "react-router-dom";
 import Icon from "../components/Icon.jsx";
 import PageHeader from "../components/PageHeader.jsx";
@@ -7,6 +7,9 @@ import InvoiceImport from "../components/InvoiceImport.jsx";
 import api, { resolveAssetUrl } from "../api/axios.js";
 import { generateEAN13, printBarcodeLabels } from "../utils/printing.js";
 import { formatMoney, useShopSettings } from "../context/ShopSettingsContext.jsx";
+import { productCodeFromScan } from "../utils/barcode.js";
+
+const CameraBarcodeScanner = lazy(() => import("../components/CameraBarcodeScanner.jsx"));
 
 const emptyForm = { name: "", sku: "", barcode: "", category: "", price: "", cost: "", stock: "", lowStockThreshold: 5, discountType: "amount", discountValue: 0 };
 
@@ -38,6 +41,7 @@ export default function Inventory() {
   const [selectedStockError, setSelectedStockError] = useState("");
   const [recentIntakes, setRecentIntakes] = useState([]);
   const [intakeRefresh, setIntakeRefresh] = useState(0);
+  const [cameraScannerOpen, setCameraScannerOpen] = useState(false);
 
   const lowStockCount = useMemo(
     () => products.filter((product) => product.stock > 0 && product.stock <= product.lowStockThreshold).length,
@@ -251,6 +255,7 @@ export default function Inventory() {
           <input required placeholder="SKU" value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} className="w-full border rounded-lg px-2 py-1.5 text-sm" />
           <div className="flex min-w-0 gap-1">
             <input placeholder="Barcode (scan, type, or generate)" value={form.barcode} onChange={(e) => setForm({ ...form, barcode: e.target.value })} className="min-w-0 flex-1 border rounded-lg px-2 py-1.5 text-sm" />
+            <button type="button" onClick={() => setCameraScannerOpen(true)} aria-label="Scan product barcode or QR code" className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 px-2 text-brand" title="Scan barcode or QR code"><Icon name="barcode" className="h-4 w-4" /><span className="hidden min-[420px]:ml-1 min-[420px]:inline">Scan</span></button>
             <button type="button" onClick={() => setForm({ ...form, barcode: generateEAN13() })} className="text-xs bg-gray-100 hover:bg-gray-200 rounded-lg px-2">Generate</button>
           </div>
           <input placeholder="Category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="w-full border rounded-lg px-2 py-1.5 text-sm" />
@@ -416,6 +421,13 @@ export default function Inventory() {
           </form>
         </div>
       )}
+      {cameraScannerOpen && <Suspense fallback={<div role="status" className="fixed inset-0 z-[80] grid place-items-center bg-slate-950/70 text-sm font-medium text-white">Loading scanner…</div>}><CameraBarcodeScanner
+        onClose={() => setCameraScannerOpen(false)}
+        onDetected={(rawValue) => {
+          setForm((current) => ({ ...current, barcode: productCodeFromScan(rawValue) }));
+          setCameraScannerOpen(false);
+        }}
+      /></Suspense>}
     </>
   );
 }

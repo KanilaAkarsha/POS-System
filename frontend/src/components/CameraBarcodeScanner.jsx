@@ -1,0 +1,89 @@
+import { useEffect, useRef, useState } from "react";
+import { BrowserMultiFormatReader } from "@zxing/browser";
+import Icon from "./Icon.jsx";
+
+function cameraErrorMessage(error) {
+  if (!window.isSecureContext) {
+    return "Camera scanning needs a secure connection. Open the POS on HTTPS or localhost.";
+  }
+  if (error?.name === "NotAllowedError" || error?.name === "PermissionDeniedError") {
+    return "Camera permission was blocked. Allow camera access in your browser settings and try again.";
+  }
+  if (error?.name === "NotFoundError" || error?.name === "DevicesNotFoundError") {
+    return "No camera was found on this device.";
+  }
+  if (error?.name === "NotReadableError" || error?.name === "TrackStartError") {
+    return "The camera is busy in another app. Close it there and try again.";
+  }
+  return "Could not start the camera. Check browser camera permission and try again.";
+}
+
+export default function CameraBarcodeScanner({ onDetected, onClose }) {
+  const videoRef = useRef(null);
+  const onDetectedRef = useRef(onDetected);
+  const onCloseRef = useRef(onClose);
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  onDetectedRef.current = onDetected;
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    let cancelled = false;
+    let handled = false;
+    let controls;
+    const reader = new BrowserMultiFormatReader();
+
+    const startCamera = async () => {
+      if (!videoRef.current) return;
+      try {
+        controls = await reader.decodeFromConstraints(
+          { audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } } },
+          videoRef.current,
+          (result) => {
+            if (!result || cancelled || handled) return;
+            handled = true;
+            controls?.stop();
+            onDetectedRef.current(result.getText());
+          }
+        );
+        if (cancelled) controls.stop();
+      } catch (cameraError) {
+        if (!cancelled) setError(cameraErrorMessage(cameraError));
+      }
+    };
+
+    startCamera();
+    const closeOnEscape = (event) => { if (event.key === "Escape") onCloseRef.current(); };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => {
+      cancelled = true;
+      controls?.stop();
+      reader.reset();
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [attempt]);
+
+  return (
+    <div className="fixed inset-0 z-[80] grid items-end bg-slate-950/70 p-0 sm:place-items-center sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <section role="dialog" aria-modal="true" aria-labelledby="camera-scanner-title" className="w-full max-w-lg overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
+        <header className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-blue-50 text-brand"><Icon name="barcode" className="h-5 w-5" /></span>
+            <div className="min-w-0"><h2 id="camera-scanner-title" className="text-sm font-bold text-slate-900">Scan barcode or QR code</h2><p className="text-xs text-slate-500">Use the rear camera</p></div>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Close camera scanner" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-slate-500 hover:bg-slate-100"><Icon name="close" className="h-5 w-5" /></button>
+        </header>
+        <div className="relative aspect-[4/3] max-h-[60dvh] overflow-hidden bg-slate-950">
+          <video ref={videoRef} autoPlay muted playsInline className="h-full w-full object-cover" />
+          {!error && <div aria-hidden="true" className="pointer-events-none absolute inset-x-[12%] top-1/2 h-28 -translate-y-1/2 rounded-2xl border-2 border-white/90 shadow-[0_0_0_999px_rgba(2,6,23,.28)]" />}
+          {error && <div role="alert" className="absolute inset-0 flex items-center justify-center bg-slate-950/90 p-6 text-center text-sm text-white">{error}</div>}
+        </div>
+        <div className="px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 text-center sm:px-5">
+          <p className="text-sm font-medium text-slate-800">Point the camera at a product code</p>
+          <p className="mt-1 text-xs text-slate-500">Barcode or QR code will be read automatically.</p>
+          {error && <button type="button" onClick={() => { setError(""); setAttempt((value) => value + 1); }} className="mt-3 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700">Try camera again</button>}
+        </div>
+      </section>
+    </div>
+  );
+}
