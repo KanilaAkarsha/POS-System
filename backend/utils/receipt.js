@@ -64,7 +64,8 @@ const divider = (doc, template) => {
 
 const centerLine = (doc, text, opts = {}) => {
   const { bold = false, size = 8 } = opts;
-  doc.font(opts.font || (bold ? "Courier-Bold" : "Courier")).fontSize(size).fillColor("#000000");
+  const fontSize = opts.font ? Math.max(size, 8.25) + (bold ? 0.5 : 0) : size;
+  doc.font(opts.font || (bold ? "Courier-Bold" : "Courier")).fontSize(fontSize).fillColor(opts.font && bold ? "#0f766e" : "#000000");
   doc.text(text, MARGIN, doc.y, { width: CONTENT_W, align: "center" });
 };
 
@@ -99,7 +100,8 @@ const shopTitle = (doc, name, maxSize = 17, template = "modern") => {
 
 const bodyLine = (doc, text, opts = {}) => {
   const { bold = false, size = 8 } = opts;
-  doc.font(opts.font || (bold ? "Courier-Bold" : "Courier")).fontSize(size).fillColor("#000000");
+  const fontSize = opts.font ? Math.max(size, 8.25) : size;
+  doc.font(opts.font || (bold ? "Courier-Bold" : "Courier")).fontSize(fontSize).fillColor(opts.font && bold ? "#0f766e" : "#000000");
   doc.text(text, MARGIN, doc.y, { width: CONTENT_W });
 };
 
@@ -107,9 +109,10 @@ const receiptKeyValue = (doc, label, value, opts = {}) => {
   const { bold = false, size = 8, font } = opts;
   if (!font) return bodyLine(doc, kv(label, value), { bold, size });
   const y = doc.y;
-  doc.font(font).fontSize(size).fillColor("#000000");
-  doc.text(label, MARGIN, y, { width: CONTENT_W * 0.68, height: size + 3, ellipsis: true });
-  doc.text(value, MARGIN, y, { width: CONTENT_W, align: "right", height: size + 3, ellipsis: true });
+  const fontSize = Math.max(size, 8.25);
+  doc.font(font).fontSize(fontSize).fillColor(bold ? "#0f766e" : "#000000");
+  doc.text(label, MARGIN, y, { width: CONTENT_W * 0.68, height: fontSize + 4, ellipsis: true });
+  doc.text(value, MARGIN, y, { width: CONTENT_W, align: "right", height: fontSize + 4, ellipsis: true });
 };
 
 const CODE39 = Object.freeze({
@@ -285,7 +288,7 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
     bodyLine(doc, `${padRight(sinhala ? SI.item : "Item", 32)}${padLeft(sinhala ? SI.qty : "Qty", 9)}`, { bold: true, size: 7, font });
     bodyLine(doc, `${padRight(sinhala ? SI.otherShop : "Other shop price", 16)}${padRight(sinhala ? SI.ourPrice : "Our price", 12)}${padLeft(sinhala ? SI.total : "Total", 13)}`, { bold: true, size: 7, font });
   } else if (sinhala) {
-    bodyLine(doc, SI.item, { bold: true, size: 7.5, font });
+    bodyLine(doc, SI.item, { bold: true, size: 9, font });
     const columnY = doc.y;
     const columns = [
       { text: SI.qty, x: MARGIN, width: 32, align: "right" },
@@ -293,8 +296,8 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
       { text: SI.ourPrice, x: MARGIN + 90, width: 58, align: "right" },
       { text: SI.total, x: MARGIN + 148, width: 59, align: "right" },
     ];
-    columns.forEach((column) => doc.font(font).fontSize(7).fillColor("#000000").text(column.text, column.x, columnY, { width: column.width, align: column.align, ellipsis: true }));
-    doc.y = columnY + 10;
+    columns.forEach((column) => doc.font(font).fontSize(8).fillColor("#0f766e").text(column.text, column.x, columnY, { width: column.width, align: column.align, ellipsis: true }));
+    doc.y = columnY + 12;
   } else if (template === "modern") {
     const headerY = doc.y;
     doc.font("Courier-Bold").fontSize(7.5).fillColor("#0f766e");
@@ -330,16 +333,18 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
       return;
     }
     if (sinhala) {
-      bodyLine(doc, item.name, { size: 7.5, font });
+      bodyLine(doc, item.name, { size: 8.5, font });
       const valueY = doc.y;
+      doc.font(font).fontSize(8.5);
+      const itemNameHeight = doc.heightOfString(String(item.name || ""), { width: CONTENT_W });
       const values = [
         { text: Number(item.quantity).toFixed(3), x: MARGIN, width: 32 },
         { text: `${currencySymbol}${(item.cost || 0).toFixed(2)}`, x: MARGIN + 32, width: 58 },
         { text: `${currencySymbol}${item.price.toFixed(2)}`, x: MARGIN + 90, width: 58 },
         { text: `${currencySymbol}${item.subtotal.toFixed(2)}`, x: MARGIN + 148, width: 59 },
       ];
-      values.forEach((column) => doc.font(font).fontSize(7).fillColor("#000000").text(column.text, column.x, valueY, { width: column.width, align: "right", ellipsis: true }));
-      doc.y = valueY + 10;
+      values.forEach((column) => doc.font(font).fontSize(7.5).fillColor("#111827").text(column.text, column.x, valueY, { width: column.width, align: "right", height: 11, ellipsis: true }));
+      doc.y = valueY + Math.max(12, itemNameHeight);
       if (item.lineDiscount > 0) {
         const discountText = item.discountType === "percent"
           ? `${SI.lineDiscount} ${item.discountValue}% (-${currencySymbol}${item.lineDiscount.toFixed(2)})`
@@ -411,6 +416,10 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
     }
     if (totalDiscount > 0) {
       receiptKeyValue(doc, sinhala ? SI.discountTotal : "Discount Total", `-${currencySymbol}${totalDiscount.toFixed(2)}`, { font });
+      doc.moveDown(0.25);
+    }
+    if (sinhala) {
+      receiptKeyValue(doc, SI.taxableValue, `${currencySymbol}${Math.max(0, grossAmount - totalDiscount).toFixed(2)}`, { font });
       doc.moveDown(0.25);
     }
   } else {
