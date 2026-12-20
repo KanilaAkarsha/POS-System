@@ -10,10 +10,10 @@ const templates = [
   {
     id: "modern",
     label: "Modern",
-    description: "Branded header with a highlighted total.",
+    description: "Teal branded header, optional logo, and a highlighted total.",
     paperClass: "bg-slate-50 text-slate-700",
-    brandClass: "bg-blue-600",
-    accentClass: "bg-emerald-400",
+    brandClass: "bg-teal-700",
+    accentClass: "bg-teal-300",
   },
   {
     id: "detailed",
@@ -36,7 +36,12 @@ const templates = [
 function ReceiptMiniature({ template }) {
   return (
     <span aria-hidden="true" className={`mx-auto flex h-24 w-full max-w-36 flex-col gap-1.5 rounded-md border border-slate-200 p-2 ${template.paperClass}`}>
-      <i className={`mx-auto h-1.5 w-1/2 rounded ${template.brandClass}`} />
+      {template.id === "modern" ? (
+        <i className="mx-auto flex h-5 w-3/4 items-center gap-1 rounded bg-teal-50 px-1">
+          <i className="h-3 w-3 shrink-0 rounded-sm bg-teal-700" />
+          <i className="h-1 w-1/2 rounded bg-teal-700" />
+        </i>
+      ) : <i className={`mx-auto h-1.5 w-1/2 rounded ${template.brandClass}`} />}
       {(template.id === "detailed" || template.id === "sinhala") && <i className={`mx-auto h-1 w-2/3 rounded ${template.accentClass}`} />}
       {(template.id === "modern" || template.id === "sinhala") && <i className={`mx-auto h-0.5 w-full rounded ${template.accentClass}`} />}
       <i className="h-1 w-full rounded bg-slate-200" />
@@ -52,7 +57,7 @@ export default function ReceiptTemplatePicker({ value, onChange, disabled = fals
     <fieldset disabled={disabled} className="min-w-0">
       <legend className="text-sm font-semibold text-slate-800">Receipt design</legend>
       <p className="mt-1 text-xs text-slate-500">Choose the layout used for printed receipts.</p>
-      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
         {templates.map((template) => (
           <button
             key={template.id}
@@ -60,11 +65,11 @@ export default function ReceiptTemplatePicker({ value, onChange, disabled = fals
             onClick={() => onChange(template.id)}
             aria-pressed={value === template.id}
             aria-label={`${template.label} receipt design${value === template.id ? ", selected" : ""}`}
-            className={`min-w-0 rounded-xl border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${value === template.id ? "border-brand bg-blue-50 ring-1 ring-brand" : "border-slate-200 hover:border-brand/50"}`}
+            className={`flex h-full min-w-0 flex-col rounded-xl border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${value === template.id ? "border-brand bg-blue-50 ring-1 ring-brand" : "border-slate-200 hover:border-brand/50"}`}
           >
             <ReceiptMiniature template={template} />
             <span className="mt-2 flex items-center justify-between gap-2 text-sm font-semibold text-slate-900">{template.label}{value === template.id && <span className="rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">Selected</span>}</span>
-            <span className="mt-0.5 block text-xs leading-4 text-slate-500">{template.description}</span>
+            <span className="mt-0.5 block flex-1 text-xs leading-4 text-slate-500">{template.description}</span>
           </button>
         ))}
       </div>

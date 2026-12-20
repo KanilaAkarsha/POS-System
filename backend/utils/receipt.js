@@ -102,6 +102,15 @@ const bodyLine = (doc, text, opts = {}) => {
   doc.text(text, MARGIN, doc.y, { width: CONTENT_W });
 };
 
+const receiptKeyValue = (doc, label, value, opts = {}) => {
+  const { bold = false, size = 8, font } = opts;
+  if (!font) return bodyLine(doc, kv(label, value), { bold, size });
+  const y = doc.y;
+  doc.font(font).fontSize(size).fillColor("#000000");
+  doc.text(label, MARGIN, y, { width: CONTENT_W * 0.68, height: size + 3, ellipsis: true });
+  doc.text(value, MARGIN, y, { width: CONTENT_W, align: "right", height: size + 3, ellipsis: true });
+};
+
 export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
   const currencySymbol = sale.currencySymbol || shopSettings.currencySymbol || "Rs.";
   const template = shopSettings.receiptTemplate || "modern";
@@ -125,25 +134,44 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
   const billFooter = shopSettings.billFooter || (sinhala ? SI.thankYou : "Thank you for shopping with us!");
 
   // ---- Header ----
+  let receiptLogoImage;
   if (shopSettings.receiptLogoData) {
     try {
-      const image = doc.openImage(shopSettings.receiptLogoData);
-      const maxWidth = compact ? 76 : detailed ? 108 : 96;
-      const maxHeight = compact ? 38 : detailed ? 58 : 50;
-      const scale = Math.min(maxWidth / image.width, maxHeight / image.height);
-      const width = image.width * scale;
-      const height = image.height * scale;
-      doc.image(image, MARGIN + (CONTENT_W - width) / 2, doc.y, { width, height });
-      doc.y += height + (compact ? 4 : 7);
+      receiptLogoImage = doc.openImage(shopSettings.receiptLogoData);
+      if (template !== "modern") {
+        const maxWidth = compact ? 76 : detailed ? 108 : 96;
+        const maxHeight = compact ? 38 : detailed ? 58 : 50;
+        const scale = Math.min(maxWidth / receiptLogoImage.width, maxHeight / receiptLogoImage.height);
+        const width = receiptLogoImage.width * scale;
+        const height = receiptLogoImage.height * scale;
+        doc.image(receiptLogoImage, MARGIN + (CONTENT_W - width) / 2, doc.y, { width, height });
+        doc.y += height + (compact ? 4 : 7);
+      }
     } catch {
       // Older or corrupted stored logos must not prevent printing a receipt.
     }
   }
   if (template === "modern") {
-    doc.save().fillColor("#0f766e").roundedRect(MARGIN, doc.y - 5, CONTENT_W, 32, 5).fill().restore();
-    doc.fillColor("#ffffff");
-    doc.font("Helvetica-Bold").fontSize(15).text(shopName, MARGIN + 4, doc.y + 1, { width: CONTENT_W - 8, align: "center", height: 19, ellipsis: true });
-    doc.y += 30;
+    const hasLogo = Boolean(receiptLogoImage);
+    const headerY = doc.y - 4;
+    const headerHeight = hasLogo ? 46 : 34;
+    doc.save().fillColor("#f0fdfa").roundedRect(MARGIN, headerY, CONTENT_W, headerHeight, 5).fill();
+    doc.fillColor("#0f766e").roundedRect(MARGIN, headerY, 4, headerHeight, 2).fill().restore();
+    if (hasLogo) {
+      const maxWidth = 42;
+      const maxHeight = 28;
+      const scale = Math.min(maxWidth / receiptLogoImage.width, maxHeight / receiptLogoImage.height);
+      const logoWidth = receiptLogoImage.width * scale;
+      const logoHeight = receiptLogoImage.height * scale;
+      doc.image(receiptLogoImage, MARGIN + 10 + (maxWidth - logoWidth) / 2, headerY + (headerHeight - logoHeight) / 2, { width: logoWidth, height: logoHeight });
+    }
+    doc.font("Helvetica-Bold").fontSize(hasLogo ? 13 : 15).fillColor("#115e59").text(
+      shopName,
+      MARGIN + (hasLogo ? 58 : 8),
+      headerY + 8,
+      { width: CONTENT_W - (hasLogo ? 64 : 16), height: 24, align: hasLogo ? "left" : "center", ellipsis: true }
+    );
+    doc.y = headerY + headerHeight + 2;
     doc.moveDown(0.35);
   } else {
     if (sinhala) {
@@ -261,18 +289,18 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
   const totalItemDiscount = sale.items.reduce((sum, item) => sum + (item.lineDiscount || 0), 0);
   const totalDiscount = totalItemDiscount + (sale.discount || 0);
 
-  bodyLine(doc, kv(sinhala ? SI.gross : "Gross Amount", `${currencySymbol}${grossAmount.toFixed(2)}`), { font });
+  receiptKeyValue(doc, sinhala ? SI.gross : "Gross Amount", `${currencySymbol}${grossAmount.toFixed(2)}`, { font });
   doc.moveDown(0.3);
   if (totalDiscount > 0) {
-    bodyLine(doc, kv(sinhala ? SI.discount : "Total Discount", `${currencySymbol}${totalDiscount.toFixed(2)}`), { font });
+    receiptKeyValue(doc, sinhala ? SI.discount : "Total Discount", `${currencySymbol}${totalDiscount.toFixed(2)}`, { font });
     doc.moveDown(0.3);
   }
   if (sale.couponCode) {
-    bodyLine(doc, kv(sinhala ? SI.coupon : "Coupon", sale.couponCode), { font });
+    receiptKeyValue(doc, sinhala ? SI.coupon : "Coupon", sale.couponCode, { font });
     doc.moveDown(0.3);
   }
   if (sale.taxAmount > 0) {
-    bodyLine(doc, kv(sinhala ? `${SI.tax} (${sale.taxRate || 0}%)` : `Tax (${sale.taxRate || 0}%)`, `${currencySymbol}${sale.taxAmount.toFixed(2)}`), { font });
+    receiptKeyValue(doc, sinhala ? `${SI.tax} (${sale.taxRate || 0}%)` : `Tax (${sale.taxRate || 0}%)`, `${currencySymbol}${sale.taxAmount.toFixed(2)}`, { font });
     doc.moveDown(0.3);
   }
   doc.moveDown(0.3);
@@ -299,15 +327,15 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
   // ---- Payments ----
   if (sale.payments && sale.payments.length > 1) {
     sale.payments.forEach((p) => {
-      bodyLine(doc, kv(sinhala ? SI.paymentName(p.method) : p.method.toUpperCase(), `${currencySymbol}${p.amount.toFixed(2)}`), { font });
+      receiptKeyValue(doc, sinhala ? SI.paymentName(p.method) : p.method.toUpperCase(), `${currencySymbol}${p.amount.toFixed(2)}`, { font });
       doc.moveDown(0.3);
     });
   } else {
-    bodyLine(doc, kv(sinhala ? SI.paymentName(sale.paymentMethod) : sale.paymentMethod.toUpperCase(), `${currencySymbol}${sale.amountPaid.toFixed(2)}`), { font });
+    receiptKeyValue(doc, sinhala ? SI.paymentName(sale.paymentMethod) : sale.paymentMethod.toUpperCase(), `${currencySymbol}${sale.amountPaid.toFixed(2)}`, { font });
     doc.moveDown(0.3);
   }
   if (sale.change > 0) {
-    bodyLine(doc, kv(sinhala ? SI.change : "Change", `${currencySymbol}${sale.change.toFixed(2)}`), { font });
+    receiptKeyValue(doc, sinhala ? SI.change : "Change", `${currencySymbol}${sale.change.toFixed(2)}`, { font });
     doc.moveDown(0.3);
   }
   bodyLine(doc, sinhala ? `${SI.items}: ${sale.items.length}   ${SI.units}: ${totalUnits}` : `Total Items: ${sale.items.length}   Total Units: ${totalUnits}`, { font });
@@ -318,14 +346,14 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
     divider(doc, template);
     doc.moveDown(0.35);
     if (sale.pointsRedeemed > 0) {
-      bodyLine(doc, kv(sinhala ? "භාවිත කළ ලකුණු" : "Points redeemed", `-${sale.pointsRedeemed}`), { font });
+      receiptKeyValue(doc, sinhala ? "භාවිත කළ ලකුණු" : "Points redeemed", `-${sale.pointsRedeemed}`, { font });
       doc.moveDown(0.3);
     }
     if (sale.pointsEarned > 0) {
-      bodyLine(doc, kv(sinhala ? "ලැබුණු ලකුණු" : "Points earned", `+${sale.pointsEarned}`), { font });
+      receiptKeyValue(doc, sinhala ? "ලැබුණු ලකුණු" : "Points earned", `+${sale.pointsEarned}`, { font });
       doc.moveDown(0.3);
     }
-    bodyLine(doc, kv(sinhala ? "ලකුණු ශේෂය" : "Points balance", `${sale.customer.loyaltyPoints}`), { bold: true, font });
+    receiptKeyValue(doc, sinhala ? "ලකුණු ශේෂය" : "Points balance", `${sale.customer.loyaltyPoints}`, { bold: true, font });
     doc.moveDown(0.4);
   }
 

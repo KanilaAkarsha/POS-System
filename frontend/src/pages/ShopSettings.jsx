@@ -22,7 +22,7 @@ const emptySettings = {
   taxRate: 0, defaultDiscount: 0, allowDiscounts: true,
   paymentMethods: ["cash", "card", "other"], couponCode: "", couponDiscountType: "percent", couponDiscountValue: 0,
   currencyCode: "LKR", currencySymbol: "Rs.", language: "English", dateFormat: "MMM D, YYYY", timeFormat: "12",
-  printReceipt: true, autoPrint: false, receiptTemplate: "modern",
+  printReceipt: true, autoPrint: false, receiptTemplate: "modern", receiptLogoRevision: 0,
 };
 
 const fields = [
@@ -58,7 +58,8 @@ export default function ShopSettings() {
     dateFormat: settings.dateFormat,
     timeFormat: settings.timeFormat,
     receiptTemplate: settings.receiptTemplate,
-  }), [settings.currencyCode, settings.currencySymbol, settings.dateFormat, settings.timeFormat, settings.receiptTemplate]);
+    receiptLogoRevision: settings.receiptLogoRevision || 0,
+  }), [settings.currencyCode, settings.currencySymbol, settings.dateFormat, settings.timeFormat, settings.receiptTemplate, settings.receiptLogoRevision]);
   const [debouncedPreviewPreferences, setDebouncedPreviewPreferences] = useState(previewPreferences);
 
   useEffect(() => {
@@ -118,7 +119,9 @@ export default function ShopSettings() {
     try {
       const body = new FormData();
       body.append("logo", file);
-      await api.post("/shop-settings/logo", body);
+      const { data: logoResponse } = await api.post("/shop-settings/logo", body);
+      setSettings((current) => ({ ...current, receiptLogoRevision: logoResponse.receiptLogoRevision }));
+      setSharedSettings((current) => ({ ...current, receiptLogoRevision: logoResponse.receiptLogoRevision }));
       const { data } = await api.get("/shop-settings/logo", { responseType: "blob" });
       const nextUrl = URL.createObjectURL(data);
       setReceiptLogo((previous) => { if (previous) URL.revokeObjectURL(previous); return nextUrl; });
@@ -131,7 +134,9 @@ export default function ShopSettings() {
   const removeReceiptLogo = async () => {
     setLogoBusy(true); setLogoError(""); setLogoSuccess("");
     try {
-      await api.delete("/shop-settings/logo");
+      const { data: logoResponse } = await api.delete("/shop-settings/logo");
+      setSettings((current) => ({ ...current, receiptLogoRevision: logoResponse.receiptLogoRevision }));
+      setSharedSettings((current) => ({ ...current, receiptLogoRevision: logoResponse.receiptLogoRevision }));
       setReceiptLogo((previous) => { if (previous) URL.revokeObjectURL(previous); return ""; });
       setLogoSuccess("Business logo removed.");
     } catch (requestError) {
@@ -298,7 +303,7 @@ export default function ShopSettings() {
         <label className="mt-5 flex items-center gap-2 text-sm"><input disabled={saving} type="checkbox" checked={settings.allowDiscounts} onChange={(event) => updateSetting("allowDiscounts", event.target.checked)} />Allow discounts and coupon codes</label>
         <button disabled={saving} className="mt-5 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white">{saving ? "Saving…" : "Save Tax & Discount"}</button>
       </form>}
-      {activeTab === "System" && <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.05fr)_minmax(320px,.95fr)]">
+      {activeTab === "System" && <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.12fr)_minmax(360px,.88fr)]">
         <form onSubmit={save} className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
         <h2 className="text-lg font-bold text-slate-900">Regional & Receipt Preferences</h2>
         <p className="mt-1 text-sm text-slate-500">Set the currency and date/time formats used throughout the system. The receipt preview updates as you edit; saved preferences apply here and on other active sessions shortly after saving.</p>
