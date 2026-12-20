@@ -77,8 +77,16 @@ const renderBarcodeSVG = (JsBarcode, code) => {
 // for one or more products. Barcodes are pre-rendered to SVG markup in the
 // parent window (using the bundled jsbarcode package) before the popup is
 // written, so the popup itself never needs to load anything externally.
-export const printBarcodeLabels = async (products, shopName = import.meta.env.VITE_APP_NAME || "KA POS") => {
+export const printBarcodeLabels = async (products, shopSettings = {}) => {
   const list = Array.isArray(products) ? products : [products];
+  const settings = typeof shopSettings === "string" ? { companyName: shopSettings } : shopSettings || {};
+  const shopName = settings.companyName || import.meta.env.VITE_APP_NAME || "KA POS";
+  const currencySymbol = settings.currencySymbol || "Rs.";
+  const formatDate = (value) => {
+    if (!value) return "—";
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? "—" : new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" }).format(date);
+  };
   const win = window.open("", "_blank", "width=420,height=600");
   if (!win) {
     alert("Please allow popups to print barcode labels.");
@@ -95,12 +103,23 @@ export const printBarcodeLabels = async (products, shopName = import.meta.env.VI
       const barcodeMarkup = result.ok
         ? result.svg
         : `<div style="font-size:10px;color:#dc2626;padding:8px 0;">${escapeHtml(result.error)}</div>`;
+      const footer = [settings.address, settings.phone].filter(Boolean).join(" · ");
       return `
       <div class="label">
-        <div class="shop-name">${escapeHtml(shopName)}</div>
-        <div class="name">${escapeHtml(p.name)}</div>
-        <div class="price">Rs. ${Number(p.price).toFixed(2)}</div>
-        ${barcodeMarkup}
+        <div class="product-name">${escapeHtml(p.name)}</div>
+        <div class="barcode">${barcodeMarkup}</div>
+        <div class="details">
+          <div class="meta">
+            <div><span>MFD</span><strong>${formatDate(p.manufacturingDate)}</strong></div>
+            <div><span>EXP</span><strong>${formatDate(p.expiryDate)}</strong></div>
+            <div><span>Net Wt</span><strong>${escapeHtml(p.netWeight || "—")}</strong></div>
+          </div>
+          <div class="price-box">
+            <div class="batch"><span>Batch</span><strong>${escapeHtml(p.batchNumber || "—")}</strong></div>
+            <div class="price"><span>${escapeHtml(currencySymbol)}</span>${Number(p.price || 0).toFixed(2)}</div>
+          </div>
+        </div>
+        <div class="shop-name">${escapeHtml(shopName)}${footer ? ` · ${escapeHtml(footer)}` : ""}</div>
       </div>`;
     })
     .join("");
@@ -112,31 +131,41 @@ export const printBarcodeLabels = async (products, shopName = import.meta.env.VI
         <title>Print Barcode Labels</title>
         <style>
           * { box-sizing: border-box; }
-          body { font-family: Arial, sans-serif; margin: 0; padding: 10px; background: #f8fafc; }
+          @page { size: 70mm 48mm; margin: 0; }
+          body { font-family: Arial, Helvetica, sans-serif; margin: 0; padding: 10px; background: #f8fafc; color: #111; }
           .label {
-            width: 230px;
-            min-height: 132px;
-            padding: 10px 12px 8px;
-            border: 1px solid #dbe3eb;
-            border-radius: 10px;
+            width: 70mm;
+            height: 48mm;
+            padding: 2.5mm 3mm 2mm;
+            border: 1px solid #a8a8a8;
             background: #ffffff;
-            text-align: center;
             display: inline-flex;
             flex-direction: column;
             align-items: center;
-            justify-content: center;
+            justify-content: space-between;
             vertical-align: top;
-            gap: 2px;
+            gap: 1mm;
             margin: 4px;
             page-break-inside: avoid;
           }
-          .shop-name { max-width: 100%; color: #64748b; font-size: 9px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
-          .name { max-width: 100%; max-height: 2.5em; overflow: hidden; color: #142d4e; font-size: 12px; font-weight: 700; line-height: 1.25; }
-          .price { color: #142d4e; font-size: 14px; font-weight: 700; }
-          .label svg { display: block; max-width: 100%; height: auto; }
+          .product-name { width: 100%; max-height: 2.5em; overflow: hidden; text-align: center; font-size: 12px; font-weight: 700; line-height: 1.2; text-transform: uppercase; }
+          .barcode { width: 100%; height: 12mm; display: flex; justify-content: center; align-items: center; overflow: hidden; }
+          .label svg { display: block; width: auto; max-width: 100%; height: 11mm; }
+          .details { display: flex; width: 100%; align-items: stretch; justify-content: space-between; gap: 2mm; }
+          .meta { display: grid; flex: 1; gap: 0.6mm; align-content: center; font-size: 8px; }
+          .meta div { display: flex; justify-content: space-between; gap: 2mm; }
+          .meta span, .batch span { color: #444; }
+          .meta strong { font-weight: 600; }
+          .price-box { min-width: 22mm; border: 1px solid #555; text-align: center; }
+          .batch { display: flex; justify-content: center; gap: 1mm; border-bottom: 1px solid #999; padding: 0.5mm; font-size: 7px; }
+          .price { padding: 1mm; font-size: 13px; font-weight: 700; white-space: nowrap; }
+          .price span { font-size: 9px; }
+          .shop-name { width: 100%; overflow: hidden; border-top: 1px solid #aaa; padding-top: 1mm; text-align: center; font-size: 7px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
           @media print {
             body { background: #fff; }
-            .label { border-color: #cbd5e1; border-radius: 6px; }
+            body { padding: 0; }
+            .label { margin: 0; border: 0; page-break-after: always; }
+            .label:last-child { page-break-after: auto; }
           }
         </style>
       </head>

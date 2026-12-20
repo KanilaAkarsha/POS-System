@@ -11,7 +11,7 @@ import { productCodeFromScan } from "../utils/barcode.js";
 
 const CameraBarcodeScanner = lazy(() => import("../components/CameraBarcodeScanner.jsx"));
 
-const emptyForm = { name: "", sku: "", barcode: "", category: "", price: "", cost: "", stock: "", lowStockThreshold: 5, discountType: "amount", discountValue: 0 };
+const emptyForm = { name: "", sku: "", barcode: "", batchNumber: "", manufacturingDate: "", expiryDate: "", netWeight: "", category: "", price: "", cost: "", stock: "", lowStockThreshold: 5, discountType: "amount", discountValue: 0 };
 
 export default function Inventory() {
   const { settings } = useShopSettings();
@@ -33,7 +33,7 @@ export default function Inventory() {
   const [imageError, setImageError] = useState("");
   const imageInputRef = useRef(null);
   const [suppliers, setSuppliers] = useState([]);
-  const [shopName, setShopName] = useState(import.meta.env.VITE_APP_NAME || "KA POS");
+  const [shopSettings, setShopSettings] = useState({});
   const [restockModal, setRestockModal] = useState(null); // { productId, productName, quantity }
   const [restockForm, setRestockForm] = useState({ supplierId: "", unitCost: "", notes: "" });
   const [selectedId, setSelectedId] = useState(null);
@@ -62,7 +62,7 @@ export default function Inventory() {
     api.get("/suppliers").then((r) => setSuppliers(r.data)).catch(() => {});
     api.get("/shop-settings")
       .then(({ data }) => {
-        if (data.companyName) setShopName(data.companyName);
+        setShopSettings(data);
       })
       .catch((settingsError) => console.error("Could not load shop name for barcode labels:", settingsError));
   }, []);
@@ -114,6 +114,8 @@ export default function Inventory() {
       const payload = {
         ...form,
         barcode: form.barcode || undefined,
+        manufacturingDate: form.manufacturingDate || null,
+        expiryDate: form.expiryDate || null,
         price: Number(form.price),
         cost: Number(form.cost || 0),
         stock: Number(form.stock),
@@ -146,6 +148,8 @@ export default function Inventory() {
     setImageError("");
     setForm({
       name: p.name, sku: p.sku, barcode: p.barcode || "", category: p.category, price: p.price,
+      batchNumber: p.batchNumber || "", manufacturingDate: p.manufacturingDate ? String(p.manufacturingDate).slice(0, 10) : "",
+      expiryDate: p.expiryDate ? String(p.expiryDate).slice(0, 10) : "", netWeight: p.netWeight || "",
       cost: p.cost, stock: p.stock, lowStockThreshold: p.lowStockThreshold,
       discountType: p.discountType || "amount", discountValue: p.discountValue || 0,
     });
@@ -183,7 +187,7 @@ export default function Inventory() {
 
   const printLabel = (p) => {
     if (!p.barcode) return alert("This product has no barcode yet — add one (or Generate) and save first.");
-    printBarcodeLabels(p, shopName);
+    printBarcodeLabels(p, shopSettings);
   };
 
   const adjustStock = async (id, delta, extra = {}) => {
@@ -259,6 +263,10 @@ export default function Inventory() {
             <button type="button" onClick={() => setForm({ ...form, barcode: generateEAN13() })} className="text-xs bg-gray-100 hover:bg-gray-200 rounded-lg px-2">Generate</button>
           </div>
           <input placeholder="Category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="w-full border rounded-lg px-2 py-1.5 text-sm" />
+          <input placeholder="Batch number (label)" value={form.batchNumber} onChange={(e) => setForm({ ...form, batchNumber: e.target.value })} className="w-full border rounded-lg px-2 py-1.5 text-sm" />
+          <input type="date" aria-label="Manufacturing date for barcode label" value={form.manufacturingDate} onChange={(e) => setForm({ ...form, manufacturingDate: e.target.value })} className="w-full border rounded-lg px-2 py-1.5 text-sm" />
+          <input type="date" aria-label="Expiry date for barcode label" value={form.expiryDate} onChange={(e) => setForm({ ...form, expiryDate: e.target.value })} className="w-full border rounded-lg px-2 py-1.5 text-sm" />
+          <input placeholder="Net weight (e.g. 1 kg)" value={form.netWeight} onChange={(e) => setForm({ ...form, netWeight: e.target.value })} className="w-full border rounded-lg px-2 py-1.5 text-sm" />
           <input required type="number" step="0.01" placeholder="Price" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} className="w-full border rounded-lg px-2 py-1.5 text-sm" />
           <input type="number" step="0.01" placeholder="Cost" value={form.cost} onChange={(e) => setForm({ ...form, cost: e.target.value })} className="w-full border rounded-lg px-2 py-1.5 text-sm" />
           <input required type="number" placeholder="Stock" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} className="w-full border rounded-lg px-2 py-1.5 text-sm" />
@@ -351,7 +359,7 @@ export default function Inventory() {
               onClick={() => {
                 const withBarcodes = visibleProducts.filter((p) => p.barcode);
                 if (withBarcodes.length === 0) return alert("No products with barcodes to print.");
-                printBarcodeLabels(withBarcodes, shopName);
+                printBarcodeLabels(withBarcodes, shopSettings);
               }}
               className="text-sm bg-gray-100 hover:bg-gray-200 px-3 rounded-lg whitespace-nowrap"
             >

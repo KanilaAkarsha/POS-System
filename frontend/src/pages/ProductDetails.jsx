@@ -23,7 +23,7 @@ export default function ProductDetails() {
   const { id } = useParams();
   const [product, setProduct] = useState(null);
   const [intakes, setIntakes] = useState([]);
-  const [shopName, setShopName] = useState(import.meta.env.VITE_APP_NAME || "KA POS");
+  const [shopSettings, setShopSettings] = useState({});
   const [loading, setLoading] = useState(true);
   const [intakesLoading, setIntakesLoading] = useState(true);
   const [error, setError] = useState("");
@@ -62,7 +62,7 @@ export default function ProductDetails() {
 
     api.get("/shop-settings")
       .then(({ data }) => {
-        if (active && data.companyName) setShopName(data.companyName);
+        if (active) setShopSettings(data);
       })
       .catch((settingsError) => console.error("Could not load shop name for barcode labels:", settingsError));
 
@@ -102,7 +102,7 @@ export default function ProductDetails() {
             {product.barcode && (
               <button
                 type="button"
-                onClick={() => printBarcodeLabels(product, shopName)}
+                onClick={() => printBarcodeLabels(product, shopSettings)}
                 className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
               >
                 Print barcode
@@ -178,6 +178,10 @@ export default function ProductDetails() {
                 <Detail label="Category" value={product.category || "General"} />
                 <Detail label="SKU" value={product.sku} />
                 <Detail label="Barcode" value={product.barcode} />
+                <Detail label="Batch number" value={product.batchNumber} />
+                <Detail label="Manufacturing date" value={product.manufacturingDate ? formatShopDate(product.manufacturingDate, settings) : "—"} />
+                <Detail label="Expiry date" value={product.expiryDate ? formatShopDate(product.expiryDate, settings) : "—"} />
+                <Detail label="Net weight" value={product.netWeight} />
                 <Detail label="Discount" value={product.discountValue > 0
                   ? product.discountType === "percent" ? `${product.discountValue}%` : `${money(product.discountValue)} per unit`
                   : "None"} />

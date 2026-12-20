@@ -2,7 +2,8 @@ import PDFDocument from "pdfkit";
 import { fileURLToPath } from "node:url";
 import { formatReceiptDateTime } from "./receiptDateTime.js";
 
-const SINHALA_FONT = fileURLToPath(new URL("../assets/LKLUG.ttf", import.meta.url));
+const SINHALA_FONT = fileURLToPath(new URL("../assets/NotoSansSinhala-Regular.ttf", import.meta.url));
+const hasSinhalaText = (value) => /[\u0D80-\u0DFF]/.test(String(value || ""));
 const SI = Object.freeze({
   saleReceipt: "විකුණුම් රිසිට්පත", customerReceipt: "පාරිභෝගික රිසිට්පත", item: "භාණ්ඩය", qty: "ප්‍රමාණය",
   price: "මිල", total: "එකතුව", gross: "මුළු වටිනාකම", discount: "වට්ටම", coupon: "වට්ටම් කේතය",
@@ -64,14 +65,16 @@ const divider = (doc, template) => {
 
 const centerLine = (doc, text, opts = {}) => {
   const { bold = false, size = 8 } = opts;
-  const fontSize = opts.font ? Math.max(size, 8.25) + (bold ? 0.5 : 0) : size;
-  doc.font(opts.font || (bold ? "Courier-Bold" : "Courier")).fontSize(fontSize).fillColor(opts.font && bold ? "#0f766e" : "#000000");
+  const isSinhala = Boolean(opts.font) || hasSinhalaText(text);
+  const fontSize = isSinhala ? Math.max(size, 8.25) + (bold ? 0.5 : 0) : size;
+  const textFont = opts.font || (isSinhala ? SINHALA_FONT : bold ? "Courier-Bold" : "Courier");
+  doc.font(textFont).fontSize(fontSize).fillColor(isSinhala && bold ? "#0f766e" : "#000000");
   doc.text(text, MARGIN, doc.y, { width: CONTENT_W, align: "center" });
 };
 
 const shopTitle = (doc, name, maxSize = 17, template = "modern") => {
   const minSize = 10;
-  doc.font(template === "compact" ? "Courier-Bold" : "Helvetica-Bold");
+  doc.font(hasSinhalaText(name) ? SINHALA_FONT : template === "compact" ? "Courier-Bold" : "Helvetica-Bold");
   let size = maxSize;
   doc.fontSize(size);
   while (size > minSize && doc.widthOfString(name) > CONTENT_W) {
@@ -100,8 +103,9 @@ const shopTitle = (doc, name, maxSize = 17, template = "modern") => {
 
 const bodyLine = (doc, text, opts = {}) => {
   const { bold = false, size = 8 } = opts;
-  const fontSize = opts.font ? Math.max(size, 8.25) : size;
-  doc.font(opts.font || (bold ? "Courier-Bold" : "Courier")).fontSize(fontSize).fillColor(opts.font && bold ? "#0f766e" : "#000000");
+  const isSinhala = Boolean(opts.font) || hasSinhalaText(text);
+  const fontSize = isSinhala ? Math.max(size, 8.25) : size;
+  doc.font(opts.font || (isSinhala ? SINHALA_FONT : bold ? "Courier-Bold" : "Courier")).fontSize(fontSize).fillColor(isSinhala && bold ? "#0f766e" : "#000000");
   doc.text(text, MARGIN, doc.y, { width: CONTENT_W });
 };
 
@@ -161,15 +165,17 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
     .reduce((count, value) => count + String(value).split(/\r?\n/).length, 0);
   const extraContactLines = Number(Boolean(shopSettings.phone)) + Number(Boolean(shopSettings.email)) + Number(Boolean(shopSettings.taxId)) + detailLineCount;
   const customerContactLines = Number(Boolean(sale.customer?.phone)) + Number(Boolean(sale.customer?.email));
+  const paymentLineCount = Math.max(1, sale.payments?.length || 0);
   const logoHeight = shopSettings.receiptLogoData ? (template === "modern" ? 82 : sinhala ? 64 : 58) : 0;
-  const longItemLines = sale.items?.reduce((count, item) => count + Math.max(0, Math.ceil(String(item.name || "").length / 45) - 1), 0) || 0;
+  const itemNameCapacity = template === "modern" ? 23 : detailed ? 45 : sinhala ? 34 : 45;
+  const longItemLines = sale.items?.reduce((count, item) => count + Math.max(0, Math.ceil(String(item.name || "").length / itemNameCapacity) - 1), 0) || 0;
   const pageHeight = compact
-    ? 360 + itemCount * 16 + discountedItemCount * 10 + Number(Boolean(sale.couponCode)) * 24
+    ? 360 + itemCount * 16 + discountedItemCount * 10 + paymentLineCount * 12 + Number(Boolean(sale.couponCode)) * 24
     : detailed
-      ? 500 + itemCount * 44 + longItemLines * 9 + discountedItemCount * 10 + extraContactLines * 10 + customerContactLines * 10 + Number(Boolean(sale.customer)) * 26
+      ? 500 + itemCount * 44 + longItemLines * 9 + discountedItemCount * 10 + paymentLineCount * 12 + extraContactLines * 10 + customerContactLines * 10 + Number(Boolean(sale.customer)) * 26
       : sinhala
-        ? 1200 + logoHeight + itemCount * 38 + longItemLines * 9 + discountedItemCount * 10 + extraContactLines * 10 + customerContactLines * 10 + Number(Boolean(sale.customer)) * 50
-        : 780 + logoHeight + itemCount * 24 + discountedItemCount * 14 + extraContactLines * 12 + customerContactLines * 12 + Number(Boolean(sale.customer)) * 40;
+        ? 470 + logoHeight + itemCount * 38 + longItemLines * 9 + discountedItemCount * 10 + paymentLineCount * 12 + extraContactLines * 10 + customerContactLines * 10 + Number(Boolean(sale.customer)) * 50
+        : 360 + logoHeight + itemCount * 24 + longItemLines * 9 + discountedItemCount * 14 + paymentLineCount * 12 + extraContactLines * 12 + customerContactLines * 12 + Number(Boolean(sale.customer)) * 40;
   const doc = new PDFDocument({ size: [WIDTH, Math.max(360, pageHeight)], margin: 0, autoFirstPage: true });
   res.setHeader("Content-Type", "application/pdf");
   res.setHeader("Content-Disposition", `inline; filename=receipt-${sale.receiptNo}.pdf`);
@@ -262,7 +268,13 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
     doc.moveDown(0.15);
   }
   doc.moveDown(0.2);
-  centerLine(doc, sinhala ? `${SI.billNo}: ${sale.receiptNo}    ${SI.date}: ${dateText} ${timeText}` : `${dateText} ${timeText}`, { size: compact ? 7 : 8, font });
+  if (sinhala) {
+    centerLine(doc, `${SI.billNo}: ${sale.receiptNo}`, { size: 8.5, font });
+    doc.moveDown(0.15);
+    centerLine(doc, `${SI.date}: ${dateText} ${timeText}`, { size: 8.5, font });
+  } else {
+    centerLine(doc, `${dateText} ${timeText}`, { size: compact ? 7 : 8, font });
+  }
   doc.moveDown(0.3);
   centerLine(doc, `${sinhala ? `${SI.cashier}:` : "Cashier:"} ${sale.cashier?.name || "N/A"}`, { font });
   doc.moveDown(0.3);
@@ -357,12 +369,13 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
     if (template === "modern") {
       const rowY = doc.y;
       const itemName = String(item.name || "");
-      const itemLines = Math.max(1, Math.ceil(itemName.length / 25));
-      doc.font("Courier").fontSize(7.5).fillColor("#111827");
+      const itemFont = hasSinhalaText(itemName) ? SINHALA_FONT : "Courier";
+      doc.font(itemFont).fontSize(7.5).fillColor("#111827");
+      const itemNameHeight = doc.heightOfString(itemName, { width: 105 });
       doc.text(String(item.quantity), MARGIN, rowY, { width: 25, align: "right", height: 9, ellipsis: true });
-      doc.text(itemName, MARGIN + 30, rowY, { width: 105, height: itemLines * 9, ellipsis: true });
+      doc.text(itemName, MARGIN + 30, rowY, { width: 105, height: itemNameHeight, ellipsis: true });
       doc.text(`${currencySymbol}${item.subtotal.toFixed(2)}`, MARGIN + 135, rowY, { width: CONTENT_W - 135, align: "right", height: 9, ellipsis: true });
-      doc.y = rowY + itemLines * 9;
+      doc.y = rowY + Math.max(9, itemNameHeight);
       if (item.lineDiscount > 0) {
         const note = item.discountType === "percent"
           ? `  (-${item.discountValue}% = ${currencySymbol}${item.lineDiscount.toFixed(2)})`

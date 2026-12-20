@@ -905,6 +905,12 @@ main table td { padding-top: .75rem; padding-bottom: .75rem; }
 .receipt-paper-detailed .divide-y > div { padding-top: 0.65rem; padding-bottom: 0.65rem; }
 
 @media (max-width: 639px) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
   #root > .min-h-screen {
     min-height: 100dvh;
   }

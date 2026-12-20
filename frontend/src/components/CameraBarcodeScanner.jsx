@@ -32,21 +32,39 @@ export default function CameraBarcodeScanner({ onDetected, onClose }) {
     let handled = false;
     let controls;
     const reader = new BrowserMultiFormatReader();
+    const previousBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const stopCamera = () => {
+      controls?.stop();
+      const video = videoRef.current;
+      if (video) {
+        const stream = video.srcObject;
+        (stream?.getTracks?.() || []).forEach((track) => track.stop());
+        if (video.webkitDisplayingFullscreen) video.webkitExitFullscreen?.();
+        video.pause();
+        video.srcObject = null;
+      }
+      if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    };
 
     const startCamera = async () => {
       if (!videoRef.current) return;
       try {
+        videoRef.current.playsInline = true;
+        videoRef.current.setAttribute("playsinline", "");
+        videoRef.current.setAttribute("webkit-playsinline", "");
         controls = await reader.decodeFromConstraints(
           { audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } } },
           videoRef.current,
           (result) => {
             if (!result || cancelled || handled) return;
             handled = true;
-            controls?.stop();
+            stopCamera();
             onDetectedRef.current(result.getText());
           }
         );
-        if (cancelled) controls.stop();
+        if (cancelled) stopCamera();
       } catch (cameraError) {
         if (!cancelled) setError(cameraErrorMessage(cameraError));
       }
@@ -57,9 +75,10 @@ export default function CameraBarcodeScanner({ onDetected, onClose }) {
     window.addEventListener("keydown", closeOnEscape);
     return () => {
       cancelled = true;
-      controls?.stop();
+      stopCamera();
       reader.reset();
       window.removeEventListener("keydown", closeOnEscape);
+      document.body.style.overflow = previousBodyOverflow;
     };
   }, [attempt]);
 
@@ -74,7 +93,7 @@ export default function CameraBarcodeScanner({ onDetected, onClose }) {
           <button type="button" onClick={onClose} aria-label="Close camera scanner" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-slate-500 hover:bg-slate-100"><Icon name="close" className="h-5 w-5" /></button>
         </header>
         <div className="relative aspect-[4/3] max-h-[60dvh] overflow-hidden bg-slate-950">
-          <video ref={videoRef} autoPlay muted playsInline className="h-full w-full object-cover" />
+          <video ref={videoRef} autoPlay muted playsInline disablePictureInPicture className="h-full w-full object-cover" />
           {!error && <div aria-hidden="true" className="pointer-events-none absolute inset-x-[12%] top-1/2 h-28 -translate-y-1/2 rounded-2xl border-2 border-white/90 shadow-[0_0_0_999px_rgba(2,6,23,.28)]" />}
           {error && <div role="alert" className="absolute inset-0 flex items-center justify-center bg-slate-950/90 p-6 text-center text-sm text-white">{error}</div>}
         </div>
