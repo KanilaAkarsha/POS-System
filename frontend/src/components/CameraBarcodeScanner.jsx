@@ -18,7 +18,7 @@ function cameraErrorMessage(error) {
   return "Could not start the camera. Check browser camera permission and try again.";
 }
 
-export default function CameraBarcodeScanner({ onDetected, onClose }) {
+export default function CameraBarcodeScanner({ onDetected, onClose, autoClose = true }) {
   const videoRef = useRef(null);
   const onDetectedRef = useRef(onDetected);
   const onCloseRef = useRef(onClose);
@@ -26,18 +26,20 @@ export default function CameraBarcodeScanner({ onDetected, onClose }) {
   const closeScannerRef = useRef(null);
   const closeTimerRef = useRef(null);
   const closingRef = useRef(false);
+  const lastDecodedRef = useRef({ value: "", time: 0 });
   const [error, setError] = useState("");
+  const [lastScanned, setLastScanned] = useState("");
   const [attempt, setAttempt] = useState(0);
   onDetectedRef.current = onDetected;
   onCloseRef.current = onClose;
 
   useEffect(() => {
     let cancelled = false;
-    let handled = false;
     let controls;
     const reader = new BrowserMultiFormatReader();
     const previousBodyOverflow = document.body.style.overflow;
     const previousScrollY = window.scrollY;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     document.body.style.overflow = "hidden";
 
     const stopCamera = () => {
@@ -79,10 +81,17 @@ export default function CameraBarcodeScanner({ onDetected, onClose }) {
           { audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } } },
           videoRef.current,
           (result) => {
-            if (!result || cancelled || handled) return;
-            handled = true;
-            closeScanner();
-            onDetectedRef.current(result.getText());
+            if (!result || cancelled || closingRef.current) return;
+            const value = result.getText();
+            const now = Date.now();
+            if (value === lastDecodedRef.current.value && now - lastDecodedRef.current.time < 2500) {
+              lastDecodedRef.current.time = now;
+              return;
+            }
+            lastDecodedRef.current = { value, time: now };
+            setLastScanned(value);
+            if (autoClose) closeScanner();
+            onDetectedRef.current(value);
           }
         );
         if (cancelled) stopCamera();
@@ -103,9 +112,13 @@ export default function CameraBarcodeScanner({ onDetected, onClose }) {
       reader.reset();
       window.removeEventListener("keydown", closeOnEscape);
       document.body.style.overflow = previousBodyOverflow;
-      window.requestAnimationFrame(() => window.scrollTo(0, previousScrollY));
+      window.requestAnimationFrame(() => {
+        previousFocus?.focus({ preventScroll: true });
+        window.scrollTo(0, previousScrollY);
+        window.dispatchEvent(new Event("resize"));
+      });
     };
-  }, [attempt]);
+  }, [attempt, autoClose]);
 
   return (
     <div className="fixed inset-0 z-[80] grid items-end bg-slate-950/70 p-0 sm:place-items-center sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) closeScannerRef.current?.(); }}>
@@ -123,9 +136,11 @@ export default function CameraBarcodeScanner({ onDetected, onClose }) {
           {error && <div role="alert" className="absolute inset-0 flex items-center justify-center bg-slate-950/90 p-6 text-center text-sm text-white">{error}</div>}
         </div>
         <div className="px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 text-center sm:px-5">
+          {lastScanned && <p role="status" className="mb-2 truncate rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">Scanned: {lastScanned}</p>}
           <p className="text-sm font-medium text-slate-800">Point the camera at a product code</p>
           <p className="mt-1 text-xs text-slate-500">Barcode or QR code will be read automatically.</p>
           {error && <button type="button" onClick={() => { setError(""); setAttempt((value) => value + 1); }} className="mt-3 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700">Try camera again</button>}
+          <button type="button" onClick={() => closeScannerRef.current?.()} className="mt-3 min-h-11 w-full rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white">Done scanning · continue sale</button>
         </div>
       </section>
     </div>

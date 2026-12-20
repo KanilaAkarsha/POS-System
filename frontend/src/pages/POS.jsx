@@ -623,6 +623,7 @@ export default function POS() {
         </div>
       )}
       {cameraScannerOpen && <Suspense fallback={<div role="status" className="fixed inset-0 z-[80] grid place-items-center bg-slate-950/70 text-sm font-medium text-white">Loading scanner…</div>}><CameraBarcodeScanner
+        autoClose={false}
         onClose={() => setCameraScannerOpen(false)}
         onDetected={(rawValue) => {
           const productCode = productCodeFromScan(rawValue);
