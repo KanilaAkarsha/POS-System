@@ -104,7 +104,10 @@ export const getReceiptPreviewPDF = async (req, res) => {
       return res.status(400).json({ message: "Receipt preview time zone is invalid." });
     }
 
-    const previewFields = ["currencyCode", "currencySymbol", "dateFormat", "timeFormat", "receiptTemplate"];
+    const previewFields = [
+      "companyName", "address", "phone", "email", "website", "taxId", "additionalDetails", "billFooter", "taxRate",
+      "currencyCode", "currencySymbol", "dateFormat", "timeFormat", "receiptTemplate",
+    ];
     const draft = Object.fromEntries(previewFields
       .filter((field) => Object.hasOwn(body, field))
       .map((field) => [field, body[field]]));
@@ -123,6 +126,11 @@ export const getReceiptPreviewPDF = async (req, res) => {
     if (!receiptTemplate) return res.status(400).json({ message: "Unsupported receipt template." });
 
     const amount = 100;
+    const sampleTaxRate = Number(shopSettings.taxRate || 0);
+    const sampleTaxableAmount = amount - 10;
+    const sampleTaxAmount = sampleTaxableAmount * sampleTaxRate / 100;
+    const sampleTotal = sampleTaxableAmount + sampleTaxAmount;
+    const samplePaid = Math.max(110, Math.ceil(sampleTotal));
     const sampleSale = {
       receiptNo: "SAMPLE",
       createdAt: new Date(),
@@ -130,13 +138,13 @@ export const getReceiptPreviewPDF = async (req, res) => {
       subtotal: amount,
       discount: 10,
       couponCode: "SAMPLE10",
-      taxRate: 18,
-      taxAmount: 16.2,
-      total: amount - 10 + 16.2,
+      taxRate: sampleTaxRate,
+      taxAmount: sampleTaxAmount,
+      total: sampleTotal,
       paymentMethod: "cash",
-      payments: [{ method: "cash", amount: 110 }],
-      amountPaid: 110,
-      change: 3.8,
+      payments: [{ method: "cash", amount: samplePaid }],
+      amountPaid: samplePaid,
+      change: Number((samplePaid - sampleTotal).toFixed(2)),
       status: "completed",
       cashier: { name: "Sample Cashier" },
       customer: { name: "Sample Customer", phone: "077 123 4567", email: "customer@example.com", loyaltyPoints: 42 },

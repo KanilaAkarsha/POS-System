@@ -27,6 +27,15 @@ export function fetchReceiptPdf(id, { template, signal } = {}) {
 
 export function fetchReceiptPreviewPdf(settings = {}, { signal } = {}) {
   return requestPdf(() => api.post("/shop-settings/receipt-preview", {
+    companyName: settings.companyName,
+    address: settings.address,
+    phone: settings.phone,
+    email: settings.email,
+    website: settings.website,
+    taxId: settings.taxId,
+    additionalDetails: settings.additionalDetails,
+    billFooter: settings.billFooter,
+    taxRate: settings.taxRate,
     currencyCode: settings.currencyCode,
     currencySymbol: settings.currencySymbol,
     dateFormat: settings.dateFormat,

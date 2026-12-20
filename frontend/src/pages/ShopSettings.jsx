@@ -53,13 +53,22 @@ export default function ShopSettings() {
   const [activeTab, setActiveTab] = useState("Store Settings");
   const tabs = ["Store Settings", "Payment Methods", "Users & Roles", "Taxes & Fees", "System"];
   const previewPreferences = useMemo(() => ({
+    companyName: settings.companyName,
+    address: settings.address,
+    phone: settings.phone,
+    email: settings.email,
+    website: settings.website,
+    taxId: settings.taxId,
+    additionalDetails: settings.additionalDetails,
+    billFooter: settings.billFooter,
+    taxRate: settings.taxRate,
     currencyCode: settings.currencyCode,
     currencySymbol: settings.currencySymbol,
     dateFormat: settings.dateFormat,
     timeFormat: settings.timeFormat,
     receiptTemplate: settings.receiptTemplate,
     receiptLogoRevision: settings.receiptLogoRevision || 0,
-  }), [settings.currencyCode, settings.currencySymbol, settings.dateFormat, settings.timeFormat, settings.receiptTemplate, settings.receiptLogoRevision]);
+  }), [settings.companyName, settings.address, settings.phone, settings.email, settings.website, settings.taxId, settings.additionalDetails, settings.billFooter, settings.taxRate, settings.currencyCode, settings.currencySymbol, settings.dateFormat, settings.timeFormat, settings.receiptTemplate, settings.receiptLogoRevision]);
   const [debouncedPreviewPreferences, setDebouncedPreviewPreferences] = useState(previewPreferences);
 
   useEffect(() => {
