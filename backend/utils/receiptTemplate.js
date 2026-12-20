@@ -1,4 +1,4 @@
-export const RECEIPT_TEMPLATES = Object.freeze(["modern", "compact", "detailed"]);
+export const RECEIPT_TEMPLATES = Object.freeze(["modern", "compact", "detailed", "sinhala"]);
 
 export const resolveReceiptTemplate = (value, fallback = "modern") => {
   if (value === undefined || value === null || value === "") return fallback;

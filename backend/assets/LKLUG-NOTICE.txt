@@ -1,0 +1,9 @@
+LKLUG Sinhala font
+
+The LKLUG.ttf font is the LKLUG Unicode font for Sinhala. Copyright notices
+embedded in the font identify Yannis Haralambous, Anuradha Ratnaweera,
+Harshani Devadithya, and Harshula Jayasuriya. The font is distributed under
+the GNU General Public License, version 2. A copy of that license is in
+LKLUG-GPL-2.0.txt.
+
+The font is included to render Sinhala receipt text in generated PDFs.

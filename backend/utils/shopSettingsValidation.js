@@ -26,7 +26,7 @@ const enumFields = {
   couponDiscountType: ["percent", "amount"],
   dateFormat: ["MMM D, YYYY", "DD/MM/YYYY", "YYYY-MM-DD"],
   timeFormat: ["12", "24"],
-  receiptTemplate: ["modern", "compact", "detailed"],
+  receiptTemplate: ["modern", "compact", "detailed", "sinhala"],
   language: ["English"],
 };
 const own = (value, key) => Object.hasOwn(value, key);
