@@ -26,7 +26,7 @@ const templates = [
   {
     id: "sinhala",
     label: "Sinhala",
-    description: "Sinhala receipt labels with your store details.",
+    description: "Logo, Sinhala shop details, item prices, totals, and payment.",
     paperClass: "bg-white text-slate-700",
     brandClass: "bg-teal-700",
     accentClass: "bg-teal-200",
@@ -36,10 +36,10 @@ const templates = [
 function ReceiptMiniature({ template }) {
   return (
     <span aria-hidden="true" className={`mx-auto flex h-24 w-full max-w-36 flex-col gap-1.5 rounded-md border border-slate-200 p-2 ${template.paperClass}`}>
-      {template.id === "modern" ? (
+      {template.id === "modern" || template.id === "sinhala" ? (
         <i className="mx-auto flex h-7 w-3/4 flex-col items-center justify-center gap-1 rounded bg-teal-50">
-          <i className="h-3 w-4 rounded-sm bg-teal-700" />
-          <i className="h-0.5 w-1/2 rounded bg-teal-700" />
+          <i className={`h-3 w-4 rounded-sm ${template.brandClass}`} />
+          <i className={`h-0.5 w-1/2 rounded ${template.brandClass}`} />
         </i>
       ) : <i className={`mx-auto h-1.5 w-1/2 rounded ${template.brandClass}`} />}
       {(template.id === "detailed" || template.id === "sinhala") && <i className={`mx-auto h-1 w-2/3 rounded ${template.accentClass}`} />}
