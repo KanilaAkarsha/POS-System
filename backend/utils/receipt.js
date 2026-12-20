@@ -10,6 +10,7 @@ const SI = Object.freeze({
   thankYou: "ඔබගේ මිලදී ගැනීමට ස්තුතියි!", itemized: "භාණ්ඩ විස්තර", paymentSummary: "ගෙවීම් සාරාංශය",
   otherShop: "වෙනත් මිල", ourPrice: "අපේ මිල", ref: "රිසිට් අංකය", items: "භාණ්ඩ ගණන", units: "ඒකක ගණන",
   phone: "දුරකථන", email: "විද්‍යුත් තැපෑල", lineDiscount: "වට්ටම", refunded: "ආපසු ගෙවා ඇත",
+  subtotal: "උප එකතුව", transactionDiscount: "ගනුදෙනු වට්ටම", discountTotal: "මුළු වට්ටම", taxableValue: "බදු අය කරන වටිනාකම", tendered: "ගෙවූ මුදල",
   paymentName: (method) => ({ cash: "මුදල්", card: "කාඩ්පත", other: "වෙනත්" }[method.toLowerCase()] || method),
 });
 
@@ -77,7 +78,7 @@ const shopTitle = (doc, name, maxSize = 17, template = "modern") => {
     size -= 0.5;
     doc.fontSize(size);
   }
-  doc.fillColor(template === "compact" ? "#000000" : template === "detailed" ? "#142d4e" : "#1d4ed8");
+  doc.fillColor(template === "compact" ? "#000000" : template === "detailed" ? "#142d4e" : template === "modern" ? "#115e59" : "#0f766e");
   doc.text(name, MARGIN, doc.y, {
     width: CONTENT_W,
     align: "center",
@@ -86,7 +87,7 @@ const shopTitle = (doc, name, maxSize = 17, template = "modern") => {
   if (template !== "compact") {
     doc.moveDown(0.25);
     doc.save();
-    doc.strokeColor(template === "detailed" ? "#142d4e" : "#1b9a72").lineWidth(template === "detailed" ? 2 : 1.5);
+    doc.strokeColor(template === "detailed" ? "#142d4e" : template === "modern" ? "#0f766e" : "#1b9a72").lineWidth(template === "detailed" ? 2 : 1.5);
     doc.moveTo(template === "detailed" ? MARGIN : MARGIN + CONTENT_W * 0.34, doc.y)
       .lineTo(template === "detailed" ? MARGIN + CONTENT_W : MARGIN + CONTENT_W * 0.66, doc.y)
       .stroke();
@@ -139,7 +140,15 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
   if (shopSettings.receiptLogoData) {
     try {
       receiptLogoImage = doc.openImage(shopSettings.receiptLogoData);
-      if (template !== "modern") {
+      if (template === "modern") {
+        const maxWidth = 130;
+        const maxHeight = 64;
+        const scale = Math.min(maxWidth / receiptLogoImage.width, maxHeight / receiptLogoImage.height);
+        const width = receiptLogoImage.width * scale;
+        const height = receiptLogoImage.height * scale;
+        doc.image(receiptLogoImage, MARGIN + (CONTENT_W - width) / 2, doc.y, { width, height });
+        doc.y += height + 5;
+      } else {
         const maxWidth = compact ? 76 : detailed ? 108 : 96;
         const maxHeight = compact ? 38 : detailed ? 58 : 50;
         const scale = Math.min(maxWidth / receiptLogoImage.width, maxHeight / receiptLogoImage.height);
@@ -153,27 +162,7 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
     }
   }
   if (template === "modern") {
-    const hasLogo = Boolean(receiptLogoImage);
-    const headerY = doc.y - 4;
-    const headerHeight = hasLogo ? 46 : 34;
-    doc.save().fillColor("#f0fdfa").roundedRect(MARGIN, headerY, CONTENT_W, headerHeight, 5).fill();
-    doc.fillColor("#0f766e").roundedRect(MARGIN, headerY, 4, headerHeight, 2).fill().restore();
-    if (hasLogo) {
-      const maxWidth = 42;
-      const maxHeight = 28;
-      const scale = Math.min(maxWidth / receiptLogoImage.width, maxHeight / receiptLogoImage.height);
-      const logoWidth = receiptLogoImage.width * scale;
-      const logoHeight = receiptLogoImage.height * scale;
-      doc.image(receiptLogoImage, MARGIN + 10 + (maxWidth - logoWidth) / 2, headerY + (headerHeight - logoHeight) / 2, { width: logoWidth, height: logoHeight });
-    }
-    doc.font("Helvetica-Bold").fontSize(hasLogo ? 13 : 15).fillColor("#115e59").text(
-      shopName,
-      MARGIN + (hasLogo ? 58 : 8),
-      headerY + 8,
-      { width: CONTENT_W - (hasLogo ? 64 : 16), height: 24, align: hasLogo ? "left" : "center", ellipsis: true }
-    );
-    doc.y = headerY + headerHeight + 2;
-    doc.moveDown(0.35);
+    shopTitle(doc, shopName, 18, template);
   } else {
     if (sinhala) {
       doc.font(font).fontSize(17).fillColor("#0f766e");
@@ -198,15 +187,15 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
     centerLine(doc, `${sinhala ? "දුරකථන:" : "Tel:"} ${shopPhone}`, { size: 7.5, font });
     doc.moveDown(0.15);
   }
-  if (shopEmail && (detailed || sinhala)) {
+  if (shopEmail && (detailed || sinhala || template === "modern")) {
     centerLine(doc, shopEmail, { size: 7.5, font });
     doc.moveDown(0.15);
   }
-  if (shopTaxId && (detailed || sinhala)) {
+  if (shopTaxId && (detailed || sinhala || template === "modern")) {
     centerLine(doc, `${sinhala ? "බදු අංකය:" : "Tax ID:"} ${shopTaxId}`, { size: 7.5, font });
     doc.moveDown(0.15);
   }
-  if (additionalDetails && (detailed || sinhala)) {
+  if (additionalDetails && (detailed || sinhala || template === "modern")) {
     additionalDetails.split(/\r?\n/).forEach((line) => centerLine(doc, line, { size: 7.5, font }));
     doc.moveDown(0.15);
   }
@@ -220,7 +209,7 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
     centerLine(doc, `${sinhala ? `${SI.customer}:` : "Customer:"} ${sale.customerName}`, { font });
     doc.moveDown(0.3);
   }
-  if ((detailed || sinhala) && sale.customer) {
+  if ((detailed || sinhala || template === "modern") && sale.customer) {
     if (sale.customer.phone) centerLine(doc, `${sinhala ? SI.phone : "Phone:"} ${sale.customer.phone}`, { size: 7.5, font });
     if (sale.customer.email) centerLine(doc, `${sinhala ? SI.email : "Email:"} ${sale.customer.email}`, { size: 7.5, font });
     if (sale.customer.phone || sale.customer.email) doc.moveDown(0.15);
@@ -237,6 +226,8 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
   if (detailed) {
     bodyLine(doc, `${padRight(sinhala ? SI.item : "Item", 32)}${padLeft(sinhala ? SI.qty : "Qty", 9)}`, { bold: true, size: 7, font });
     bodyLine(doc, `${padRight(sinhala ? SI.otherShop : "Other shop price", 16)}${padRight(sinhala ? SI.ourPrice : "Our price", 12)}${padLeft(sinhala ? SI.total : "Total", 13)}`, { bold: true, size: 7, font });
+  } else if (template === "modern") {
+    bodyLine(doc, `${padLeft("Qty", 3)} ${padRight("Item Description", 22)} ${padLeft("Price", 14)}`, { bold: true, size: 7.5 });
   } else {
     bodyLine(
       doc,
@@ -262,6 +253,18 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
         bodyLine(doc, note, { size: 7, font });
       }
       doc.moveDown(0.3);
+      return;
+    }
+    if (template === "modern") {
+      const unitPrice = `${currencySymbol}${item.price.toFixed(2)}`;
+      bodyLine(doc, `${padLeft(item.quantity, 3)} ${padRight(item.name, 22)} ${padLeft(unitPrice, 14)}`, { size: 7.5 });
+      if (item.lineDiscount > 0) {
+        const note = item.discountType === "percent"
+          ? `  (-${item.discountValue}% = ${currencySymbol}${item.lineDiscount.toFixed(2)})`
+          : `  (-${currencySymbol}${item.lineDiscount.toFixed(2)} off)`;
+        bodyLine(doc, note, { size: 7 });
+      }
+      doc.moveDown(0.25);
       return;
     }
     const row =
@@ -295,15 +298,36 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
   const totalItemDiscount = sale.items.reduce((sum, item) => sum + (item.lineDiscount || 0), 0);
   const totalDiscount = totalItemDiscount + (sale.discount || 0);
 
-  receiptKeyValue(doc, sinhala ? SI.gross : "Gross Amount", `${currencySymbol}${grossAmount.toFixed(2)}`, { font });
-  doc.moveDown(0.3);
-  if (totalDiscount > 0) {
-    receiptKeyValue(doc, sinhala ? SI.discount : "Total Discount", `${currencySymbol}${totalDiscount.toFixed(2)}`, { font });
+  if (template === "modern" || detailed || sinhala) {
+    receiptKeyValue(doc, sinhala ? SI.subtotal : "Sub Total", `${currencySymbol}${grossAmount.toFixed(2)}`, { font });
+    doc.moveDown(0.25);
+    if (totalItemDiscount > 0) {
+      receiptKeyValue(doc, sinhala ? SI.lineDiscount : "Line Discount", `-${currencySymbol}${totalItemDiscount.toFixed(2)}`, { font });
+      doc.moveDown(0.25);
+    }
+    if (sale.discount > 0) {
+      receiptKeyValue(doc, sinhala ? SI.transactionDiscount : "Transaction Discount", `-${currencySymbol}${sale.discount.toFixed(2)}`, { font });
+      doc.moveDown(0.25);
+    }
+    if (totalDiscount > 0) {
+      receiptKeyValue(doc, sinhala ? SI.discountTotal : "Discount Total", `-${currencySymbol}${totalDiscount.toFixed(2)}`, { font });
+      doc.moveDown(0.25);
+    }
+  } else {
+    receiptKeyValue(doc, "Gross Amount", `${currencySymbol}${grossAmount.toFixed(2)}`);
     doc.moveDown(0.3);
+    if (totalDiscount > 0) {
+      receiptKeyValue(doc, "Total Discount", `-${currencySymbol}${totalDiscount.toFixed(2)}`);
+      doc.moveDown(0.3);
+    }
   }
   if (sale.couponCode) {
     receiptKeyValue(doc, sinhala ? SI.coupon : "Coupon", sale.couponCode, { font });
     doc.moveDown(0.3);
+  }
+  if (detailed) {
+    receiptKeyValue(doc, "Taxable Value", `${currencySymbol}${Math.max(0, grossAmount - totalDiscount).toFixed(2)}`);
+    doc.moveDown(0.25);
   }
   if (sale.taxAmount > 0) {
     receiptKeyValue(doc, sinhala ? `${SI.tax} (${sale.taxRate || 0}%)` : `Tax (${sale.taxRate || 0}%)`, `${currencySymbol}${sale.taxAmount.toFixed(2)}`, { font });
@@ -312,7 +336,7 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
   doc.moveDown(0.3);
   const totalY = doc.y;
   if (template === "modern") {
-    doc.save().fillColor("#eff6ff").roundedRect(MARGIN, totalY - 3, CONTENT_W, 21, 3).fill();
+    doc.save().fillColor("#f0fdfa").roundedRect(MARGIN, totalY - 3, CONTENT_W, 21, 3).fill();
     doc.restore();
   } else if (detailed) {
     doc.save().strokeColor("#142d4e").lineWidth(1).moveTo(MARGIN, totalY - 3).lineTo(MARGIN + CONTENT_W, totalY - 3).stroke();
@@ -338,6 +362,10 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
     });
   } else {
     receiptKeyValue(doc, sinhala ? SI.paymentName(sale.paymentMethod) : sale.paymentMethod.toUpperCase(), `${currencySymbol}${sale.amountPaid.toFixed(2)}`, { font });
+    doc.moveDown(0.3);
+  }
+  if (template === "modern" || detailed) {
+    receiptKeyValue(doc, sinhala ? SI.tendered : "Tendered Total", `${currencySymbol}${sale.amountPaid.toFixed(2)}`, { font });
     doc.moveDown(0.3);
   }
   if (sale.change > 0) {
@@ -376,7 +404,7 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
     centerLine(doc, sinhala ? `*** ${SI.refunded} ***` : "*** REFUNDED ***", { bold: true, size: 9, font });
   }
 
-  if (shopWebsite && (detailed || sinhala)) {
+  if (shopWebsite && (detailed || sinhala || template === "modern")) {
     doc.moveDown(0.6);
     centerLine(doc, `${shopName} - ${shopWebsite}`, { size: 7, font });
   }

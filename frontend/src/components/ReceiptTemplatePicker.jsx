@@ -37,9 +37,9 @@ function ReceiptMiniature({ template }) {
   return (
     <span aria-hidden="true" className={`mx-auto flex h-24 w-full max-w-36 flex-col gap-1.5 rounded-md border border-slate-200 p-2 ${template.paperClass}`}>
       {template.id === "modern" ? (
-        <i className="mx-auto flex h-5 w-3/4 items-center gap-1 rounded bg-teal-50 px-1">
-          <i className="h-3 w-3 shrink-0 rounded-sm bg-teal-700" />
-          <i className="h-1 w-1/2 rounded bg-teal-700" />
+        <i className="mx-auto flex h-7 w-3/4 flex-col items-center justify-center gap-1 rounded bg-teal-50">
+          <i className="h-3 w-4 rounded-sm bg-teal-700" />
+          <i className="h-0.5 w-1/2 rounded bg-teal-700" />
         </i>
       ) : <i className={`mx-auto h-1.5 w-1/2 rounded ${template.brandClass}`} />}
       {(template.id === "detailed" || template.id === "sinhala") && <i className={`mx-auto h-1 w-2/3 rounded ${template.accentClass}`} />}
@@ -65,7 +65,7 @@ export default function ReceiptTemplatePicker({ value, onChange, disabled = fals
             onClick={() => onChange(template.id)}
             aria-pressed={value === template.id}
             aria-label={`${template.label} receipt design${value === template.id ? ", selected" : ""}`}
-            className={`flex h-full min-w-0 flex-col rounded-xl border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${value === template.id ? "border-brand bg-blue-50 ring-1 ring-brand" : "border-slate-200 hover:border-brand/50"}`}
+            className={`flex h-full min-h-48 min-w-0 flex-col rounded-xl border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${value === template.id ? "border-brand bg-slate-50 ring-1 ring-brand" : "border-slate-200 hover:border-brand/50"}`}
           >
             <ReceiptMiniature template={template} />
             <span className="mt-2 flex items-center justify-between gap-2 text-sm font-semibold text-slate-900">{template.label}{value === template.id && <span className="rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">Selected</span>}</span>
