@@ -33,13 +33,12 @@ const templates = [
   },
 ];
 
-function ReceiptMiniature({ template }) {
+function ReceiptMiniature({ template, logoSrc }) {
   return (
     <span aria-hidden="true" className={`mx-auto flex h-24 w-full max-w-36 flex-col gap-1.5 rounded-md border border-slate-200 p-2 ${template.paperClass}`}>
       {template.id === "modern" || template.id === "sinhala" ? (
         <i className="mx-auto flex h-7 w-3/4 flex-col items-center justify-center gap-1 rounded bg-teal-50">
-          <i className={`h-3 w-4 rounded-sm ${template.brandClass}`} />
-          <i className={`h-0.5 w-1/2 rounded ${template.brandClass}`} />
+          {logoSrc ? <img src={logoSrc} alt="" className="h-full w-full rounded object-contain p-0.5" /> : <><i className={`h-3 w-4 rounded-sm ${template.brandClass}`} /><i className={`h-0.5 w-1/2 rounded ${template.brandClass}`} /></>}
         </i>
       ) : <i className={`mx-auto h-1.5 w-1/2 rounded ${template.brandClass}`} />}
       {(template.id === "detailed" || template.id === "sinhala") && <i className={`mx-auto h-1 w-2/3 rounded ${template.accentClass}`} />}
@@ -52,7 +51,7 @@ function ReceiptMiniature({ template }) {
   );
 }
 
-export default function ReceiptTemplatePicker({ value, onChange, disabled = false }) {
+export default function ReceiptTemplatePicker({ value, onChange, disabled = false, logoSrc = "" }) {
   return (
     <fieldset disabled={disabled} className="min-w-0">
       <legend className="text-sm font-semibold text-slate-800">Receipt design</legend>
@@ -67,7 +66,7 @@ export default function ReceiptTemplatePicker({ value, onChange, disabled = fals
             aria-label={`${template.label} receipt design${value === template.id ? ", selected" : ""}`}
             className={`flex h-full min-h-48 min-w-0 flex-col rounded-xl border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${value === template.id ? "border-brand bg-slate-50 ring-1 ring-brand" : "border-slate-200 hover:border-brand/50"}`}
           >
-            <ReceiptMiniature template={template} />
+            <ReceiptMiniature template={template} logoSrc={logoSrc} />
             <span className="mt-2 flex items-center justify-between gap-2 text-sm font-semibold text-slate-900">{template.label}{value === template.id && <span className="rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">Selected</span>}</span>
             <span className="mt-0.5 block flex-1 text-xs leading-4 text-slate-500">{template.description}</span>
           </button>

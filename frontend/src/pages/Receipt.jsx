@@ -27,6 +27,7 @@ export default function Receipt() {
   const [savingTemplate, setSavingTemplate] = useState(false);
   const [templateSaveError, setTemplateSaveError] = useState("");
   const [templateSaveSuccess, setTemplateSaveSuccess] = useState("");
+  const [receiptLogo, setReceiptLogo] = useState("");
 
   const previewKey = JSON.stringify({ id, template, dateFormat: shopSettings.dateFormat, timeFormat: shopSettings.timeFormat });
   const loadPreview = useCallback((signal) => fetchReceiptPdf(id, { template, signal }), [id, template, shopSettings.dateFormat, shopSettings.timeFormat]);
@@ -55,6 +56,22 @@ export default function Receipt() {
       .finally(() => active && setLoading(false));
     return () => { active = false; };
   }, [id]);
+
+  useEffect(() => {
+    let active = true;
+    let objectUrl = "";
+    api.get("/shop-settings/logo", { responseType: "blob" })
+      .then(({ data }) => {
+        if (!active) return;
+        objectUrl = URL.createObjectURL(data);
+        setReceiptLogo(objectUrl);
+      })
+      .catch(() => active && setReceiptLogo(""));
+    return () => {
+      active = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, []);
 
   const print = async () => {
     setPrinting(true);
@@ -114,7 +131,7 @@ export default function Receipt() {
         <section className="rounded-2xl border border-slate-200 bg-white p-5"><h2 className="flex items-center gap-2 text-base font-bold text-slate-900"><Icon name="printer" className="h-5 w-5" />Printer</h2><p className="mt-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm">Choose a printer in your browser’s system print dialog.</p><p className="mt-2 text-xs text-slate-500">This app cannot detect printer connection status from the browser.</p></section>
         <section className="rounded-2xl border border-slate-200 bg-white p-5">
           <h2 className="flex items-center gap-2 text-base font-bold text-slate-900"><Icon name="image" className="h-5 w-5" />Receipt Template</h2>
-          <div className="mt-4"><ReceiptTemplatePicker value={template} onChange={selectTemplate} /></div>
+          <div className="mt-4"><ReceiptTemplatePicker value={template} onChange={selectTemplate} logoSrc={receiptLogo} /></div>
           {user?.role === "admin" && <div className="mt-4 border-t border-slate-100 pt-4">
             {templateSaveError && <p role="alert" className="mb-3 text-sm text-red-600">{templateSaveError}</p>}
             {templateSaveSuccess && <p role="status" className="mb-3 text-sm text-emerald-700">{templateSaveSuccess}</p>}

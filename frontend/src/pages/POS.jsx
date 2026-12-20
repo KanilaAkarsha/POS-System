@@ -626,7 +626,6 @@ export default function POS() {
         onClose={() => setCameraScannerOpen(false)}
         onDetected={(rawValue) => {
           const productCode = productCodeFromScan(rawValue);
-          setCameraScannerOpen(false);
           if (!productCode) {
             setBarcodeError("That QR code does not include a product barcode, SKU, or ID.");
             return;

@@ -433,7 +433,6 @@ export default function Inventory() {
         onClose={() => setCameraScannerOpen(false)}
         onDetected={(rawValue) => {
           setForm((current) => ({ ...current, barcode: productCodeFromScan(rawValue) }));
-          setCameraScannerOpen(false);
         }}
       /></Suspense>}
     </>
