@@ -55,7 +55,7 @@ const divider = (doc, template) => {
 
   const y = doc.y + 2;
   doc.save();
-  doc.strokeColor(template === "detailed" ? "#142d4e" : template === "modern" ? "#64748b" : "#1b9a72").lineWidth(template === "detailed" ? 0.7 : 0.55).dash(1, { space: 2 });
+  doc.strokeColor(template === "detailed" ? "#142d4e" : template === "modern" ? "#0f766e" : "#1b9a72").lineWidth(template === "detailed" ? 0.7 : 0.55).dash(1, { space: 2 });
   doc.moveTo(MARGIN, y).lineTo(MARGIN + CONTENT_W, y).stroke();
   doc.undash();
   doc.restore();
@@ -165,8 +165,8 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
     : detailed
       ? 500 + itemCount * 44 + longItemLines * 9 + discountedItemCount * 10 + extraContactLines * 10 + customerContactLines * 10 + Number(Boolean(sale.customer)) * 26
       : sinhala
-      ? 1200 + logoHeight + itemCount * 38 + longItemLines * 9 + discountedItemCount * 10 + extraContactLines * 10 + customerContactLines * 10 + Number(Boolean(sale.customer)) * 50
-      : 780 + logoHeight + itemCount * 24 + discountedItemCount * 14 + extraContactLines * 12 + customerContactLines * 12 + Number(Boolean(sale.customer)) * 40;
+        ? 1200 + logoHeight + itemCount * 38 + longItemLines * 9 + discountedItemCount * 10 + extraContactLines * 10 + customerContactLines * 10 + Number(Boolean(sale.customer)) * 50
+        : 780 + logoHeight + itemCount * 24 + discountedItemCount * 14 + extraContactLines * 12 + customerContactLines * 12 + Number(Boolean(sale.customer)) * 40;
   const doc = new PDFDocument({ size: [WIDTH, Math.max(360, pageHeight)], margin: 0, autoFirstPage: true });
   res.setHeader("Content-Type", "application/pdf");
   res.setHeader("Content-Disposition", `inline; filename=receipt-${sale.receiptNo}.pdf`);
@@ -189,8 +189,8 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
     try {
       receiptLogoImage = doc.openImage(shopSettings.receiptLogoData);
       if (template === "modern" || sinhala) {
-        const maxWidth = 130;
-        const maxHeight = 64;
+        const maxWidth = template === "modern" ? 154 : 130;
+        const maxHeight = template === "modern" ? 70 : 64;
         const scale = Math.min(maxWidth / receiptLogoImage.width, maxHeight / receiptLogoImage.height);
         const width = receiptLogoImage.width * scale;
         const height = receiptLogoImage.height * scale;
@@ -211,8 +211,7 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
   }
   if (template === "modern") {
     if (receiptLogoImage) {
-      divider(doc, template);
-      doc.moveDown(0.2);
+      shopTitle(doc, shopName, 13, template);
     } else {
       shopTitle(doc, shopName, 18, template);
     }
@@ -295,7 +294,12 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
     columns.forEach((column) => doc.font(font).fontSize(7).fillColor("#000000").text(column.text, column.x, columnY, { width: column.width, align: column.align, ellipsis: true }));
     doc.y = columnY + 10;
   } else if (template === "modern") {
-    bodyLine(doc, `${padLeft("Qty", 3)} ${padRight("Item Description", 22)} ${padLeft("Price", 14)}`, { bold: true, size: 7.5 });
+    const headerY = doc.y;
+    doc.font("Courier-Bold").fontSize(7.5).fillColor("#0f766e");
+    doc.text("Qty", MARGIN, headerY, { width: 25, align: "right" });
+    doc.text("Item Description", MARGIN + 30, headerY, { width: 105 });
+    doc.text("Price", MARGIN + 135, headerY, { width: CONTENT_W - 135, align: "right" });
+    doc.y = headerY + 10;
   } else {
     bodyLine(
       doc,
@@ -344,8 +348,14 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
       return;
     }
     if (template === "modern") {
-      const unitPrice = `${currencySymbol}${item.price.toFixed(2)}`;
-      bodyLine(doc, `${padLeft(item.quantity, 3)} ${padRight(item.name, 22)} ${padLeft(unitPrice, 14)}`, { size: 7.5 });
+      const rowY = doc.y;
+      const itemName = String(item.name || "");
+      const itemLines = Math.max(1, Math.ceil(itemName.length / 25));
+      doc.font("Courier").fontSize(7.5).fillColor("#111827");
+      doc.text(String(item.quantity), MARGIN, rowY, { width: 25, align: "right", height: 9, ellipsis: true });
+      doc.text(itemName, MARGIN + 30, rowY, { width: 105, height: itemLines * 9, ellipsis: true });
+      doc.text(`${currencySymbol}${item.subtotal.toFixed(2)}`, MARGIN + 135, rowY, { width: CONTENT_W - 135, align: "right", height: 9, ellipsis: true });
+      doc.y = rowY + itemLines * 9;
       if (item.lineDiscount > 0) {
         const note = item.discountType === "percent"
           ? `  (-${item.discountValue}% = ${currencySymbol}${item.lineDiscount.toFixed(2)})`
