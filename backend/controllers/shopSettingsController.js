@@ -94,6 +94,8 @@ export const updateShopSettings = async (req, res) => {
 
 export const getReceiptPreviewPDF = async (req, res) => {
   try {
+    res.set("Cache-Control", "no-store, no-cache, must-revalidate");
+    res.set("Pragma", "no-cache");
     const body = req.body;
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       return res.status(400).json({ message: "Receipt preview settings must be provided as an object." });
