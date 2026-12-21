@@ -289,10 +289,18 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
   if (detailed) {
     centerLine(doc, "ITEMIZED PURCHASE", { bold: true, size: 8 });
     doc.moveDown(0.25);
-  }
-  if (detailed) {
-    bodyLine(doc, `${padRight(sinhala ? SI.item : "Item", 32)}${padLeft(sinhala ? SI.qty : "Qty", 9)}`, { bold: true, size: 7, font });
-    bodyLine(doc, `${padRight(sinhala ? SI.otherShop : "Other shop price", 16)}${padRight(sinhala ? SI.ourPrice : "Our price", 12)}${padLeft(sinhala ? SI.total : "Total", 13)}`, { bold: true, size: 7, font });
+    const headerY = doc.y;
+    const detailColumns = [
+      { label: "Qty", x: MARGIN, width: 26 },
+      { label: "Other shop price", x: MARGIN + 26, width: 58 },
+      { label: "Our price", x: MARGIN + 84, width: 58 },
+      { label: "Total", x: MARGIN + 142, width: CONTENT_W - 142 },
+    ];
+    detailColumns.forEach((column) => {
+      doc.font("Helvetica-Bold").fontSize(6).fillColor("#142d4e");
+      doc.text(column.label, column.x, headerY, { width: column.width, align: "right", height: 14, lineBreak: true, ellipsis: true });
+    });
+    doc.y = headerY + 15;
   } else if (sinhala) {
     bodyLine(doc, SI.item, { bold: true, size: 9, font });
     const columnY = doc.y;
@@ -327,8 +335,18 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
     totalUnits += item.quantity;
     if (detailed) {
       bodyLine(doc, item.name, { size: 7, font });
-      bodyLine(doc, `${padRight("", 32)}${padLeft(item.quantity, 9)}`, { size: 7, font });
-      bodyLine(doc, `${padRight(money(item.cost), 16)}${padRight(money(item.price), 12)}${padLeft(money(item.subtotal), 13)}`, { size: 7, font });
+      const detailY = doc.y;
+      const detailColumns = [
+        { value: String(item.quantity), x: MARGIN, width: 26 },
+        { value: money(item.cost), x: MARGIN + 26, width: 58 },
+        { value: money(item.price), x: MARGIN + 84, width: 58 },
+        { value: money(item.subtotal), x: MARGIN + 142, width: CONTENT_W - 142 },
+      ];
+      detailColumns.forEach((column) => {
+        doc.font("Courier").fontSize(6.5).fillColor("#111827");
+        doc.text(column.value, column.x, detailY, { width: column.width, align: "right", height: 10, ellipsis: true });
+      });
+      doc.y = detailY + 12;
       if (item.lineDiscount > 0) {
         const note = item.discountType === "percent"
           ? (sinhala ? `  ${SI.lineDiscount} ${item.discountValue}% (-${money(item.lineDiscount)})` : `  (-${item.discountValue}% = ${money(item.lineDiscount)})`)
@@ -457,6 +475,9 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
   const totalY = doc.y;
   if (template === "modern") {
     doc.save().fillColor("#f0fdfa").roundedRect(MARGIN, totalY - 3, CONTENT_W, 21, 3).fill();
+    doc.restore();
+  } else if (sinhala) {
+    doc.save().fillColor("#effaf5").strokeColor("#1b9a72").lineWidth(0.65).roundedRect(MARGIN, totalY - 3, CONTENT_W, 21, 3).fillAndStroke();
     doc.restore();
   } else if (detailed) {
     doc.save().strokeColor("#142d4e").lineWidth(1).moveTo(MARGIN, totalY - 3).lineTo(MARGIN + CONTENT_W, totalY - 3).stroke();
