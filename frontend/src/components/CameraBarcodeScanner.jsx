@@ -24,14 +24,30 @@ export default function CameraBarcodeScanner({ onDetected, onClose, autoClose = 
   const onCloseRef = useRef(onClose);
   const stopCameraRef = useRef(null);
   const closeScannerRef = useRef(null);
-  const closeTimerRef = useRef(null);
   const closingRef = useRef(false);
-  const lastDecodedRef = useRef({ value: "", time: 0 });
+  const lastDecodedRef = useRef("");
+  const decodeMissesRef = useRef(0);
+  const pendingScansRef = useRef(0);
   const [error, setError] = useState("");
   const [lastScanned, setLastScanned] = useState("");
+  const [pendingScans, setPendingScans] = useState(0);
   const [attempt, setAttempt] = useState(0);
   onDetectedRef.current = onDetected;
   onCloseRef.current = onClose;
+
+  const queueScan = (value) => {
+    if (!value) return;
+    pendingScansRef.current += 1;
+    setPendingScans(pendingScansRef.current);
+    Promise.resolve()
+      .then(() => onDetectedRef.current(value))
+      .catch(() => setError("Could not add that scanned item. Please scan it again."))
+      .finally(() => {
+        pendingScansRef.current = Math.max(0, pendingScansRef.current - 1);
+        setPendingScans(pendingScansRef.current);
+        if (autoClose && pendingScansRef.current === 0) closeScannerRef.current?.();
+      });
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -42,12 +58,30 @@ export default function CameraBarcodeScanner({ onDetected, onClose, autoClose = 
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     document.body.style.overflow = "hidden";
 
-    const stopCamera = () => {
-      const video = videoRef.current;
-      if (video) {
-        if (video.webkitDisplayingFullscreen) video.webkitExitFullscreen?.();
+    const leaveFullscreen = (video) => {
+      const exits = [];
+      if (video?.webkitDisplayingFullscreen && video.webkitExitFullscreen) {
+        exits.push(new Promise((resolve) => {
+          const timer = window.setTimeout(resolve, 600);
+          video.addEventListener("webkitendfullscreen", () => {
+            window.clearTimeout(timer);
+            resolve();
+          }, { once: true });
+          try { video.webkitExitFullscreen(); } catch { window.clearTimeout(timer); resolve(); }
+        }));
       }
-      if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+      if (document.fullscreenElement && document.exitFullscreen) {
+        try {
+          const exit = document.exitFullscreen();
+          if (exit?.then) exits.push(exit.catch(() => {}));
+        } catch { /* The browser may already be leaving fullscreen. */ }
+      }
+      return Promise.all(exits);
+    };
+
+    const stopCamera = (exitVideoFullscreen = true) => {
+      const video = videoRef.current;
+      if (exitVideoFullscreen) leaveFullscreen(video);
       controls?.stop();
       if (video) {
         const stream = video.srcObject;
@@ -59,15 +93,17 @@ export default function CameraBarcodeScanner({ onDetected, onClose, autoClose = 
     stopCameraRef.current = stopCamera;
 
     const closeScanner = () => {
-      if (closingRef.current) return;
+      if (closingRef.current || pendingScansRef.current > 0) return;
       closingRef.current = true;
       const video = videoRef.current;
-      const wasFullscreen = Boolean(video?.webkitDisplayingFullscreen || document.fullscreenElement);
       cancelled = true;
-      stopCameraRef.current?.();
-      // Give mobile Safari time to leave its native video surface before React
-      // removes the video element; removing it first can leave a white fullscreen layer.
-      closeTimerRef.current = window.setTimeout(() => onCloseRef.current(), wasFullscreen ? 300 : 0);
+      const leavePromise = leaveFullscreen(video);
+      stopCameraRef.current?.(false);
+      // Keep the video element mounted until Safari reports that its native
+      // fullscreen surface has closed, with a bounded fallback for browsers
+      // that do not dispatch the event.
+      Promise.race([leavePromise, new Promise((resolve) => window.setTimeout(resolve, 700))])
+        .then(() => window.requestAnimationFrame(() => onCloseRef.current()));
     };
     closeScannerRef.current = closeScanner;
 
@@ -80,18 +116,21 @@ export default function CameraBarcodeScanner({ onDetected, onClose, autoClose = 
         controls = await reader.decodeFromConstraints(
           { audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } } },
           videoRef.current,
-          (result) => {
-            if (!result || cancelled || closingRef.current) return;
-            const value = result.getText();
-            const now = Date.now();
-            if (value === lastDecodedRef.current.value && now - lastDecodedRef.current.time < 2500) {
-              lastDecodedRef.current.time = now;
+          (result, decodeError) => {
+            if (cancelled || closingRef.current) return;
+            if (!result) {
+              if (decodeError && ++decodeMissesRef.current >= 2) {
+                lastDecodedRef.current = "";
+                decodeMissesRef.current = 0;
+              }
               return;
             }
-            lastDecodedRef.current = { value, time: now };
+            decodeMissesRef.current = 0;
+            const value = result.getText();
+            if (value === lastDecodedRef.current) return;
+            lastDecodedRef.current = value;
             setLastScanned(value);
-            if (autoClose) closeScanner();
-            onDetectedRef.current(value);
+            queueScan(value);
           }
         );
         if (cancelled) stopCamera();
@@ -108,7 +147,6 @@ export default function CameraBarcodeScanner({ onDetected, onClose, autoClose = 
       stopCamera();
       stopCameraRef.current = null;
       closeScannerRef.current = null;
-      if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
       reader.reset();
       window.removeEventListener("keydown", closeOnEscape);
       document.body.style.overflow = previousBodyOverflow;
@@ -139,8 +177,9 @@ export default function CameraBarcodeScanner({ onDetected, onClose, autoClose = 
           {lastScanned && <p role="status" className="mb-2 truncate rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">Scanned: {lastScanned}</p>}
           <p className="text-sm font-medium text-slate-800">Point the camera at a product code</p>
           <p className="mt-1 text-xs text-slate-500">Barcode or QR code will be read automatically.</p>
+          {lastScanned && !autoClose && <button type="button" disabled={pendingScans > 0} onClick={() => queueScan(lastScanned)} className="mt-3 min-h-11 w-full rounded-xl border border-brand px-4 py-2.5 text-sm font-semibold text-brand disabled:cursor-wait disabled:opacity-60">{pendingScans ? "Adding scanned item…" : "Add one more of this item"}</button>}
           {error && <button type="button" onClick={() => { setError(""); setAttempt((value) => value + 1); }} className="mt-3 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700">Try camera again</button>}
-          <button type="button" onClick={() => closeScannerRef.current?.()} className="mt-3 min-h-11 w-full rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white">Done scanning · continue sale</button>
+          <button type="button" disabled={pendingScans > 0} onClick={() => closeScannerRef.current?.()} className="mt-3 min-h-11 w-full rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-wait disabled:opacity-60">{pendingScans ? `Adding ${pendingScans} scanned item${pendingScans === 1 ? "" : "s"}…` : autoClose ? "Close scanner" : "Done scanning · continue sale"}</button>
         </div>
       </section>
     </div>

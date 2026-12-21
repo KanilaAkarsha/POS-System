@@ -633,7 +633,7 @@ export default function POS() {
           }
           setBarcode(productCode);
           window.clearTimeout(barcodeTimer.current);
-          lookupBarcode(productCode);
+          return lookupBarcode(productCode);
         }}
       /></Suspense>}
     </>

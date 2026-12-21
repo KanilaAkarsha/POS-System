@@ -166,7 +166,8 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
   const extraContactLines = Number(Boolean(shopSettings.phone)) + Number(Boolean(shopSettings.email)) + Number(Boolean(shopSettings.taxId)) + detailLineCount;
   const customerContactLines = Number(Boolean(sale.customer?.phone)) + Number(Boolean(sale.customer?.email));
   const paymentLineCount = Math.max(1, sale.payments?.length || 0);
-  const logoHeight = shopSettings.receiptLogoData ? (template === "modern" ? 82 : sinhala ? 64 : 58) : 0;
+  const showsLogo = Boolean(shopSettings.receiptLogoData) && (template === "modern" || sinhala);
+  const logoHeight = showsLogo ? (template === "modern" ? 82 : 64) : 0;
   const itemNameCapacity = template === "modern" ? 23 : detailed ? 45 : sinhala ? 34 : 45;
   const longItemLines = sale.items?.reduce((count, item) => count + Math.max(0, Math.ceil(String(item.name || "").length / itemNameCapacity) - 1), 0) || 0;
   const pageHeight = compact
@@ -194,7 +195,7 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
 
   // ---- Header ----
   let receiptLogoImage;
-  if (shopSettings.receiptLogoData) {
+  if (showsLogo) {
     try {
       const logoData = shopSettings.receiptLogoData;
       const logoBuffer = Buffer.isBuffer(logoData) ? logoData : Buffer.from(logoData);
@@ -207,14 +208,6 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
         const height = receiptLogoImage.height * scale;
         doc.image(receiptLogoImage, MARGIN + (CONTENT_W - width) / 2, doc.y, { width, height });
         doc.y += height + 5;
-      } else {
-        const maxWidth = compact ? 76 : detailed ? 108 : 96;
-        const maxHeight = compact ? 38 : detailed ? 58 : 50;
-        const scale = Math.min(maxWidth / receiptLogoImage.width, maxHeight / receiptLogoImage.height);
-        const width = receiptLogoImage.width * scale;
-        const height = receiptLogoImage.height * scale;
-        doc.image(receiptLogoImage, MARGIN + (CONTENT_W - width) / 2, doc.y, { width, height });
-        doc.y += height + (compact ? 4 : 7);
       }
     } catch {
       // Older or corrupted stored logos must not prevent printing a receipt.
