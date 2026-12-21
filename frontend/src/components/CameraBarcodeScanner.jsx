@@ -101,12 +101,13 @@ export default function CameraBarcodeScanner({ onDetected, onClose, autoClose = 
       const video = videoRef.current;
       cancelled = true;
       const leavePromise = leaveFullscreen(video);
-      stopCameraRef.current?.(false);
-      // Keep the video element mounted until Safari reports that its native
-      // fullscreen surface has closed, with a bounded fallback for browsers
-      // that do not dispatch the event.
+      // ZXing's controls.stop() also detaches the stream from the video. Keep
+      // it untouched until Safari has dismissed its native video surface.
       Promise.race([leavePromise, new Promise((resolve) => window.setTimeout(resolve, 700))])
-        .then(() => window.requestAnimationFrame(() => onCloseRef.current()));
+        .then(() => {
+          stopCameraRef.current?.(false);
+          window.requestAnimationFrame(() => onCloseRef.current());
+        });
     };
     closeScannerRef.current = closeScanner;
 
