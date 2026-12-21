@@ -332,7 +332,7 @@ export default function ShopSettings() {
         </div>
         <section className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4" aria-labelledby="receipt-logo-heading">
           <h3 id="receipt-logo-heading" className="text-sm font-semibold text-slate-900">Business logo</h3>
-          <p className="mt-1 text-xs leading-5 text-slate-500">Add a PNG or JPEG, up to 2 MB. It will be printed in the receipt header.</p>
+          <p className="mt-1 text-xs leading-5 text-slate-500">Add a PNG or JPEG, up to 2 MB. The logo appears in the Modern and Sinhala receipt headers.</p>
           {receiptLogo && <img src={receiptLogo} alt="Current business logo" className="mt-3 h-16 max-w-40 rounded-lg border border-slate-200 bg-white object-contain p-2" />}
           {logoError && <p role="alert" className="mt-2 text-sm text-red-600">{logoError}</p>}
           {logoSuccess && <p role="status" className="mt-2 text-sm text-emerald-700">{logoSuccess}</p>}

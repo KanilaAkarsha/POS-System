@@ -168,7 +168,7 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
   const customerContactLines = Number(Boolean(sale.customer?.phone)) + Number(Boolean(sale.customer?.email));
   const paymentLineCount = Math.max(1, sale.payments?.length || 0);
   const showsLogo = Boolean(shopSettings.receiptLogoData) && (template === "modern" || sinhala);
-  const logoHeight = showsLogo ? (template === "modern" ? 82 : 64) : 0;
+  const logoHeight = showsLogo ? 88 : 0;
   const itemNameCapacity = template === "modern" ? 23 : detailed ? 45 : sinhala ? 34 : 45;
   const longItemLines = sale.items?.reduce((count, item) => count + Math.max(0, Math.ceil(String(item.name || "").length / itemNameCapacity) - 1), 0) || 0;
   const pageHeight = compact
@@ -202,13 +202,20 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
       const logoBuffer = Buffer.isBuffer(logoData) ? logoData : Buffer.from(logoData);
       receiptLogoImage = doc.openImage(logoBuffer);
       if (template === "modern" || sinhala) {
-        const maxWidth = template === "modern" ? 180 : 130;
-        const maxHeight = template === "modern" ? 82 : 64;
+        const maxWidth = 176;
+        const maxHeight = 72;
         const scale = Math.min(maxWidth / receiptLogoImage.width, maxHeight / receiptLogoImage.height);
         const width = receiptLogoImage.width * scale;
         const height = receiptLogoImage.height * scale;
-        doc.image(receiptLogoImage, MARGIN + (CONTENT_W - width) / 2, doc.y, { width, height });
-        doc.y += height + 5;
+        const logoX = MARGIN + (CONTENT_W - width) / 2;
+        const logoY = doc.y;
+        doc.save();
+        doc.fillColor(template === "modern" ? "#f0fdfa" : "#effaf5")
+          .roundedRect(MARGIN + 4, logoY - 3, CONTENT_W - 8, height + 9, 4)
+          .fill();
+        doc.restore();
+        doc.image(receiptLogoImage, logoX, logoY, { width, height });
+        doc.y += height + 11;
       }
     } catch {
       // Older or corrupted stored logos must not prevent printing a receipt.
@@ -222,10 +229,7 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
     }
   } else {
     if (sinhala) {
-      const titleFont = /[\u0D80-\u0DFF]/.test(shopName) ? font : "Helvetica-Bold";
-      doc.font(titleFont).fontSize(17).fillColor("#0f766e");
-      doc.text(shopName, MARGIN, doc.y, { width: CONTENT_W, align: "center" });
-      doc.moveDown(0.45);
+      shopTitle(doc, shopName, receiptLogoImage ? 14 : 17, "sinhala");
     } else {
       shopTitle(doc, shopName, compact ? 14 : 17, template);
     }

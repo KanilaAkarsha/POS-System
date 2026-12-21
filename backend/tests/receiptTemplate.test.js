@@ -256,6 +256,18 @@ test("receipt preview requires an admin and generates each draft template withou
       pdfs.push(pdf);
     }
 
+    savedSettings.receiptLogoData = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEUlEQVR4nGMQ6YkS6YligFAAGk4D6VntWvIAAAAASUVORK5CYII=",
+      "base64"
+    );
+    for (const receiptTemplate of ["modern", "sinhala"]) {
+      const response = await postReceiptPreview(url, token(), { receiptTemplate, timeZone: "Asia/Colombo" });
+      const pdf = Buffer.from(await response.arrayBuffer());
+      assert.equal(response.status, 200);
+      assert.equal(pdf.toString("latin1").includes("/Subtype /Image"), true, `${receiptTemplate} preview should embed the saved logo`);
+    }
+    delete savedSettings.receiptLogoData;
+
     assert.notDeepEqual(pdfs[0], pdfs[1]);
     assert.notDeepEqual(pdfs[1], pdfs[2]);
     assert.deepEqual(savedSettings, {
