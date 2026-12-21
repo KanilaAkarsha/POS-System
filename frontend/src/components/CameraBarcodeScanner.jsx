@@ -25,7 +25,7 @@ export default function CameraBarcodeScanner({ onDetected, onClose, autoClose = 
   const stopCameraRef = useRef(null);
   const closeScannerRef = useRef(null);
   const closingRef = useRef(false);
-  const lastDecodedRef = useRef("");
+  const lastDecodedRef = useRef({ value: "", reads: 0, secondAdded: false });
   const decodeMissesRef = useRef(0);
   const pendingScansRef = useRef(0);
   const [error, setError] = useState("");
@@ -52,7 +52,10 @@ export default function CameraBarcodeScanner({ onDetected, onClose, autoClose = 
   useEffect(() => {
     let cancelled = false;
     let controls;
-    const reader = new BrowserMultiFormatReader();
+    const reader = new BrowserMultiFormatReader(undefined, {
+      delayBetweenScanAttempts: 150,
+      delayBetweenScanSuccess: 150,
+    });
     const previousBodyOverflow = document.body.style.overflow;
     const previousScrollY = window.scrollY;
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -120,17 +123,25 @@ export default function CameraBarcodeScanner({ onDetected, onClose, autoClose = 
             if (cancelled || closingRef.current) return;
             if (!result) {
               if (decodeError && ++decodeMissesRef.current >= 2) {
-                lastDecodedRef.current = "";
+                lastDecodedRef.current = { value: "", reads: 0, secondAdded: false };
                 decodeMissesRef.current = 0;
               }
               return;
             }
             decodeMissesRef.current = 0;
             const value = result.getText();
-            if (value === lastDecodedRef.current) return;
-            lastDecodedRef.current = value;
-            setLastScanned(value);
-            queueScan(value);
+            if (value !== lastDecodedRef.current.value) {
+              lastDecodedRef.current = { value, reads: 1, secondAdded: false };
+              setLastScanned(value);
+              queueScan(value);
+              return;
+            }
+            if (autoClose) return;
+            lastDecodedRef.current.reads += 1;
+            if (!lastDecodedRef.current.secondAdded && lastDecodedRef.current.reads >= 2) {
+              lastDecodedRef.current.secondAdded = true;
+              queueScan(value);
+            }
           }
         );
         if (cancelled) stopCamera();
@@ -175,9 +186,8 @@ export default function CameraBarcodeScanner({ onDetected, onClose, autoClose = 
         </div>
         <div className="px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 text-center sm:px-5">
           {lastScanned && <p role="status" className="mb-2 truncate rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">Scanned: {lastScanned}</p>}
-          <p className="text-sm font-medium text-slate-800">Point the camera at a product code</p>
-          <p className="mt-1 text-xs text-slate-500">Barcode or QR code will be read automatically.</p>
-          {lastScanned && !autoClose && <button type="button" disabled={pendingScans > 0} onClick={() => queueScan(lastScanned)} className="mt-3 min-h-11 w-full rounded-xl border border-brand px-4 py-2.5 text-sm font-semibold text-brand disabled:cursor-wait disabled:opacity-60">{pendingScans ? "Adding scanned item…" : "Add one more of this item"}</button>}
+          <p className="text-sm font-medium text-slate-800">{autoClose ? "Point the camera at a product code" : "Hold each product code in view"}</p>
+          <p className="mt-1 text-xs text-slate-500">{autoClose ? "Barcode or QR code will be read automatically." : "Each code adds 2 units. Remove it from view before scanning it again."}</p>
           {error && <button type="button" onClick={() => { setError(""); setAttempt((value) => value + 1); }} className="mt-3 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700">Try camera again</button>}
           <button type="button" disabled={pendingScans > 0} onClick={() => closeScannerRef.current?.()} className="mt-3 min-h-11 w-full rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-wait disabled:opacity-60">{pendingScans ? `Adding ${pendingScans} scanned item${pendingScans === 1 ? "" : "s"}…` : autoClose ? "Close scanner" : "Done scanning · continue sale"}</button>
         </div>

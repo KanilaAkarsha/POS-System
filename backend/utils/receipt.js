@@ -308,7 +308,7 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
     doc.font("Courier-Bold").fontSize(7.5).fillColor("#0f766e");
     doc.text("Qty", MARGIN, headerY, { width: 25, align: "right" });
     doc.text("Item Description", MARGIN + 30, headerY, { width: 105 });
-    doc.text("Price", MARGIN + 135, headerY, { width: CONTENT_W - 135, align: "right" });
+    doc.text("Total", MARGIN + 135, headerY, { width: CONTENT_W - 135, align: "right" });
     doc.y = headerY + 10;
   } else {
     bodyLine(
