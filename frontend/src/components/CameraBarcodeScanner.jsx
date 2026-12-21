@@ -66,12 +66,17 @@ export default function CameraBarcodeScanner({ onDetected, onClose, autoClose = 
       const exits = [];
       if (video?.webkitDisplayingFullscreen && video.webkitExitFullscreen) {
         exits.push(new Promise((resolve) => {
-          const timer = window.setTimeout(resolve, 600);
-          video.addEventListener("webkitendfullscreen", () => {
+          let settled = false;
+          const finish = () => {
+            if (settled) return;
+            settled = true;
             window.clearTimeout(timer);
+            video.removeEventListener("webkitendfullscreen", finish);
             resolve();
-          }, { once: true });
-          try { video.webkitExitFullscreen(); } catch { window.clearTimeout(timer); resolve(); }
+          };
+          const timer = window.setTimeout(finish, 1800);
+          video.addEventListener("webkitendfullscreen", finish, { once: true });
+          try { video.webkitExitFullscreen(); } catch { finish(); }
         }));
       }
       if (document.fullscreenElement && document.exitFullscreen) {
@@ -106,7 +111,7 @@ export default function CameraBarcodeScanner({ onDetected, onClose, autoClose = 
       const leavePromise = leaveFullscreen(video);
       // ZXing's controls.stop() also detaches the stream from the video. Keep
       // it untouched until Safari has dismissed its native video surface.
-      Promise.race([leavePromise, new Promise((resolve) => window.setTimeout(resolve, 700))])
+      Promise.race([leavePromise, new Promise((resolve) => window.setTimeout(resolve, 2000))])
         .then(() => {
           stopCameraRef.current?.(false);
           window.requestAnimationFrame(() => onCloseRef.current());
