@@ -153,6 +153,7 @@ const drawReceiptBarcode = (doc, receiptNo) => {
 
 export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
   const currencySymbol = sale.currencySymbol || shopSettings.currencySymbol || "Rs.";
+  const money = (value) => `${currencySymbol} ${Number(value || 0).toFixed(2)}`;
   const template = shopSettings.receiptTemplate || "modern";
   const compact = template === "compact";
   const detailed = template === "detailed";
@@ -327,11 +328,11 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
     if (detailed) {
       bodyLine(doc, item.name, { size: 7, font });
       bodyLine(doc, `${padRight("", 32)}${padLeft(item.quantity, 9)}`, { size: 7, font });
-      bodyLine(doc, `${padRight(`${currencySymbol}${(item.cost || 0).toFixed(2)}`, 16)}${padRight(`${currencySymbol}${item.price.toFixed(2)}`, 12)}${padLeft(`${currencySymbol}${item.subtotal.toFixed(2)}`, 13)}`, { size: 7, font });
+      bodyLine(doc, `${padRight(money(item.cost), 16)}${padRight(money(item.price), 12)}${padLeft(money(item.subtotal), 13)}`, { size: 7, font });
       if (item.lineDiscount > 0) {
         const note = item.discountType === "percent"
-          ? (sinhala ? `  ${SI.lineDiscount} ${item.discountValue}% (-${currencySymbol}${item.lineDiscount.toFixed(2)})` : `  (-${item.discountValue}% = ${currencySymbol}${item.lineDiscount.toFixed(2)})`)
-          : (sinhala ? `  ${SI.lineDiscount} (-${currencySymbol}${item.lineDiscount.toFixed(2)})` : `  (-${currencySymbol}${item.lineDiscount.toFixed(2)} off)`);
+          ? (sinhala ? `  ${SI.lineDiscount} ${item.discountValue}% (-${money(item.lineDiscount)})` : `  (-${item.discountValue}% = ${money(item.lineDiscount)})`)
+          : (sinhala ? `  ${SI.lineDiscount} (-${money(item.lineDiscount)})` : `  (-${money(item.lineDiscount)} off)`);
         bodyLine(doc, note, { size: 7, font });
       }
       doc.moveDown(0.3);
@@ -344,16 +345,16 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
       const itemNameHeight = doc.heightOfString(String(item.name || ""), { width: CONTENT_W });
       const values = [
         { text: Number(item.quantity).toFixed(3), x: MARGIN, width: 32 },
-        { text: `${currencySymbol}${(item.cost || 0).toFixed(2)}`, x: MARGIN + 32, width: 58 },
-        { text: `${currencySymbol}${item.price.toFixed(2)}`, x: MARGIN + 90, width: 58 },
-        { text: `${currencySymbol}${item.subtotal.toFixed(2)}`, x: MARGIN + 148, width: 59 },
+        { text: money(item.cost), x: MARGIN + 32, width: 58 },
+        { text: money(item.price), x: MARGIN + 90, width: 58 },
+        { text: money(item.subtotal), x: MARGIN + 148, width: 59 },
       ];
       values.forEach((column) => doc.font(font).fontSize(7.5).fillColor("#111827").text(column.text, column.x, valueY, { width: column.width, align: "right", height: 11, ellipsis: true }));
       doc.y = valueY + Math.max(12, itemNameHeight);
       if (item.lineDiscount > 0) {
         const discountText = item.discountType === "percent"
-          ? `${SI.lineDiscount} ${item.discountValue}% (-${currencySymbol}${item.lineDiscount.toFixed(2)})`
-          : `${SI.lineDiscount} (-${currencySymbol}${item.lineDiscount.toFixed(2)})`;
+          ? `${SI.lineDiscount} ${item.discountValue}% (-${money(item.lineDiscount)})`
+          : `${SI.lineDiscount} (-${money(item.lineDiscount)})`;
         bodyLine(doc, discountText, { size: 7, font });
       }
       doc.moveDown(0.25);
@@ -367,12 +368,12 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
       const itemNameHeight = doc.heightOfString(itemName, { width: 105 });
       doc.text(String(item.quantity), MARGIN, rowY, { width: 25, align: "right", height: 9, ellipsis: true });
       doc.text(itemName, MARGIN + 30, rowY, { width: 105, height: itemNameHeight, ellipsis: true });
-      doc.text(`${currencySymbol}${item.subtotal.toFixed(2)}`, MARGIN + 135, rowY, { width: CONTENT_W - 135, align: "right", height: 9, ellipsis: true });
+      doc.text(money(item.subtotal), MARGIN + 135, rowY, { width: CONTENT_W - 135, align: "right", height: 9, ellipsis: true });
       doc.y = rowY + Math.max(9, itemNameHeight);
       if (item.lineDiscount > 0) {
         const note = item.discountType === "percent"
-          ? `  (-${item.discountValue}% = ${currencySymbol}${item.lineDiscount.toFixed(2)})`
-          : `  (-${currencySymbol}${item.lineDiscount.toFixed(2)} off)`;
+          ? `  (-${item.discountValue}% = ${money(item.lineDiscount)})`
+          : `  (-${money(item.lineDiscount)} off)`;
         bodyLine(doc, note, { size: 7 });
       }
       doc.moveDown(0.25);
@@ -390,8 +391,8 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
     if (item.lineDiscount > 0) {
       const note =
         item.discountType === "percent"
-          ? (sinhala ? `  ${SI.lineDiscount} ${item.discountValue}% (-${currencySymbol}${item.lineDiscount.toFixed(2)})` : `  (-${item.discountValue}% = ${currencySymbol}${item.lineDiscount.toFixed(2)})`)
-          : (sinhala ? `  ${SI.lineDiscount} (-${currencySymbol}${item.lineDiscount.toFixed(2)})` : `  (-${currencySymbol}${item.lineDiscount.toFixed(2)} off)`);
+          ? (sinhala ? `  ${SI.lineDiscount} ${item.discountValue}% (-${money(item.lineDiscount)})` : `  (-${item.discountValue}% = ${money(item.lineDiscount)})`)
+          : (sinhala ? `  ${SI.lineDiscount} (-${money(item.lineDiscount)})` : `  (-${money(item.lineDiscount)} off)`);
       bodyLine(doc, note, { size: 7, font });
     }
     doc.moveDown(compact ? 0.1 : 0.3);
@@ -410,29 +411,29 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
   const totalDiscount = totalItemDiscount + (sale.discount || 0);
 
   if (template === "modern" || detailed || sinhala) {
-    receiptKeyValue(doc, sinhala ? SI.subtotal : "Sub Total", `${currencySymbol}${grossAmount.toFixed(2)}`, { font });
+    receiptKeyValue(doc, sinhala ? SI.subtotal : "Sub Total", money(grossAmount), { font });
     doc.moveDown(0.25);
     if (totalItemDiscount > 0) {
-      receiptKeyValue(doc, sinhala ? SI.lineDiscount : "Line Discount", `-${currencySymbol}${totalItemDiscount.toFixed(2)}`, { font });
+      receiptKeyValue(doc, sinhala ? SI.lineDiscount : "Line Discount", `-${money(totalItemDiscount)}`, { font });
       doc.moveDown(0.25);
     }
     if (sale.discount > 0) {
-      receiptKeyValue(doc, sinhala ? SI.transactionDiscount : "Transaction Discount", `-${currencySymbol}${sale.discount.toFixed(2)}`, { font });
+      receiptKeyValue(doc, sinhala ? SI.transactionDiscount : "Transaction Discount", `-${money(sale.discount)}`, { font });
       doc.moveDown(0.25);
     }
     if (totalDiscount > 0) {
-      receiptKeyValue(doc, sinhala ? SI.discountTotal : "Discount Total", `-${currencySymbol}${totalDiscount.toFixed(2)}`, { font });
+      receiptKeyValue(doc, sinhala ? SI.discountTotal : "Discount Total", `-${money(totalDiscount)}`, { font });
       doc.moveDown(0.25);
     }
     if (sinhala) {
-      receiptKeyValue(doc, SI.taxableValue, `${currencySymbol}${Math.max(0, grossAmount - totalDiscount).toFixed(2)}`, { font });
+      receiptKeyValue(doc, SI.taxableValue, money(Math.max(0, grossAmount - totalDiscount)), { font });
       doc.moveDown(0.25);
     }
   } else {
-    receiptKeyValue(doc, "Gross Amount", `${currencySymbol}${grossAmount.toFixed(2)}`);
+    receiptKeyValue(doc, "Gross Amount", money(grossAmount));
     doc.moveDown(0.3);
     if (totalDiscount > 0) {
-      receiptKeyValue(doc, "Total Discount", `-${currencySymbol}${totalDiscount.toFixed(2)}`);
+      receiptKeyValue(doc, "Total Discount", `-${money(totalDiscount)}`);
       doc.moveDown(0.3);
     }
   }
@@ -441,7 +442,7 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
     doc.moveDown(0.3);
   }
   if (detailed) {
-    receiptKeyValue(doc, "Taxable Value", `${currencySymbol}${Math.max(0, grossAmount - totalDiscount).toFixed(2)}`);
+    receiptKeyValue(doc, "Taxable Value", money(Math.max(0, grossAmount - totalDiscount)));
     doc.moveDown(0.25);
   }
   if (detailed && sale.taxAmount > 0) {
@@ -449,7 +450,7 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
     doc.moveDown(0.15);
   }
   if (sale.taxAmount > 0) {
-    receiptKeyValue(doc, sinhala ? `${SI.tax} (${sale.taxRate || 0}%)` : `Tax (${sale.taxRate || 0}%)`, `${currencySymbol}${sale.taxAmount.toFixed(2)}`, { font });
+    receiptKeyValue(doc, sinhala ? `${SI.tax} (${sale.taxRate || 0}%)` : `Tax (${sale.taxRate || 0}%)`, money(sale.taxAmount), { font });
     doc.moveDown(0.3);
   }
   doc.moveDown(0.3);
@@ -464,7 +465,7 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
   doc.font(font || "Courier-Bold").fontSize(template === "compact" ? 11 : 13).fillColor(template === "modern" ? "#0f766e" : detailed ? "#142d4e" : "#000000");
   if (compact) doc.fontSize(18);
   doc.text(detailed ? "GRAND TOTAL" : sinhala ? SI.total : "TOTAL", MARGIN + (detailed ? 2 : 0), totalY, { width: CONTENT_W * 0.55 });
-  doc.text(`${currencySymbol} ${sale.total.toFixed(2)}`, MARGIN, totalY, { width: CONTENT_W, align: "right" });
+  doc.text(money(sale.total), MARGIN, totalY, { width: CONTENT_W, align: "right" });
   doc.moveDown(template === "compact" ? 0.45 : 0.8);
   if (detailed) {
     doc.save().strokeColor("#142d4e").lineWidth(0.5).moveTo(MARGIN, doc.y).lineTo(MARGIN + CONTENT_W, doc.y).stroke();
@@ -477,19 +478,19 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
   // ---- Payments ----
   if (sale.payments && sale.payments.length > 1) {
     sale.payments.forEach((p) => {
-      receiptKeyValue(doc, sinhala ? SI.paymentName(p.method) : p.method.toUpperCase(), `${currencySymbol}${p.amount.toFixed(2)}`, { font });
+      receiptKeyValue(doc, sinhala ? SI.paymentName(p.method) : p.method.toUpperCase(), money(p.amount), { font });
       doc.moveDown(0.3);
     });
   } else {
-    receiptKeyValue(doc, sinhala ? SI.paymentName(sale.paymentMethod) : sale.paymentMethod.toUpperCase(), `${currencySymbol}${sale.amountPaid.toFixed(2)}`, { font });
+    receiptKeyValue(doc, sinhala ? SI.paymentName(sale.paymentMethod) : sale.paymentMethod.toUpperCase(), money(sale.amountPaid), { font });
     doc.moveDown(0.3);
   }
   if (template === "modern" || detailed || sinhala) {
-    receiptKeyValue(doc, sinhala ? SI.tendered : "Tendered Total", `${currencySymbol}${sale.amountPaid.toFixed(2)}`, { font });
+    receiptKeyValue(doc, sinhala ? SI.tendered : "Tendered Total", money(sale.amountPaid), { font });
     doc.moveDown(0.3);
   }
   if (sale.change > 0) {
-    receiptKeyValue(doc, sinhala ? SI.change : compact ? "Balance" : "Change", `${currencySymbol}${sale.change.toFixed(2)}`, { font });
+    receiptKeyValue(doc, sinhala ? SI.change : compact ? "Balance" : "Change", money(sale.change), { font });
     doc.moveDown(0.3);
   }
   bodyLine(doc, sinhala ? `${SI.items}: ${sale.items.length}   ${SI.units}: ${totalUnits}` : `Total Items: ${sale.items.length}   Total Units: ${totalUnits}`, { font });
@@ -498,7 +499,7 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
     divider(doc, template);
     centerLine(doc, "PROMOTIONS APPLIED", { bold: true, size: 7.5 });
     doc.moveDown(0.2);
-    receiptKeyValue(doc, sale.couponCode, sale.discount > 0 ? `${currencySymbol}${sale.discount.toFixed(2)}` : "", { size: 7.5 });
+    receiptKeyValue(doc, sale.couponCode, sale.discount > 0 ? money(sale.discount) : "", { size: 7.5 });
     doc.moveDown(0.25);
   }
 

@@ -49,7 +49,10 @@ const withReceiptPreviewStore = async (callback) => {
   };
   let writeCount = 0;
   process.env.JWT_SECRET = secret;
-  ShopSettings.findOne = async () => ({ ...savedSettings });
+  ShopSettings.findOne = () => ({
+    select: async () => ({ ...savedSettings }),
+    then: (resolve, reject) => Promise.resolve({ ...savedSettings }).then(resolve, reject),
+  });
   ShopSettings.findOneAndUpdate = async () => {
     writeCount += 1;
     throw new Error("Receipt previews must not persist settings");
@@ -124,7 +127,10 @@ const withReceiptStore = async (sale, callback) => {
       resolve(sale);
     },
   });
-  ShopSettings.findOne = async () => settings;
+  ShopSettings.findOne = () => ({
+    select: async () => settings,
+    then: (resolve, reject) => Promise.resolve(settings).then(resolve, reject),
+  });
 
   try {
     await callback();
@@ -200,8 +206,8 @@ test("each receipt design keeps sale details, payments, change, totals, and refu
   await withReceiptStore(sale, async () => {
     const markers = {
       compact: /SALE RECEIPT/,
-      modern: /CUSTOMER RECEIPT/,
-      detailed: /SALES RECEIPT/,
+      modern: /SALES RECEIPT/,
+      detailed: /TAX INVOICE/,
     };
     for (const template of ["compact", "modern", "detailed"]) {
       const response = await fetch(`${url}?template=${template}&timeZone=UTC`);
@@ -213,7 +219,7 @@ test("each receipt design keeps sale details, payments, change, totals, and refu
       assert.match(text, /Rs\.\s*4\.25/);
       assert.match(text, /CASH/);
       assert.match(text, /CARD/);
-      assert.match(text, /Change/);
+      assert.match(text, template === "compact" ? /Balance/ : /Change/);
       assert.match(text, /REFUNDED/);
       assert.match(text, /RCPT-TEST/);
     }
@@ -284,7 +290,7 @@ test("receipt preview rejects invalid draft preferences and time zones without w
   });
 });
 
-test("long receipts continue onto additional PDF pages for every design", async (t) => {
+test("long receipts retain every item for every design", async (t) => {
   const url = await startReceiptServer(t);
   const items = Array.from({ length: 120 }, (_, index) => ({
     name: `ReceiptItem-${index + 1}`,
@@ -301,7 +307,7 @@ test("long receipts continue onto additional PDF pages for every design", async 
       assert.equal(response.status, 200);
       const pageCount = (pdf.toString("latin1").match(/\/Type\s*\/Page\b/g) || []).length;
       const text = extractPdfText(pdf);
-      assert.ok(pageCount > 1, `${template} receipt should continue onto additional pages`);
+      assert.equal(pageCount, 1, `${template} receipt should stay on one continuous thermal page`);
       const lastItem = [...text.matchAll(/ReceiptItem-(\d+)/g)].at(-1)?.[1] || "none";
       assert.ok(text.includes("ReceiptItem-120"), `${template} receipt should include the last item across all pages; extracted through item ${lastItem}`);
     }

@@ -52,6 +52,7 @@ export default function CameraBarcodeScanner({ onDetected, onClose, autoClose = 
   useEffect(() => {
     let cancelled = false;
     let controls;
+    let cameraStream;
     const reader = new BrowserMultiFormatReader(undefined, {
       delayBetweenScanAttempts: 150,
       delayBetweenScanSuccess: 150,
@@ -86,11 +87,13 @@ export default function CameraBarcodeScanner({ onDetected, onClose, autoClose = 
       const video = videoRef.current;
       if (exitVideoFullscreen) leaveFullscreen(video);
       controls?.stop();
+      const stream = cameraStream || video?.srcObject;
+      (stream?.getTracks?.() || []).forEach((track) => track.stop());
+      cameraStream = null;
       if (video) {
-        const stream = video.srcObject;
-        (stream?.getTracks?.() || []).forEach((track) => track.stop());
         video.pause();
         video.srcObject = null;
+        video.removeAttribute("src");
       }
     };
     stopCameraRef.current = stopCamera;
@@ -117,8 +120,17 @@ export default function CameraBarcodeScanner({ onDetected, onClose, autoClose = 
         videoRef.current.playsInline = true;
         videoRef.current.setAttribute("playsinline", "");
         videoRef.current.setAttribute("webkit-playsinline", "");
-        controls = await reader.decodeFromConstraints(
-          { audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } } },
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        });
+        if (cancelled || !videoRef.current) {
+          stream.getTracks().forEach((track) => track.stop());
+          return;
+        }
+        cameraStream = stream;
+        controls = await reader.decodeFromStream(
+          stream,
           videoRef.current,
           (result, decodeError) => {
             if (cancelled || closingRef.current) return;

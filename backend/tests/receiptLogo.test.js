@@ -8,7 +8,7 @@ import User from "../models/User.js";
 import shopSettingsRoutes from "../routes/shopSettingsRoutes.js";
 
 const png = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC",
+  "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEUlEQVR4nGMQ6YkS6YligFAAGk4D6VntWvIAAAAASUVORK5CYII=",
   "base64"
 );
 
