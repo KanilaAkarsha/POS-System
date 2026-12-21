@@ -90,15 +90,19 @@ export default function CameraBarcodeScanner({ onDetected, onClose, autoClose = 
 
     const stopCamera = (exitVideoFullscreen = true) => {
       const video = videoRef.current;
-      if (exitVideoFullscreen) leaveFullscreen(video);
-      controls?.stop();
+      if (exitVideoFullscreen) {
+        try { leaveFullscreen(video); } catch { /* Continue releasing the camera. */ }
+      }
+      try { controls?.stop(); } catch { /* Track cleanup below is the fallback. */ }
       const stream = cameraStream || video?.srcObject;
-      (stream?.getTracks?.() || []).forEach((track) => track.stop());
+      (stream?.getTracks?.() || []).forEach((track) => {
+        try { track.stop(); } catch { /* A track may already be stopped. */ }
+      });
       cameraStream = null;
       if (video) {
-        video.pause();
-        video.srcObject = null;
-        video.removeAttribute("src");
+        try { video.pause(); } catch { /* The video can already be detached. */ }
+        try { video.srcObject = null; } catch { /* The browser may have released the stream. */ }
+        try { video.removeAttribute("src"); } catch { /* The video can already be detached. */ }
       }
     };
     stopCameraRef.current = stopCamera;
@@ -108,13 +112,19 @@ export default function CameraBarcodeScanner({ onDetected, onClose, autoClose = 
       closingRef.current = true;
       const video = videoRef.current;
       cancelled = true;
-      const leavePromise = leaveFullscreen(video);
+      // A browser fullscreen API can reject while the page is being hidden or
+      // the native camera surface is already closing. In either case, keep
+      // teardown moving so the dialog cannot be stranded over a blank page.
+      const leavePromise = Promise.resolve()
+        .then(() => leaveFullscreen(video))
+        .catch(() => {});
       // ZXing's controls.stop() also detaches the stream from the video. Keep
       // it untouched until Safari has dismissed its native video surface.
       Promise.race([leavePromise, new Promise((resolve) => window.setTimeout(resolve, 2000))])
         .then(() => {
-          stopCameraRef.current?.(false);
-          window.requestAnimationFrame(() => onCloseRef.current());
+          try { stopCameraRef.current?.(false); } finally {
+            window.requestAnimationFrame(() => onCloseRef.current());
+          }
         });
     };
     closeScannerRef.current = closeScanner;
@@ -173,17 +183,18 @@ export default function CameraBarcodeScanner({ onDetected, onClose, autoClose = 
     window.addEventListener("keydown", closeOnEscape);
     return () => {
       cancelled = true;
-      stopCamera();
-      stopCameraRef.current = null;
-      closeScannerRef.current = null;
-      reader.reset();
-      window.removeEventListener("keydown", closeOnEscape);
-      document.body.style.overflow = previousBodyOverflow;
-      window.requestAnimationFrame(() => {
-        previousFocus?.focus({ preventScroll: true });
-        window.scrollTo(0, previousScrollY);
-        window.dispatchEvent(new Event("resize"));
-      });
+      try { stopCamera(); } finally {
+        stopCameraRef.current = null;
+        closeScannerRef.current = null;
+        try { reader.reset(); } catch { /* Cleanup should still restore the app. */ }
+        window.removeEventListener("keydown", closeOnEscape);
+        document.body.style.overflow = previousBodyOverflow;
+        window.requestAnimationFrame(() => {
+          try { previousFocus?.focus({ preventScroll: true }); } catch { /* The prior control may no longer exist. */ }
+          window.scrollTo(0, previousScrollY);
+          window.dispatchEvent(new Event("resize"));
+        });
+      }
     };
   }, [attempt, autoClose]);
 
