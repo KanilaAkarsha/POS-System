@@ -222,14 +222,10 @@ export const generateReceiptPDF = (sale, res, shopSettings = {}) => {
     }
   }
   if (template === "modern") {
-    if (receiptLogoImage) {
-      shopTitle(doc, shopName, 13, template);
-    } else {
-      shopTitle(doc, shopName, 18, template);
-    }
+    if (!receiptLogoImage) shopTitle(doc, shopName, 18, template);
   } else {
     if (sinhala) {
-      shopTitle(doc, shopName, receiptLogoImage ? 14 : 17, "sinhala");
+      if (!receiptLogoImage) shopTitle(doc, shopName, 17, "sinhala");
     } else {
       shopTitle(doc, shopName, compact ? 14 : 17, template);
     }

@@ -10,7 +10,7 @@ const templates = [
   {
     id: "modern",
     label: "Modern",
-    description: "Best for everyday sales: logo, clear item totals, and a prominent amount due.",
+    description: "Everyday layout with your logo or a centered shop name and a clear total.",
     paperClass: "bg-slate-50 text-slate-700",
     brandClass: "bg-teal-700",
     accentClass: "bg-teal-300",
@@ -26,7 +26,7 @@ const templates = [
   {
     id: "sinhala",
     label: "Sinhala",
-    description: "Sinhala labels with the logo, item price details, payment, and totals.",
+    description: "Sinhala receipt with your logo or a centered shop name, plus full totals.",
     paperClass: "bg-white text-slate-700",
     brandClass: "bg-teal-700",
     accentClass: "bg-teal-200",
@@ -38,7 +38,7 @@ function ReceiptMiniature({ template, logoSrc }) {
     <span aria-hidden="true" className={`mx-auto flex h-28 w-full max-w-40 flex-col gap-1.5 rounded-md border border-slate-200 p-2.5 shadow-sm ${template.paperClass}`}>
       {template.id === "modern" || template.id === "sinhala" ? (
         <i className="mx-auto flex h-8 w-3/4 flex-col items-center justify-center gap-1 rounded bg-teal-50">
-          {logoSrc ? <img src={logoSrc} alt="" className="h-full w-full rounded object-contain p-0.5" /> : <><i className={`h-3 w-4 rounded-sm ${template.brandClass}`} /><i className={`h-0.5 w-1/2 rounded ${template.brandClass}`} /></>}
+          {logoSrc ? <img src={logoSrc} alt="" className="h-full w-full rounded object-contain p-0.5" /> : <span className={`font-serif text-[7px] font-bold ${template.id === "modern" ? "text-teal-800" : "text-emerald-800"}`}>Your Shop</span>}
         </i>
       ) : <i className={`mx-auto h-1.5 w-1/2 rounded ${template.brandClass}`} />}
       {(template.id === "detailed" || template.id === "sinhala") && <i className={`mx-auto h-1 w-2/3 rounded ${template.accentClass}`} />}
